@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { PhPlus, PhCaretDown } from '@phosphor-icons/vue'
+import ActionButton from '@/components/ui/ActionButton.vue'
+import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
+import TripTicketCard from '@/components/trip/TripTicketCard.vue'
+import ActivityPill from '@/components/trip/ActivityPill.vue'
+import TodoItem from '@/components/trip/TodoItem.vue'
+import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
+import TripSheet from '@/components/trip/TripSheet.vue'
+import { useTripsStore } from '@/stores/trips'
+import { useToastStore } from '@/stores/toast'
+import { useTripNavAction } from '@/composables/useTripNav'
+import { formatRange, fromISO, todayISO } from '@/utils/dates'
+import { activitiesOn, focusDay } from '@/utils/planner'
+
+const props = defineProps<{ id: string }>()
+const { t, locale } = useI18n()
+const router = useRouter()
+const store = useTripsStore()
+const toast = useToastStore()
+
+const trip = computed(() => store.byId(props.id))
+watchEffect(() => { if (trip.value) store.select(trip.value.id) })
+
+const today = todayISO()
+const focus = computed(() => (trip.value ? focusDay(trip.value, today) : null))
+const activities = computed(() => (trip.value && focus.value ? activitiesOn(trip.value, focus.value.date) : []))
+const dateLabel = computed(() => (focus.value ? new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(fromISO(focus.value.date)) : ''))
+const headerBadge = computed(() => (trip.value ? t('today.badge', { destination: trip.value.destination, year: trip.value.start.slice(0, 4) }) : ''))
+
+const ticketTitle = computed(() => {
+  const f = focus.value; if (!f) return ''
+  if (f.phase === 'before') return f.daysToGo === 0 ? t('today.ticket.startsToday') : t('today.ticket.daysToGo', { n: f.daysToGo }, f.daysToGo)
+  if (f.phase === 'during') return t('today.ticket.dayOf', { n: f.dayNumber, total: f.dayCount })
+  return t('today.ticket.ended')
+})
+const ticketSubtitle = computed(() => (trip.value ? formatRange(trip.value.start, trip.value.end, locale.value) : ''))
+const sectionTitle = computed(() => {
+  const f = focus.value; if (!f || !trip.value) return ''
+  if (f.phase === 'during') return t('today.heading.today')
+  if (f.phase === 'before') return f.date === trip.value.start ? t('today.heading.first') : t('today.heading.planned')
+  return t('today.heading.last')
+})
+
+// ---- sheets
+const addOpen = ref(false)
+const editOpen = ref(false)
+const tripOpen = ref(false)
+const activityId = ref<string | undefined>()
+const sheetMode = ref<'add' | 'edit'>('add')
+const openAdd = () => { sheetMode.value = 'add'; activityId.value = undefined; addOpen.value = true }
+useTripNavAction(openAdd)
+const openEdit = (id: string) => { sheetMode.value = 'edit'; activityId.value = id; editOpen.value = true }
+
+// ---- to-dos
+const newTodo = ref('')
+const showDone = ref(false)
+const justDone = reactive(new Set<string>()) // ticked a moment ago: shown green, then gone
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+const openTodos = computed(() => trip.value?.todos.filter((x) => !x.done || justDone.has(x.id)) ?? [])
+const doneTodos = computed(() => trip.value?.todos.filter((x) => x.done && !justDone.has(x.id)) ?? [])
+
+function addTodo() {
+  if (!newTodo.value.trim()) return
+  store.addTodo(props.id, newTodo.value)
+  newTodo.value = ''
+}
+function toggleTodo(id: string) {
+  const td = trip.value?.todos.find((x) => x.id === id); if (!td) return
+  const wasDone = td.done
+  store.toggleTodo(props.id, id)
+  clearTimeout(timers.get(id))
+  if (wasDone) { justDone.delete(id); return }
+  justDone.add(id)
+  timers.set(id, setTimeout(() => justDone.delete(id), 900))
+  toast.show(t('today.todo.doneToast', { title: td.title }), { undo: () => { justDone.delete(id); if (trip.value?.todos.find((x) => x.id === id)?.done) store.toggleTodo(props.id, id) } })
+}
+</script>
+
+<template>
+  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6">
+
+    <div class="flex flex-col gap-2">
+      <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
+      <ActionButton @click="router.push({ name: 'planner', params: { id: trip.id }, query: { ideas: '1' } })">
+        <template #icon><PhPlus :size="24" /></template>{{ t('today.addIdeas') }}
+      </ActionButton>
+    </div>
+
+    <section class="flex flex-col gap-6" :aria-labelledby="'today-heading'">
+      <div class="flex flex-col">
+        <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
+        <p class="text-sm text-muted">{{ dateLabel }}</p>
+        <p v-if="focus.phase === 'before' && focus.daysToGo > 0" class="text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
+        <p v-else-if="focus.phase === 'after'" class="text-sm text-muted">{{ t('today.heading.ended') }}</p>
+      </div>
+      <ol v-if="activities.length" class="flex flex-col gap-3" :aria-label="t('today.activities')">
+        <li v-for="(a, i) in activities" :key="a.id"><ActivityPill :activity="a" :number="i + 1" @open="openEdit(a.id)" /></li>
+      </ol>
+      <div v-else class="flex flex-col gap-3">
+        <EmptyStateCallout :title="t('today.empty.title')" :body="t('today.empty.body')" />
+        <div class="flex flex-wrap gap-3">
+          <ActionButton class="min-w-0 flex-1" @click="openAdd">{{ t('today.empty.add') }}</ActionButton>
+          <ActionButton class="min-w-0 flex-1" @click="router.push({ name: 'planner', params: { id: trip.id } })">{{ t('today.empty.planner') }}</ActionButton>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="todo-heading">
+      <h2 id="todo-heading" class="mb-1 text-base text-ink">{{ t('today.todo.title') }}</h2>
+      <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" leave-active-class="transition-all duration-300 ease-in" leave-to-class="-translate-x-4 opacity-0" move-class="transition-transform duration-300">
+        <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" /></li>
+      </TransitionGroup>
+      <form class="flex items-center gap-2" novalidate @submit.prevent="addTodo">
+        <label class="min-w-0 flex-1">
+          <span class="sr-only">{{ t('today.todo.label') }}</span>
+          <input
+            v-model="newTodo" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" :placeholder="t('today.todo.placeholder')"
+            class="h-12 w-full rounded-[10px] border border-card-deep bg-card px-3 text-ink outline-none placeholder:text-[#7d746a] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            style="font-size: max(16px, 0.75rem)"
+          >
+        </label>
+        <button type="submit" :aria-label="t('today.todo.add')" class="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-card-deep text-ink transition-colors active:bg-line"><PhPlus :size="24" aria-hidden="true" /></button>
+      </form>
+      <button v-if="doneTodos.length" type="button" class="flex min-h-12 items-center gap-1 self-start text-sm text-muted underline underline-offset-4" :aria-expanded="showDone" @click="showDone = !showDone">
+        <PhCaretDown :size="16" class="transition-transform" :class="showDone ? 'rotate-180' : ''" aria-hidden="true" />
+        {{ showDone ? t('today.todo.hideCompleted') : t('today.todo.completed', { n: doneTodos.length }) }}
+      </button>
+      <ul v-if="showDone && doneTodos.length" class="flex flex-col gap-3"><li v-for="td in doneTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" /></li></ul>
+    </section>
+
+
+    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" :default-date="focus.date" @close="addOpen = false" />
+    <AddActivitySheet :open="editOpen" :trip-id="trip.id" :mode="sheetMode === 'edit' ? 'edit' : 'add'" :activity-id="activityId" @close="editOpen = false" />
+    <TripSheet :open="tripOpen" mode="edit" :trip-id="trip.id" @close="tripOpen = false" />
+  </main>
+</template>

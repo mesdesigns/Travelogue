@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import SettingsPage from '@/components/settings/SettingsPage.vue'
+import SettingsSection from '@/components/settings/SettingsSection.vue'
+import SettingsRadioGroup from '@/components/settings/SettingsRadioGroup.vue'
+import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
+import { useSettingsStore } from '@/stores/settings'
+import type { TextSize } from '@/types'
+
+const { t } = useI18n()
+const settings = useSettingsStore()
+const sizes = computed<{ value: TextSize; label: string }[]>(() => (['small', 'default', 'large', 'largest'] as const).map((value) => ({ value, label: t(`settings.accessibility.${value}`) })))
+</script>
+
+<template>
+  <SettingsPage :title="t('settings.accessibility.title')" back-to="/settings">
+    <SettingsSection :label="t('settings.accessibility.textSize')">
+      <SettingsRadioGroup v-model="settings.state.textSize" :label="t('settings.accessibility.textSize')" :options="sizes" />
+      <div class="mt-0 flex flex-col gap-1 rounded-3xl bg-card-deep p-4 font-medium">
+        <p class="text-xs text-muted">{{ t('settings.accessibility.preview') }}</p>
+        <p class="text-base text-ink">{{ t('settings.accessibility.previewText') }}</p>
+      </div>
+      <p class="px-3 pb-3 pt-1 text-xs font-medium text-muted">{{ t('settings.accessibility.textNote') }}</p>
+    </SettingsSection>
+    <SettingsSection :label="t('settings.accessibility.motion')">
+      <SettingsToggleRow v-model="settings.state.reduceMotion" :label="t('settings.accessibility.reduceMotion')" :description="t('settings.accessibility.reduceMotionDesc')" />
+    </SettingsSection>
+  </SettingsPage>
+</template>

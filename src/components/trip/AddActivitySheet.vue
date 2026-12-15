@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BottomSheet from '@/components/ui/BottomSheet.vue'
+import TextField from '@/components/ui/TextField.vue'
+import ActionButton from '@/components/ui/ActionButton.vue'
+import CategoryChips from './CategoryChips.vue'
+import TimePicker from './TimePicker.vue'
+import PlannerDayChip from './PlannerDayChip.vue'
+import { useTripsStore } from '@/stores/trips'
+import { useToastStore } from '@/stores/toast'
+import { usePlannerActions } from '@/composables/usePlannerActions'
+import type { Category } from '@/types'
+import { fromISO } from '@/utils/dates'
+import { tripDays } from '@/utils/planner'
+
+// Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
+// The day strip doubles as the keyboard / screen-reader alternative to dragging.
+const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string }>()
+const emit = defineEmits<{ close: [] }>()
+const { t, locale } = useI18n()
+const store = useTripsStore()
+const toast = useToastStore()
+const actions = usePlannerActions(() => props.tripId)
+
+const trip = computed(() => store.byId(props.tripId))
+const days = computed(() => (trip.value ? tripDays(trip.value) : []))
+const title = ref('')
+const category = ref<Category>('other')
+const date = ref('')
+const time = ref('')
+const error = ref('')
+
+const existing = computed(() => trip.value?.activities.find((a) => a.id === props.activityId))
+const idea = computed(() => trip.value?.ideas.find((i) => i.id === props.ideaId))
+
+watch(() => props.open, (o) => {
+  if (!o) return
+  error.value = ''
+  const first = days.value[0] ?? ''
+  const clamp = (d?: string) => (d && days.value.includes(d) ? d : first)
+  if (props.mode === 'edit' && existing.value) {
+    ({ title: title.value, category: category.value } = existing.value)
+    date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''
+  } else if (props.mode === 'idea' && idea.value) {
+    title.value = idea.value.title; category.value = idea.value.category
+    date.value = clamp(props.defaultDate); time.value = ''
+  } else {
+    title.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = ''
+  }
+}, { immediate: true })
+
+const sheetTitle = computed(() => t(props.mode === 'edit' ? 'planner.sheet.editTitle' : props.mode === 'idea' ? 'planner.sheet.ideaTitle' : 'planner.sheet.addTitle'))
+const submitLabel = computed(() => t(props.mode === 'edit' ? 'planner.sheet.save' : props.mode === 'idea' ? 'planner.sheet.plan' : 'planner.sheet.add'))
+const weekday = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(fromISO(iso))
+const full = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(fromISO(iso))
+
+function submit() {
+  const name = title.value.trim()
+  if (!name) { error.value = t('planner.sheet.titleRequired'); return }
+  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined }
+  if (props.mode === 'edit' && existing.value) {
+    store.updateActivity(props.tripId, existing.value.id, patch)
+    toast.show(t('planner.sheet.saved'))
+  } else if (props.mode === 'idea' && idea.value) {
+    store.addActivity(props.tripId, patch)
+    store.removeIdea(props.tripId, idea.value.id)
+    toast.show(t('planner.sheet.planned', { date: full(date.value) }))
+  } else {
+    store.addActivity(props.tripId, patch)
+    toast.show(t('planner.sheet.added'))
+  }
+  emit('close')
+}
+function remove() {
+  if (props.mode === 'edit' && existing.value) actions.deleteActivity(existing.value)
+  else if (props.mode === 'idea' && idea.value) actions.deleteIdea(idea.value)
+  emit('close')
+}
+</script>
+
+<template>
+  <BottomSheet :open="open" :title="sheetTitle" @close="emit('close')">
+    <form class="flex flex-col gap-5 pb-2" novalidate @submit.prevent="submit">
+      <h2 class="font-display text-[28px] leading-none text-ink">{{ sheetTitle }}</h2>
+      <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
+      <CategoryChips v-model="category" wrap />
+      <fieldset class="flex flex-col gap-1.5">
+        <legend class="mb-1.5 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
+        <div class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
+          <PlannerDayChip v-for="d in days" :key="d" :top="weekday(d)" :value="fromISO(d).getDate()" :selected="d === date" :label="full(d)" @click="date = d" />
+        </div>
+      </fieldset>
+      <div class="flex flex-col gap-1.5">
+        <span class="text-sm text-muted">{{ t('planner.sheet.timeLabel') }}</span>
+        <TimePicker v-model="time" />
+      </div>
+      <ActionButton type="submit">{{ submitLabel }}</ActionButton>
+      <button v-if="mode !== 'add'" type="button" class="min-h-12 self-center px-3 text-base text-danger underline underline-offset-4" @click="remove">
+        {{ mode === 'idea' ? t('planner.sheet.deleteIdea') : t('planner.sheet.deleteActivity') }}
+      </button>
+    </form>
+  </BottomSheet>
+</template>

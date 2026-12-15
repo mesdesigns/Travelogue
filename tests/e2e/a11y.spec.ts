@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+// Fixture trip (test data only, never shipped).
+const today = new Date()
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const plus = (n: number) => { const d = new Date(today); d.setDate(d.getDate() + n); return iso(d) }
+const trip = {
+  id: 't1', destination: 'Lisbon', code: 'LIS', start: plus(-1), end: plus(3), colorIndex: 3, createdAt: 1,
+  activities: [
+    { id: 'a1', title: 'Tram 28', date: plus(0), time: '10:00', category: 'sight', done: false },
+    { id: 'a2', title: 'Pastel de nata', date: plus(0), category: 'food', done: false },
+  ],
+  ideas: [{ id: 'i1', title: 'Sunset at the viewpoint', category: 'nature' }],
+  todos: [{ id: 'd1', title: 'Book tickets', done: false }],
+}
+const done = { ...trip, id: 't2', destination: 'Porto', code: 'POR', booklet: { createdAt: 2 }, start: plus(-30), end: plus(-26) }
+
+const routes = [
+  '/', '/trip/t1', '/trip/t1/planner', '/trip/t1/stamps', '/trip/t1/booklet/new', '/trip/t2/booklet',
+  '/settings', '/settings/accessibility', '/settings/language-units', '/settings/language', '/settings/currency', '/settings/trips',
+  '/settings/reminders', '/settings/sync', '/settings/privacy', '/settings/privacy/wipe', '/settings/privacy/delete',
+  '/settings/partner', '/settings/partner/invite', '/settings/help', '/settings/about',
+]
+
+test.describe('axe-core accessibility', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(([t, d]) => {
+      localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))
+      localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t, d], selectedId: 't1' }))
+    }, [trip, done])
+  })
+  for (const r of routes) {
+    test(`no violations on ${r}`, async ({ page }) => {
+      await page.goto(`/#${r}`)
+      await page.waitForTimeout(400)
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+      expect(res.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+    })
+  }
+  for (const r of ['/splash', '/onboarding']) {
+    test(`no violations on ${r} (not onboarded)`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: false })))
+      await page.goto(`/#${r}`)
+      await page.waitForTimeout(300)
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+      expect(res.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+    })
+  }
+})

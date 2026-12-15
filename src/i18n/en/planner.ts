@@ -1,0 +1,46 @@
+// planner strings (also used by shared trip components: categories, time picker, activity sheet)
+export default {
+  title: 'Planner',
+  categories: {
+    food: 'Food', activity: 'Activity', sight: 'Sight', museum: 'Museum', nature: 'Nature', walk: 'Walk', shopping: 'Shopping', other: 'Other',
+  },
+  categoryLabel: 'Category',
+  ideasChip: 'Ideas',
+  ideasChipLabel: 'Ideas, {n} saved',
+  dayChipLabel: '{date}, {n} planned',
+  dayHeading: '{date}',
+  dayBadge: { first: '1st day', last: 'Last day', today: 'Today', n: 'Day {n}' },
+  daysStrip: 'Trip days',
+  period: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+  dropHere: 'Drag here to add to {period}.',
+  emptyDay: 'Nothing planned for this day yet.',
+  emptyDayHint: 'Add an activity or drag an idea here.',
+  addActivity: 'Add activity',
+  noTime: 'No time',
+  drawer: {
+    title: 'Ideas',
+    hint: 'Hold and drag to plan',
+    close: 'Close ideas',
+    fieldLabel: 'New idea',
+    placeholder: 'Write your idea here...',
+    add: 'Add idea',
+    empty: 'No ideas yet. Write one above and drag it onto a day.',
+    list: 'Saved ideas',
+    added: 'Idea added',
+  },
+  item: { done: 'Done', dragHint: 'Press and hold to drag to another day, or open for options.' },
+  sheet: {
+    addTitle: 'Add activity', editTitle: 'Edit activity', ideaTitle: 'Plan this idea',
+    titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
+    dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity',
+    deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
+    saved: 'Activity saved', added: 'Activity added', planned: 'Planned on {date}',
+  },
+  toast: {
+    activityDeleted: '"{title}" deleted', ideaDeleted: '"{title}" deleted', movedTo: 'Moved to {date}', movedToIdeas: 'Moved back to ideas',
+  },
+  time: {
+    label: 'Time', hour: 'Hour', minute: 'Minute', am: 'AM', pm: 'PM', clear: 'Clear time', set: 'Set time', ampm: 'AM or PM',
+  },
+  drag: { moved: 'Dragging {title}', dropOn: 'Drop on a day' },
+}

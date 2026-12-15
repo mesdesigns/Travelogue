@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource/yeseva-one/latin-400.css';
+
+/* Design tokens, taken from the Figma variables (Travelogue file). */
+@theme {
+  --color-bg: #f2efe9;
+  --color-card: #fdfcfb;
+  --color-card-deep: #e2dad3;
+  --color-line: #d6cec4;
+  --color-ink: #2b241d;
+  --color-muted: #5a5249;
+  --color-stamp: #494541;
+  --color-accent: #494541;
+  --color-on-accent: #f2efe9;
+  --color-danger: #be123c;
+  --color-on-danger: #ffffff;
+  --color-scrollbar: #9a9086;
+
+  /* Trip colour palette (trip-color-swatches component) */
+  --color-trip-1: #be123c;
+  --color-trip-2: #b4532a;
+  --color-trip-3: #4d7c3a;
+  --color-trip-4: #2a4d8f;
+  --color-trip-5: #6b4fa0;
+  --color-trip-6: #613f26;
+  --color-trip-7: #63a6a1;
+  --color-trip-8: #d17aac;
+
+  --font-display: 'Yeseva One', Georgia, serif;
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-xl: 20px;
+  --text-4xl: 36px;
+
+  --radius-3xl: 24px;
+  --spacing-tap: 48px;
+}
+
+/* Accessibility setting: text size scales every rem-based size */
+:root { --app-font-scale: 100%; }
+html { font-size: var(--app-font-scale); -webkit-text-size-adjust: 100%; }
+
+html, body, #app { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variation-settings: 'opsz' 14, 'wdth' 100;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+@layer base {
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+}
+
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* Reduce motion: OS preference or in-app toggle (adds .reduce-motion on <html>) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+}
+
+/* Thin, quiet scrollbars like the Figma scrollbar component */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+.thin-scroll::-webkit-scrollbar { height: 4px; width: 4px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radius: 2px; }
+
+.safe-top { padding-top: max(var(--space-top, 64px), calc(env(safe-area-inset-top) + 16px)); }
+.safe-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
