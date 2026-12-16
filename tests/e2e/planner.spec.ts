@@ -191,8 +191,8 @@ test.describe('planner', () => {
     await page.getByRole('button', { name: 'Add activity' }).click()
     await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-inset', '300px'))
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    const panelBottom = await dialog.evaluate((el) => el.getBoundingClientRect().bottom)
-    expect(panelBottom).toBeLessThanOrEqual(667 + 1)
+    // (the sheet springs in over ~450ms: measure once it has settled)
+    await expect.poll(() => dialog.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 + 1)
     await expect(dialog).toHaveCSS('padding-bottom', /3[0-9]{2}px/)
   })
 

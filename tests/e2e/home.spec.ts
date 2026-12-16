@@ -91,3 +91,90 @@ test('settings button navigates', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page).toHaveURL(/#\/settings$/)
 })
+
+test.describe('trip wheel gestures', () => {
+  const six = () => [
+    trip('a', 'Berlin', 'BER', iso(5), iso(8), 3), trip('b', 'Lisbon', 'LIS', iso(13), iso(16), 1),
+    trip('c', 'Paris', 'PAR', iso(20), iso(28), 0), trip('d', 'Rome', 'ROM', iso(54), iso(57), 2),
+    trip('e', 'Madrid', 'MAD', iso(90), iso(94), 4), trip('f', 'Tokyo', 'TYO', iso(120), iso(130), 4),
+  ]
+  async function touchDrag(page: Page, context: import('@playwright/test').BrowserContext, x: number, y0: number, y1: number, steps: number, stepMs: number) {
+    const cdp = await context.newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y!, id: 1 }] })
+    await send('touchStart', y0)
+    for (let i = 1; i <= steps; i++) { await send('touchMove', y0 + ((y1 - y0) * i) / steps); await page.waitForTimeout(stepMs) }
+    await send('touchEnd')
+  }
+  const selected = (page: Page) => page.locator('[role=option][aria-selected=true]')
+
+  test('dragging follows the finger, does not open the trip, and snaps to a card', async ({ page, context, isMobile, browserName }) => {
+    test.skip(!isMobile || browserName !== 'chromium', 'touch gesture via CDP')
+    await seed(page, six(), 'a')
+    await page.goto('/#/')
+    await expect(selected(page)).toHaveAccessibleName(/^Berlin/)
+    const box = (await page.getByRole('listbox').boundingBox())!
+    // slow drag up by ~1.2 cards
+    await touchDrag(page, context, box.x + box.width / 2, box.y + box.height / 2 + 40, box.y + box.height / 2 - 80, 12, 16)
+    await expect(page).toHaveURL(/#\/$/) // a drag is not a tap
+    await expect(selected(page)).toHaveAccessibleName(/^Lisbon/)
+    // after settling the selected card is centred and fully visible
+    await page.waitForTimeout(700)
+    const c = (await selected(page).boundingBox())!
+    expect(Math.abs(c.y + c.height / 2 - (box.y + box.height / 2))).toBeLessThan(3)
+  })
+
+  test('a fast flick skips several cards; a flick at the end rubber-bands back', async ({ page, context, isMobile, browserName }) => {
+    test.skip(!isMobile || browserName !== 'chromium', 'touch gesture via CDP')
+    await seed(page, six(), 'a')
+    await page.goto('/#/')
+    const box = (await page.getByRole('listbox').boundingBox())!
+    const x = box.x + box.width / 2, cy = box.y + box.height / 2
+    await touchDrag(page, context, x, cy + 60, cy - 60, 4, 10) // quick
+    await page.waitForTimeout(900)
+    const name = await selected(page).getAttribute('aria-label')
+    expect(name).not.toMatch(/^(Berlin|Lisbon)/) // travelled further than one card
+    // flick downward at the very top must come back to the first card, not get stuck out of range
+    for (let i = 0; i < 3; i++) { await touchDrag(page, context, x, cy - 60, cy + 90, 4, 10); await page.waitForTimeout(150) }
+    await page.waitForTimeout(900)
+    await expect(selected(page)).toHaveAccessibleName(/^Berlin/)
+    const c = (await selected(page).boundingBox())!
+    expect(Math.abs(c.y + c.height / 2 - cy)).toBeLessThan(3)
+  })
+
+  test('the wheel height does not change when the selection changes', async ({ page }) => {
+    await seed(page, six(), 'a')
+    await page.goto('/#/')
+    const h0 = (await page.getByRole('listbox').boundingBox())!.height
+    await page.getByRole('listbox').focus()
+    await page.keyboard.press('End')
+    await expect(selected(page)).toHaveAccessibleName(/^Tokyo/)
+    expect((await page.getByRole('listbox').boundingBox())!.height).toBe(h0)
+  })
+
+  test('mouse wheel scrubs through trips', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mouse wheel')
+    await seed(page, six(), 'a')
+    await page.goto('/#/')
+    const box = (await page.getByRole('listbox').boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.wheel(0, 70)
+    await expect(selected(page)).toHaveAccessibleName(/^Lisbon/)
+  })
+
+  test('wheel cards stay below an open sheet (backdrop covers them)', async ({ page }) => {
+    await seed(page, six(), 'a')
+    await page.goto('/#/')
+    await page.getByTestId('add-trip').click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await page.waitForTimeout(700) // sheet slide-in finished
+    // whatever is on top of the selected card's centre must be the sheet or backdrop, not the card
+    const sel = (await page.locator('[role=option][aria-selected=true]').boundingBox())!
+    const vh = await page.evaluate(() => innerHeight)
+    test.skip(sel.y + sel.height / 2 >= vh, 'selected card is below the fold on this screen')
+    const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return { inWheel: !!el?.closest('[role=option]'), found: !!el } }, [sel.x + sel.width / 2, sel.y + sel.height / 2])
+    test.skip(!hit.found, 'selected card is outside the visible viewport on this screen')
+    expect(hit.inWheel).toBe(false) // the dialog or its backdrop, never a card
+  })
+})

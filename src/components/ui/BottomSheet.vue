@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
 // Generic modal bottom sheet used for the Figma "drawers" (add-trip, edit-trip, pickers).
 // Esc / backdrop closes, focus is trapped and restored, body scroll locked, keyboard-aware (see useKeyboardInset).
 const props = defineProps<{ open: boolean; title: string }>()
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
+const swipe = useSwipeDismiss(() => emit('close'))
+const entered = ref(false) // slide-in animation finished (its transform must not fight the swipe transform)
 let opener: HTMLElement | null = null
 
 const focusable = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])'
@@ -20,6 +23,7 @@ function onKey(e: KeyboardEvent) {
 }
 
 watch(() => props.open, async (o) => {
+  if (o) entered.value = false
   if (o) {
     opener = document.activeElement as HTMLElement
     document.body.style.overflow = 'hidden'
@@ -35,12 +39,16 @@ onBeforeUnmount(() => { document.body.style.overflow = '' })
 
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition duration-200" enter-from-class="opacity-0" leave-active-class="transition duration-150" leave-to-class="opacity-0">
+    <Transition enter-active-class="transition duration-300 ease-emphasized-decelerate" enter-from-class="opacity-0" leave-active-class="transition duration-200 ease-emphasized-accelerate" leave-to-class="opacity-0">
       <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40" @click.self="emit('close')" @keydown="onKey">
         <div ref="panel" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1"
+          :class="{ 'sheet-in': !entered }" @animationend="entered = true"
           class="max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-bg px-8 pt-6 shadow-2xl outline-none"
-          style="padding-bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))">
-          <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
+          :style="{ paddingBottom: 'calc(max(24px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))', ...swipe.style.value }">
+          <!-- Grab zone: drag down to close (Esc / backdrop / buttons still work) -->
+          <div class="-mx-8 -mt-6 mb-1 flex h-9 touch-none items-center justify-center" aria-hidden="true" v-bind="swipe.handlers">
+            <span class="h-1 w-10 rounded-full bg-line" />
+          </div>
           <slot />
         </div>
       </div>

@@ -53,7 +53,7 @@ const id = useId()
         class="peer w-full bg-transparent outline-none"
         :class="tone === 'dark'
           ? 'h-[56px] min-h-[48px] rounded-[14px] p-[14px] text-[#e4e0db] placeholder:text-line disabled:cursor-not-allowed'
-          : 'h-[40px] min-h-[40px] rounded-[10px] p-2.5 text-base text-stamp placeholder:text-[#9a9086] sm:text-sm'"
+          : 'h-12 min-h-12 rounded-[10px] px-2.5 py-3 text-base text-stamp placeholder:text-[#9a9086] sm:text-sm'"
         :style="{ fontSize: tone === 'dark' ? '17px' : 'max(16px, 0.75rem)' }"
       />
       <!-- 16px minimum avoids iOS Safari zooming the page on focus -->

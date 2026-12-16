@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { haptic } from '@/utils/haptics'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhArrowCounterClockwise } from '@phosphor-icons/vue'
@@ -62,7 +63,7 @@ watch(phase, async (p) => {
 onBeforeUnmount(() => clearTimeout(timer))
 
 function stamp() {
-  if (!stamped.value) store.toggleStamp(props.tripId, props.activity.id)
+  if (!stamped.value) { store.toggleStamp(props.tripId, props.activity.id); haptic('success') }
   stampedAt = Date.now()
   phase.value = firstPhase(reduced())
   emit('stamped', props.activity)
@@ -171,7 +172,7 @@ const bodyClass = computed(() => {
           type="button"
           :tabindex="phase === 'gone' ? undefined : -1"
           :aria-label="t('stamps.undoStamp', { title: activity.title })"
-          class="relative flex h-[41px] min-w-[91px] items-center justify-center gap-2 rounded-full bg-[#2b241d] px-3 text-[#e4e0db] before:absolute before:-inset-[4px] before:content-['']"
+          class="press relative flex h-11 min-w-[91px] items-center justify-center gap-2 rounded-full bg-[#2b241d] px-3 text-[#e4e0db] before:absolute before:-inset-[4px] before:content-['']"
           @click="undo"
         >
           <PhArrowCounterClockwise :size="16" aria-hidden="true" />

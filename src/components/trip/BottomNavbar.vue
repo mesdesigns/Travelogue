@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { PhCalendarCheck, PhMapTrifold, PhStamp, PhPlus, PhLightbulb } from '@phosphor-icons/vue'
 import { useI18n } from 'vue-i18n'
 import { TRIP_COLORS } from '@/types'
+import { haptic } from '@/utils/haptics'
 
 // Figma: bottom-navbar (Active=Today|Planner|Stamps). Dark pill with sliding indicator + a trip-coloured
 // squircle action button ("+" on Today/Stamps, lightbulb on Planner = open ideas drawer).
@@ -23,7 +24,7 @@ const index = computed(() => tabs.value.findIndex((x) => x.key === props.active)
     <div class="relative h-[70px] flex-1 rounded-full bg-[#2b241d] p-2">
       <span
         aria-hidden="true"
-        class="absolute top-2 h-[54px] rounded-full bg-[#e3ddd5] transition-[left] duration-200 ease-out"
+        class="absolute top-2 h-[54px] rounded-full bg-[#e3ddd5] transition-[left] duration-[400ms] ease-spring"
         :style="{ width: 'calc((100% - 16px) / 3)', left: `calc(8px + ${index} * (100% - 16px) / 3)` }"
       />
       <ul class="relative grid h-full grid-cols-3">
@@ -32,7 +33,7 @@ const index = computed(() => tabs.value.findIndex((x) => x.key === props.active)
             :to="tab.to"
             replace
             :aria-current="tab.key === active ? 'page' : undefined"
-            class="flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold"
+            class="press flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold"
             :class="tab.key === active ? 'text-ink' : 'text-[#e3ddd5]'"
           >
             <component :is="tab.icon" :size="24" :weight="'regular'" aria-hidden="true" />
@@ -44,9 +45,9 @@ const index = computed(() => tabs.value.findIndex((x) => x.key === props.active)
     <button
       type="button"
       :aria-label="active === 'planner' ? t('nav.ideas') : t('nav.add')"
-      class="flex size-[70px] shrink-0 items-center justify-center rounded-[24px] text-white transition-transform active:scale-95"
+      class="flex size-[70px] shrink-0 items-center justify-center rounded-[24px] text-white press"
       :style="{ background: TRIP_COLORS[colorIndex % TRIP_COLORS.length] }"
-      @click="emit('action')"
+      @click="haptic('tick'); emit('action')"
     >
       <PhLightbulb v-if="active === 'planner'" :size="24" aria-hidden="true" />
       <PhPlus v-else :size="24" aria-hidden="true" />

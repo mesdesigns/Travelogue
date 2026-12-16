@@ -31,3 +31,11 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Messages can hide behind an open dialog (toasts are teleported above sheets, z-[100]).
 - iOS Safari: share/download must be triggered synchronously on tap. Inputs >=16px so iOS doesn't zoom.
 - Deployment: David uploads the built site to GitHub Pages by hand; icons live in `icons/`.
+
+## Motion & gestures (added Dec 2026)
+- Motion tokens live in `src/style.css` `@theme` (`ease-spring`, `ease-emphasized*`, M3 Expressive-style). Use `.press` on tappable surfaces; never hard-code curves.
+- Reduced motion (OS or in-app toggle) must still work: the wheel jumps instead of springing, CSS animations are neutralised globally. `haptic()` (src/utils/haptics.ts) is a no-op there.
+- Swipe-to-dismiss for sheets/drawers/toasts: `useSwipeDismiss` (window listeners, not pointer capture, so taps inside the grab zone still work). A CSS animation with a `transform` fill must not outlive its animation (`BottomSheet` drops `.sheet-in` on `animationend`).
+- Trip wheel: continuous float position, physics in `src/utils/wheelPhysics.ts` (unit tested), DOM written in rAF. Keep the wheel `isolate` so card z-indexes cannot paint above modals.
+- Tabs (Today/Planner/Stamps) switch by horizontal swipe (touch only, in `TripLayout`).
+- `tests/e2e/touch-targets.spec.ts` enforces >=44px targets at 375px; `gestures.spec.ts` covers swipe/close gestures (CDP touch needs Chromium).

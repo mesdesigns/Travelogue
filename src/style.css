@@ -36,6 +36,15 @@
   --text-xl: 20px;
   --text-4xl: 36px;
 
+  /* Motion tokens (Material 3 Expressive): emphasized easing for most transitions, springs for spatial moves/press feedback. */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* spatial spring, slight overshoot (settle ~450ms) */
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  /* effects spring, no overshoot (opacity/colour) */
+  --ease-spring-soft: linear(0, 0.06 3%, 0.23 8%, 0.52 15%, 0.77 23%, 0.92 33%, 0.98 45%, 1);
+
   --radius-3xl: 24px;
   --spacing-tap: 48px;
 }
@@ -77,3 +86,11 @@ body {
 
 .safe-top { padding-top: max(var(--space-top, 64px), calc(env(safe-area-inset-top) + 16px)); }
 .safe-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+/* Press feedback shared by tappable surfaces: quick shrink on press, springy release. Respects reduced motion (global rule). */
+.press { transition: transform 0.35s var(--ease-spring), background-color 0.2s var(--ease-spring-soft); }
+.press:active { transform: scale(0.96); transition-duration: 0.08s; }
+
+/* Bottom sheets rise with a springy settle (M3E spatial spring); backdrop fades separately. */
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-in { animation: sheet-in 450ms var(--ease-spring) backwards; }

@@ -5,6 +5,7 @@ import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
+import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
 
 // Figma: ideas-drawer (expanded). Dark sheet above the bottom bar: add-idea field + category chips + a
 // 2-row horizontally scrolling grid of idea cards. Opens from the lightbulb / the "Ideas" chip; while a drag is active
@@ -13,6 +14,7 @@ const props = defineProps<{ open: boolean; ideas: Idea[]; dimmed?: boolean; drag
 const emit = defineEmits<{ close: []; add: [title: string, category: Category]; 'open-idea': [id: string] }>()
 const { t } = useI18n()
 
+const swipe = useSwipeDismiss(() => emit('close'))
 const text = ref('')
 const category = ref<Category>('other')
 const input = ref<HTMLInputElement | null>(null)
@@ -38,13 +40,16 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       :style="{ bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'calc(max(24px, env(safe-area-inset-bottom)) + 82px)' }"
       @keydown.esc.stop="emit('close')"
     >
-      <div class="flex max-h-[min(360px,60dvh)] flex-col gap-3 overflow-y-auto rounded-2xl bg-[#2b241d] px-6 pb-6 pt-2 shadow-2xl">
-        <button type="button" :aria-label="t('planner.drawer.close')" class="mx-auto flex h-12 w-full max-w-[220px] shrink-0 items-center justify-center" @click="emit('close')">
-          <span class="h-1 w-[190px] max-w-full rounded-full bg-[#e4e0db]" aria-hidden="true" />
-        </button>
-        <div class="-mt-3 flex items-baseline justify-between gap-2">
-          <h2 class="font-display text-[30px] leading-none text-on-accent">{{ t('planner.drawer.title') }}</h2>
-          <p class="text-xs text-[#cfc8bd]">{{ t('planner.drawer.hint') }}</p>
+      <div class="flex max-h-[min(360px,60dvh)] flex-col gap-3 overflow-y-auto rounded-2xl bg-[#2b241d] px-6 pb-6 pt-2 shadow-2xl" :style="swipe.style.value">
+        <!-- Grab zone: handle + title row. Drag it down to close (a tap on the handle closes too). -->
+        <div class="-mx-6 -mt-2 flex touch-none select-none flex-col gap-3 px-6 pt-2" v-bind="swipe.handlers">
+          <button type="button" :aria-label="t('planner.drawer.close')" class="press mx-auto flex h-12 w-full max-w-[220px] shrink-0 items-center justify-center" @click="!swipe.didDrag() && emit('close')">
+            <span class="h-1 w-[190px] max-w-full rounded-full bg-[#e4e0db]" aria-hidden="true" />
+          </button>
+          <div class="-mt-3 flex items-baseline justify-between gap-2 pb-1">
+            <h2 class="font-display text-[30px] leading-none text-on-accent">{{ t('planner.drawer.title') }}</h2>
+            <p class="text-xs text-[#cfc8bd]">{{ t('planner.drawer.hint') }}</p>
+          </div>
         </div>
         <form class="flex items-end gap-2" novalidate @submit.prevent="submit">
           <label class="min-w-0 flex-1">

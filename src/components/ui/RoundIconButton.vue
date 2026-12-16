@@ -7,7 +7,7 @@ defineProps<{ label: string }>()
   <button
     type="button"
     :aria-label="label"
-    class="flex size-16 shrink-0 items-center justify-center rounded-full bg-card p-2.5 transition-colors duration-100 active:bg-card-deep"
+    class="flex size-16 shrink-0 items-center justify-center press rounded-full bg-card p-2.5 active:bg-card-deep"
   >
     <slot />
   </button>
