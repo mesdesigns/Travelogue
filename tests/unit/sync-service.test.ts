@@ -23,6 +23,7 @@ function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
     users[body.email] = body.password
     return Promise.resolve(json({ access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: body.email } }))
   }
+  if (url.pathname === '/rest/v1/rpc/get_partner') return Promise.resolve(json({ status: 'none' }))
   if (init.method === 'POST') { if (row) return Promise.resolve(json({}, 409)); row = { data: body.data, rev: 1 }; return Promise.resolve(json(null, 201)) }
   if (init.method === 'PATCH') {
     const want = Number(url.searchParams.get('rev')!.replace('eq.', ''))

@@ -1,7 +1,9 @@
 import { reactive } from 'vue'
 import { loadJSON, saveJSON } from '@/utils/storage'
 import { cloud } from './config'
-import { CloudError, clearSession, deleteRemote, signInOrUp } from './supabase'
+import {
+  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutRemote,
+} from './supabase'
 import { syncOnce } from './sync'
 
 /**
@@ -14,7 +16,7 @@ import { syncOnce } from './sync'
  */
 export type MockMode = 'ok' | 'offline' | 'wrong-credentials'
 export class BackendError extends Error {
-  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email', message?: string) { super(message ?? code) }
+  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email' | 'invite-invalid' | 'own-invite' | 'already-linked', message?: string) { super(message ?? code) }
 }
 
 export interface Partner { name: string; status: 'joined' | 'waiting' }
@@ -25,6 +27,10 @@ export interface Backend {
   getPartner(): Promise<Partner | null>
   createInvite(): Promise<{ link: string }>
   removePartner(): Promise<void>
+  /** Joins the person who made the invite link with this code. */
+  acceptInvite(code: string): Promise<{ name: string }>
+  /** Ends the session. Trips stay on this device. */
+  signOut(): Promise<void>
   deleteAccount(): Promise<void>
 }
 
@@ -55,25 +61,41 @@ const mockBackend: Backend = {
     return { link: `${location.origin}${location.pathname}#/join/${Math.random().toString(36).slice(2, 10)}` }
   },
   async removePartner() { await guard(); localStorage.removeItem(PARTNER_KEY) },
+  async acceptInvite() { await guard(); throw new BackendError('invite-invalid') },
+  async signOut() { /* nothing to end without a server */ },
   async deleteAccount() { await guard(); localStorage.removeItem(PARTNER_KEY) },
 }
 
-/** Real sync through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). Partner features stay mocked. */
+/** Real accounts, sync and travel partners through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). */
+const MAPPED = ['unreachable', 'credentials', 'confirm-email', 'invite-invalid', 'own-invite', 'already-linked'] as const
 function mapError(e: unknown): never {
-  if (e instanceof CloudError && (e.code === 'unreachable' || e.code === 'credentials' || e.code === 'confirm-email')) throw new BackendError(e.code)
+  if (e instanceof CloudError && (MAPPED as readonly string[]).includes(e.code)) throw new BackendError(e.code as (typeof MAPPED)[number])
   if (e instanceof CloudError && e.code === 'conflict') throw new BackendError('unreachable', 'conflict')
   throw e
 }
 const cloudBackend: Backend = {
-  ...mockBackend,
   async connect({ name, password }) {
     try { return { name: await signInOrUp(name, password) } } catch (e) { mapError(e) }
   },
   async syncNow() { try { return await syncOnce() } catch (e) { mapError(e) } },
-  async deleteAccount() {
-    try { await deleteRemote() } catch (e) { mapError(e) }
-    clearSession()
+  async getPartner() {
+    try {
+      const p = await getPartnerRemote()
+      return p.status === 'none' ? null : { name: p.name ?? '', status: p.status }
+    } catch (e) { mapError(e) }
   },
+  async createInvite() {
+    try {
+      const code = await createPartnerInvite()
+      return { link: `${location.origin}${location.pathname}#/join/${code}` }
+    } catch (e) { mapError(e) }
+  },
+  async acceptInvite(code) {
+    try { return { name: await acceptPartnerInvite(code) } } catch (e) { mapError(e) }
+  },
+  async removePartner() { try { await removePartnerRemote() } catch (e) { mapError(e) } },
+  async signOut() { await signOutRemote() },
+  async deleteAccount() { try { await deleteAccountRemote() } catch (e) { mapError(e) } },
 }
 
 export const backend: Backend = cloud.enabled ? cloudBackend : mockBackend

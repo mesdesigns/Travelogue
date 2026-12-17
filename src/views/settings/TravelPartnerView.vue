@@ -9,22 +9,30 @@ import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
 import { backend } from '@/services/backend'
 import type { Partner } from '@/services/backend'
 import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
+import { useTripsStore } from '@/stores/trips'
 
 // Figma: travel-partner (joined). Without a joined partner this screen hands over to the invite screen.
 const { t } = useI18n()
 const router = useRouter()
 const toast = useToastStore()
+const settings = useSettingsStore()
+const trips = useTripsStore()
 const partner = ref<Partner | null>(null)
 const ready = ref(false)
 
 onMounted(async () => {
   partner.value = await backend.getPartner()
   if (partner.value?.status !== 'joined') { router.replace('/settings/partner/invite'); return }
+  settings.state.partner = { name: partner.value.name }
   ready.value = true
 })
 
 async function unlink() {
   try { await backend.removePartner() } catch { toast.show(t('settings.partner.unlinkFailed'), { duration: 6000 }); return }
+  settings.state.partner = null
+  for (const tr of [...trips.sharedTrips]) trips.unshareLocal(tr.id) // trips stay on this device, no longer shared
+  trips.sharedDeletes.splice(0)
   toast.show(t('settings.partner.unlinked'))
   router.replace('/settings/partner/invite')
 }

@@ -93,6 +93,8 @@ export default {
     title: 'Privacy & data', stored: 'Stored on this device',
     storedNote: 'Trips, stamps and sticker photos. Everything stays on this device until you remove it.',
     yourData: 'Your data', export: 'Export data', import: 'Import data',
+    account: 'Account', signOut: 'Sign out', signedOut: 'Signed out. Your trips stay on this device.',
+    signOutNote: 'Signing out keeps your trips on this device and in your account.',
     remove: 'Remove data', wipe: 'Wipe all trips', deleteAccount: 'Delete account',
     removeNote: 'Wiping removes every trip and booklet from this device.',
     wiped: 'All trips wiped',

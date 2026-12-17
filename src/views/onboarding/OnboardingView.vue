@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getPendingInvite } from '@/utils/pendingInvite'
 // Figma: onboarding-start / onboarding-connecting / onboarding-error / onboarding-wrong-credentials.
 // One route, small state machine:
 //   start -> connecting -> (success) welcome
@@ -136,7 +137,8 @@ async function submit() {
     settings.state.onboarded = true
     values.password = ''
     finished = true
-    await router.replace({ name: 'welcome' })
+    const pending = getPendingInvite()
+    await router.replace(pending ? { name: 'join', params: { code: pending } } : { name: 'welcome' })
   } catch (err) {
     if (mine !== attempt) return
     connecting.value = false

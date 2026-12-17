@@ -16,6 +16,7 @@ export interface SettingsState {
   reminders: { enabled: boolean; dailyStamp: boolean; tripCountdown: boolean; endOfDay: boolean; partner: boolean; stampTime: string; endOfDayTime: string }
   sync: { auto: boolean; wifiOnly: boolean; autoBackup: boolean; lastSyncedAt: number | null }
   account: { name: string; server: string } | null
+  partner: { name: string } | null // the linked travel partner, as last seen by sync
 }
 
 const defaults = (): SettingsState => ({
@@ -30,6 +31,7 @@ const defaults = (): SettingsState => ({
   reminders: { enabled: true, dailyStamp: true, tripCountdown: true, endOfDay: false, partner: true, stampTime: '18:00', endOfDayTime: '21:00' },
   sync: { auto: true, wifiOnly: false, autoBackup: true, lastSyncedAt: null },
   account: null,
+  partner: null,
 })
 
 export const TEXT_SCALE: Record<TextSize, string> = { small: '90%', default: '100%', large: '115%', largest: '130%' }

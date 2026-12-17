@@ -7,6 +7,7 @@ export const router = createRouter({
   routes: [
     { path: '/splash', name: 'splash', component: () => import('@/views/SplashView.vue'), meta: { public: true } },
     { path: '/onboarding', name: 'onboarding', component: () => import('@/views/onboarding/OnboardingView.vue'), meta: { public: true } },
+    { path: '/join/:code', name: 'join', component: () => import('@/views/JoinView.vue'), meta: { public: true } },
     { path: '/welcome', name: 'welcome', component: () => import('@/views/WelcomeView.vue'), meta: { public: true } },
 
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
@@ -24,6 +25,10 @@ export const router = createRouter({
     { path: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
     { path: '/settings/accessibility', name: 'settings-accessibility', component: () => import('@/views/settings/AccessibilityView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
+    { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },
+    { path: '/settings/partner', name: 'settings-partner', component: () => import('@/views/settings/TravelPartnerView.vue'), meta: { account: true } },
+    { path: '/settings/partner/invite', name: 'settings-partner-invite', component: () => import('@/views/settings/TravelPartnerInviteView.vue'), meta: { account: true } },
+    { path: '/settings/privacy/delete', name: 'settings-delete', component: () => import('@/views/settings/DeleteConfirmView.vue'), meta: { account: true } },
     { path: '/settings/trips', name: 'settings-trips', component: () => import('@/views/settings/ManageTripsView.vue') },
     { path: '/settings/privacy', name: 'settings-privacy', component: () => import('@/views/settings/PrivacyDataView.vue') },
     { path: '/settings/privacy/files', name: 'settings-files', component: () => import('@/views/settings/StoredFilesView.vue') },
@@ -39,4 +44,5 @@ export const router = createRouter({
 router.beforeEach((to) => {
   const settings = useSettingsStore()
   if (!settings.state.onboarded && !to.meta.public) return { name: 'splash' }
+  if (to.meta.account && !settings.state.account) return { name: 'home' } // sync, partner and delete need an account
 })

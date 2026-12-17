@@ -10,7 +10,7 @@ import { isValidTime } from '@/utils/planner'
 import { brandColorOf } from '@/utils/brand'
 import type { SyncSnapshot } from '@/utils/syncMerge'
 
-interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[]; poolUpdatedAt?: number; deleted?: Record<string, number> }
+interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[]; poolUpdatedAt?: number; deleted?: Record<string, number>; sharedRevs?: Record<string, number>; sharedDeletes?: string[] }
 
 export const useTripsStore = defineStore('trips', () => {
   const saved = loadJSON<Persisted>(STORAGE_KEYS.trips, { version: 1, trips: [], selectedId: null })
@@ -23,6 +23,9 @@ export const useTripsStore = defineStore('trips', () => {
   // Sync bookkeeping: when each trip / the pool last changed, and which trips were deleted (see utils/syncMerge.ts).
   const poolUpdatedAt = ref(typeof saved.poolUpdatedAt === 'number' ? saved.poolUpdatedAt : 0)
   const deleted = ref<Record<string, number>>(saved.deleted && typeof saved.deleted === 'object' ? { ...saved.deleted } : {})
+  /** Shared trips: the server revision this device last saw per trip, and trips whose sharing must still be ended on the server. */
+  const sharedRevs = ref<Record<string, number>>(saved.sharedRevs && typeof saved.sharedRevs === 'object' ? { ...saved.sharedRevs } : {})
+  const sharedDeletes = ref<string[]>(Array.isArray(saved.sharedDeletes) ? [...saved.sharedDeletes] : [])
   const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined })
   const sigs = new Map<string, string>(trips.value.map((t) => [t.id, sigOf(t)]))
   let poolSig = JSON.stringify(pool.value)
@@ -32,37 +35,78 @@ export const useTripsStore = defineStore('trips', () => {
     const now = Date.now()
     for (const t of trips.value) {
       const sig = sigOf(t)
-      if (sigs.get(t.id) !== sig) { sigs.set(t.id, sig); t.updatedAt = now }
+      if (sigs.get(t.id) !== sig) { sigs.set(t.id, sig); t.updatedAt = Math.max(now, (t.updatedAt ?? 0) + 1, (deleted.value[t.id] ?? 0) + 1) } // every edit is strictly newer than the version before it and than any delete marker
     }
     const ps = JSON.stringify(pool.value)
     if (ps !== poolSig) { poolSig = ps; poolUpdatedAt.value = now }
   }
-  const markDeleted = (ids: string[]) => { const now = Date.now(); for (const id of ids) { deleted.value[id] = now; sigs.delete(id) } }
+  const markDeleted = (ids: string[]) => {
+    const now = Date.now()
+    for (const id of ids) {
+      if (trips.value.find((t) => t.id === id)?.shared && !sharedDeletes.value.includes(id)) sharedDeletes.value.push(id) // the partner keeps their copy
+      deleted.value[id] = now; sigs.delete(id)
+    }
+  }
 
-  watch([trips, selectedId, pool, poolUpdatedAt, deleted], () => {
+  watch([trips, selectedId, pool, poolUpdatedAt, deleted, sharedRevs, sharedDeletes], () => {
     stampChanges()
     saveFailed.value = !saveJSON(STORAGE_KEYS.trips, {
       version: 1, trips: trips.value, selectedId: selectedId.value, pool: pool.value,
-      poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value,
+      poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value, sharedRevs: sharedRevs.value, sharedDeletes: sharedDeletes.value,
     })
   }, { deep: true })
 
   /** The part of the data that is shared between devices. */
   function snapshot(): SyncSnapshot {
     stampChanges()
-    return { version: 1, trips: trips.value, pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
+    return { version: 1, trips: trips.value.filter((t) => !t.shared), pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
   }
   /** Takes over a merged snapshot from sync. Does not count as a local edit (no new timestamps). */
   function applySnapshot(next: SyncSnapshot) {
+    const mine = trips.value.filter((t) => t.shared) // shared trips travel through their own channel
+    const mineIds = new Set(mine.map((t) => t.id))
+    const incoming = next.trips.filter((t) => !mineIds.has(t.id))
     sigs.clear()
-    for (const t of next.trips) sigs.set(t.id, sigOf(t))
+    for (const t of [...incoming, ...mine]) sigs.set(t.id, sigOf(t))
     poolSig = JSON.stringify(next.pool)
-    trips.value = next.trips.map(migrateTripCategories)
+    trips.value = [...incoming.map(migrateTripCategories), ...mine]
     pool.value = next.pool
     poolUpdatedAt.value = next.poolUpdatedAt
     deleted.value = { ...next.deleted }
     if (selectedId.value && !trips.value.some((t) => t.id === selectedId.value)) selectedId.value = null
   }
+
+  /**
+   * Starts or ends sharing a trip with the travel partner. Ending keeps this device's copy (the partner keeps theirs too).
+   * A shared trip leaves the personal copy (a delete marker keeps other devices from re-adding it) until sharing ends.
+   */
+  function setShared(id: string, on: boolean) {
+    const t = byId(id); if (!t || !!t.shared === on) return
+    if (on) {
+      t.shared = true
+      deleted.value[id] = Date.now()
+      sharedDeletes.value = sharedDeletes.value.filter((x) => x !== id)
+    } else {
+      t.shared = undefined
+      delete sharedRevs.value[id]
+      if (!sharedDeletes.value.includes(id)) sharedDeletes.value.push(id)
+    }
+  }
+  /** Sync: takes a partner's copy (new or newer) without counting it as a local edit. */
+  function adoptSharedTrip(remote: Trip) {
+    const next = migrateTripCategories({ ...remote, shared: true })
+    const i = trips.value.findIndex((t) => t.id === next.id)
+    if (i >= 0) trips.value[i] = next; else trips.value.push(next)
+    sigs.set(next.id, sigOf(next))
+    delete deleted.value[next.id]
+  }
+  /** Sync: the sharing of this trip ended on the other side (or the server forgot it); keep the trip as a personal one. */
+  function unshareLocal(id: string) {
+    const t = byId(id); if (t) t.shared = undefined
+    delete sharedRevs.value[id]
+    delete deleted.value[id]
+  }
+  const sharedTrips = computed(() => trips.value.filter((t) => t.shared))
 
   /** Active (not concluded) trips sorted by start date. */
   const activeTrips = computed(() =>
@@ -250,6 +294,6 @@ export const useTripsStore = defineStore('trips', () => {
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, daysToGo, isOngoing, dayCount,
+    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }
 })

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import BackButton from '@/components/ui/BackButton.vue'
@@ -29,6 +29,7 @@ function back() {
 
 const groups = computed(() => [
   { label: t('settings.sections.trips'), items: [
+    ...(account.value ? [{ to: '/settings/partner', icon: PhUsers, text: t('settings.menu.partner') }] : []),
     { to: '/settings/trips', icon: PhSuitcaseSimple, text: t('settings.menu.trips') },
   ] },
   { label: t('settings.sections.app'), items: [
@@ -38,6 +39,7 @@ const groups = computed(() => [
     { to: '', icon: PhBell, text: t('settings.menu.reminders'), soon: true },
   ] },
   { label: t('settings.sections.data'), items: [
+    ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
     { to: '/settings/privacy', icon: PhShieldCheck, text: t('settings.menu.privacy') },
   ] },
   { label: t('settings.sections.support'), items: [

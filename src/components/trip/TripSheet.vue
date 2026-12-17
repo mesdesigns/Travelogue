@@ -8,11 +8,13 @@ import ActionButton from '@/components/ui/ActionButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import TripCodeBadge from '@/components/ui/TripCodeBadge.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
+import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
 import TripColorSwatches from './TripColorSwatches.vue'
 import DateRangeCalendar from './DateRangeCalendar.vue'
 import { validateTrip, tripLength, type TripFormErrors } from './calendar'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
 import { addDays, canConclude, formatDayMonth, formatRange, todayISO } from '@/utils/dates'
 import { codeFromDestination } from '@/utils/id'
 
@@ -23,6 +25,7 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const trips = useTripsStore()
 const toast = useToastStore()
+const settings = useSettingsStore()
 
 const form = reactive({ destination: '', start: '', end: '', colorIndex: 0 })
 const submitted = ref(false)
@@ -64,6 +67,12 @@ function save() {
     emit('close')
   }
 }
+/** Sharing switches right away (it is not part of Save). Offered when a partner is linked, or to switch off a trip that is shared. */
+const sharingAvailable = computed(() => !!trip.value && (!!settings.state.partner || !!trip.value.shared))
+const shared = computed({
+  get: () => !!trip.value?.shared,
+  set: (on: boolean) => { if (trip.value) trips.setShared(trip.value.id, on) },
+})
 const concludeOpen = computed(() => (trip.value ? canConclude(trip.value) : false))
 const concludeFrom = computed(() => (trip.value ? formatDayMonth(addDays(trip.value.end, 1), locale.value) : ''))
 function conclude() {
@@ -120,6 +129,8 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
       <div class="h-0.5 w-full rounded-full bg-line" aria-hidden="true" />
 
       <TripColorSwatches v-model="form.colorIndex" />
+
+      <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share" />
 
       <div class="flex flex-col gap-3">
         <template v-if="mode === 'add'">

@@ -51,6 +51,7 @@ export interface Trip {
   booklet?: Booklet // set once the trip is concluded into a booklet
   createdAt: number
   updatedAt?: number // last edit on any device; lets sync keep the newest copy
+  shared?: boolean // edited together with the travel partner (synced through shared_trips instead of the personal copy)
 }
 
 export const TRIP_COLORS = [

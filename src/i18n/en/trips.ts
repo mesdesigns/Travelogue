@@ -12,6 +12,11 @@ export default {
   saveChanges: 'Save changes',
   concludeTrip: 'Conclude trip',
   holdToDelete: 'Hold to delete trip',
+  share: {
+    label: 'Share with travel partner',
+    on: 'You and {name} both see and edit this trip. If you stop sharing or delete it, their copy stays.',
+    off: 'Only you see this trip.',
+  },
   deleted: '{destination} was deleted',
   deleteConfirm: { title: 'Delete this trip?', body: '{destination} and all its activities, ideas and to-dos will be deleted. This can’t be undone.', action: 'Delete trip' },
   cancel: 'Cancel',
