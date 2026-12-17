@@ -16,11 +16,11 @@ export const DEFAULT_PERIOD_TIME: Record<Period, string | undefined> = { morning
 
 export const isValidTime = (t: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
 
-/** Sort by time; activities without a time come first, ties keep insertion order. */
+/** Sort by time; activities without a time come last (same rule as the Stamps tab), ties keep insertion order. */
 export function sortActivities(list: Activity[]): Activity[] {
   return list
     .map((a, i) => ({ a, i }))
-    .sort((x, y) => (x.a.time ?? '').localeCompare(y.a.time ?? '') || x.i - y.i)
+    .sort((x, y) => (x.a.time ?? '99:99').localeCompare(y.a.time ?? '99:99') || x.i - y.i)
     .map((x) => x.a)
 }
 

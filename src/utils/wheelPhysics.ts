@@ -3,8 +3,8 @@
 export interface SpringState { x: number; v: number }
 export interface SpringOpts { stiffness: number; damping: number }
 
-/** M3E-style spatial spring: slightly under-damped (zeta ~0.7) so it settles in ~400ms with a tiny overshoot. */
-export const SPRING: SpringOpts = { stiffness: 220, damping: 2 * 0.7 * Math.sqrt(220) }
+/** M3E-style spatial spring: softly under-damped (zeta 0.8): glides in, settles in ~500ms with barely any overshoot. */
+export const SPRING: SpringOpts = { stiffness: 170, damping: 2 * 0.8 * Math.sqrt(170) }
 
 /** Advance a damped spring towards `target` by `dt` seconds (semi-implicit Euler, substepped so large frames stay stable). */
 export function stepSpring(s: SpringState, target: number, dt: number, o: SpringOpts = SPRING): SpringState {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhCalendarCheck, PhMapTrifold, PhStamp, PhPlus, PhLightbulb } from '@phosphor-icons/vue'
+import { PhCalendarCheck, PhMapTrifold, PhStamp, PhPlus, PhLightbulb, PhSealCheck } from '@phosphor-icons/vue'
 import { useI18n } from 'vue-i18n'
 import { TRIP_COLORS } from '@/types'
 import { haptic } from '@/utils/haptics'
@@ -16,6 +16,8 @@ const tabs = computed(() => [
   { key: 'planner', to: { name: 'planner', params: { id: props.tripId } }, icon: PhMapTrifold, label: t('nav.planner') },
   { key: 'stamps', to: { name: 'stamps', params: { id: props.tripId } }, icon: PhStamp, label: t('nav.stamps') },
 ] as const)
+// The round button changes meaning per tab: Today = add an activity, Planner = ideas drawer, Stamps = stamp the next activity
+const actionLabel = computed(() => (props.active === 'planner' ? t('nav.ideas') : props.active === 'stamps' ? t('nav.stampNext') : t('nav.add')))
 const index = computed(() => tabs.value.findIndex((x) => x.key === props.active))
 </script>
 
@@ -24,7 +26,7 @@ const index = computed(() => tabs.value.findIndex((x) => x.key === props.active)
     <div class="relative h-[70px] flex-1 rounded-full bg-[#2b241d] p-2">
       <span
         aria-hidden="true"
-        class="absolute top-2 h-[54px] rounded-full bg-[#e3ddd5] transition-[left] duration-[400ms] ease-spring"
+        class="absolute top-2 h-[54px] rounded-full bg-[#e3ddd5] transition-[left] duration-[480ms] ease-spring"
         :style="{ width: 'calc((100% - 16px) / 3)', left: `calc(8px + ${index} * (100% - 16px) / 3)` }"
       />
       <ul class="relative grid h-full grid-cols-3">
@@ -44,13 +46,14 @@ const index = computed(() => tabs.value.findIndex((x) => x.key === props.active)
     </div>
     <button
       type="button"
-      :aria-label="active === 'planner' ? t('nav.ideas') : t('nav.add')"
+      :aria-label="actionLabel"
       class="flex size-[70px] shrink-0 items-center justify-center rounded-[24px] text-white press"
       :style="{ background: TRIP_COLORS[colorIndex % TRIP_COLORS.length] }"
       @click="haptic('tick'); emit('action')"
     >
       <PhLightbulb v-if="active === 'planner'" :size="24" aria-hidden="true" />
-      <PhPlus v-else :size="24" aria-hidden="true" />
+      <PhSealCheck v-else-if="active === 'stamps'" :size="28" aria-hidden="true" />
+      <PhPlus v-else :size="28" aria-hidden="true" />
     </button>
   </nav>
 </template>

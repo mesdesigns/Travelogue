@@ -7,6 +7,7 @@ import { useTripsStore } from '@/stores/trips'
 import { formatRange } from '@/utils/dates'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
 import BackButton from '@/components/ui/BackButton.vue'
+import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import BookletCover from '@/components/trip/BookletCover.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import StampTicket from '@/components/trip/StampTicket.vue'
@@ -31,7 +32,7 @@ const days = computed(() => (trip.value ? groupByDay(trip.value, trip.value.acti
 const dayCount = computed(() => (trip.value ? store.dayCount(trip.value) : 0))
 const stats = computed(() => [
   { key: 'stamped', value: progress.value.done, label: t('booklets.view.stampedStat') },
-  { key: 'skipped', value: progress.value.skipped, label: t('booklets.view.skippedStat') },
+  { key: 'skipped', value: trip.value?.booklet?.skipped ?? progress.value.skipped, label: t('booklets.view.skippedStat') },
   { key: 'days', value: dayCount.value, label: t('booklets.view.daysStat') },
 ])
 const goHome = () => router.push({ name: 'home' })
@@ -49,14 +50,14 @@ const goHome = () => router.push({ name: 'home' })
 
     <BookletCover :src="trip.booklet.cover" :alt="t('booklets.view.coverAlt', { title })" :label="trip.destination" :color-index="trip.colorIndex" />
 
-    <dl class="grid grid-cols-3 gap-3 text-[#9a9086]" :aria-label="t('booklets.view.stats')">
+    <dl class="grid grid-cols-3 gap-3 text-[#d6cec4]" :aria-label="t('booklets.view.stats')">
       <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-[#2b241d] p-4">
         <dt class="order-2 text-xs">{{ s.label }}</dt>
         <dd class="order-1 text-[30px] font-semibold leading-tight">{{ s.value }}</dd>
       </div>
     </dl>
 
-    <p v-if="!days.length" class="rounded-2xl bg-card px-6 py-8 text-center text-sm text-muted">{{ t('booklets.view.empty') }}</p>
+    <EmptyStateCallout v-if="!days.length" :title="t('booklets.view.empty')" />
     <section v-for="day in days" :key="day.date" class="mt-2 flex flex-col gap-3">
       <TripDayHeader
         :title="formatDayLabel(day.date, locale)"

@@ -23,17 +23,11 @@ export const router = createRouter({
 
     { path: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
     { path: '/settings/accessibility', name: 'settings-accessibility', component: () => import('@/views/settings/AccessibilityView.vue') },
-    { path: '/settings/language-units', name: 'settings-language-units', component: () => import('@/views/settings/LanguageUnitsView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
-    { path: '/settings/currency', name: 'settings-currency', component: () => import('@/views/settings/CurrencyPickerView.vue') },
     { path: '/settings/trips', name: 'settings-trips', component: () => import('@/views/settings/ManageTripsView.vue') },
-    { path: '/settings/reminders', name: 'settings-reminders', component: () => import('@/views/settings/RemindersView.vue') },
-    { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue') },
     { path: '/settings/privacy', name: 'settings-privacy', component: () => import('@/views/settings/PrivacyDataView.vue') },
+    { path: '/settings/privacy/files', name: 'settings-files', component: () => import('@/views/settings/StoredFilesView.vue') },
     { path: '/settings/privacy/wipe', name: 'settings-wipe', component: () => import('@/views/settings/WipeConfirmView.vue') },
-    { path: '/settings/privacy/delete', name: 'settings-delete', component: () => import('@/views/settings/DeleteConfirmView.vue') },
-    { path: '/settings/partner', name: 'settings-partner', component: () => import('@/views/settings/TravelPartnerView.vue') },
-    { path: '/settings/partner/invite', name: 'settings-partner-invite', component: () => import('@/views/settings/TravelPartnerInviteView.vue') },
     { path: '/settings/help', name: 'settings-help', component: () => import('@/views/settings/HelpView.vue') },
     { path: '/settings/about', name: 'settings-about', component: () => import('@/views/settings/AboutView.vue') },
 

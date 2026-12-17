@@ -7,6 +7,7 @@ import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import { canStoreExtra, fileToCoverDataURL, ImageError } from '@/utils/image'
 import { stampProgress } from '@/utils/stamps'
+import { canConclude } from '@/utils/dates'
 import BackButton from '@/components/ui/BackButton.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
 import BookletCover from '@/components/trip/BookletCover.vue'
@@ -24,6 +25,7 @@ const trip = computed(() => store.byId(props.id))
 watchEffect(() => {
   if (!trip.value) void router.replace({ name: 'home' })
   else if (trip.value.booklet && !creating.value) void router.replace({ name: 'booklet', params: { id: props.id } })
+  else if (!trip.value.booklet && !canConclude(trip.value)) void router.replace({ name: 'stamps', params: { id: props.id } }) // not over yet
 })
 
 const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
@@ -60,7 +62,7 @@ async function onFile(e: Event) {
 
 async function create() {
   const current = trip.value
-  if (!current || creating.value || processing.value) return
+  if (!current || creating.value || processing.value || !canConclude(current)) return
   creating.value = true
   error.value = ''
   try {
@@ -68,8 +70,7 @@ async function create() {
       await fail(t('booklets.create.errors.noSpace'))
       return
     }
-    // Skipped (unstamped) activities go back to the idea pool, as the summary says.
-    for (const a of current.activities.filter((x) => !x.done)) store.addIdea(current.id, a.title, a.category)
+    // Skipped activities and unplanned ideas go to the idea pool of this trip's colour (done inside concludeTrip).
     store.concludeTrip(current.id, cover.value)
     await nextTick() // lets the store's persistence watcher run so a full disk is reported
     if (store.saveFailed) { await fail(t('booklets.create.errors.saveFailed')); return }
@@ -93,7 +94,7 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
       <input ref="fileInput" type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="onFile" />
       <button
         type="button"
-        class="absolute inset-0 flex items-end justify-end gap-2 p-2 text-sm"
+        class="absolute inset-0 flex items-end justify-center gap-2 p-3 text-sm"
         :aria-label="cover ? t('booklets.create.coverChange') : t('booklets.create.coverAdd')"
         :aria-busy="processing || undefined"
         @click="fileInput?.click()"

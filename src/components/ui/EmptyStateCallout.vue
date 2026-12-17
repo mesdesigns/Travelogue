@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhInfo } from '@phosphor-icons/vue'
 // Figma: empty-state-callout (Style=Default | Dashed): info icon + two-line message.
-withDefaults(defineProps<{ title: string; body?: string; dashed?: boolean }>(), { dashed: false })
+withDefaults(defineProps<{ title: string; body?: string; dashed?: boolean }>(), { dashed: true })
 </script>
 
 <template>

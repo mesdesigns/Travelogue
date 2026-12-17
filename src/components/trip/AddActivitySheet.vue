@@ -11,12 +11,12 @@ import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { usePlannerActions } from '@/composables/usePlannerActions'
 import type { Category } from '@/types'
-import { fromISO } from '@/utils/dates'
+import { formatWeekdayDate, fromISO } from '@/utils/dates'
 import { tripDays } from '@/utils/planner'
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
 // The day strip doubles as the keyboard / screen-reader alternative to dragging.
-const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string }>()
+const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string; defaultTime?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 const store = useTripsStore()
@@ -44,16 +44,16 @@ watch(() => props.open, (o) => {
     date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''
   } else if (props.mode === 'idea' && idea.value) {
     title.value = idea.value.title; category.value = idea.value.category
-    date.value = clamp(props.defaultDate); time.value = ''
+    date.value = clamp(props.defaultDate); time.value = idea.value.time ?? ''
   } else {
-    title.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = ''
+    title.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
   }
 }, { immediate: true })
 
 const sheetTitle = computed(() => t(props.mode === 'edit' ? 'planner.sheet.editTitle' : props.mode === 'idea' ? 'planner.sheet.ideaTitle' : 'planner.sheet.addTitle'))
 const submitLabel = computed(() => t(props.mode === 'edit' ? 'planner.sheet.save' : props.mode === 'idea' ? 'planner.sheet.plan' : 'planner.sheet.add'))
 const weekday = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(fromISO(iso))
-const full = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(fromISO(iso))
+const full = (iso: string) => formatWeekdayDate(iso, locale.value)
 
 function submit() {
   const name = title.value.trim()

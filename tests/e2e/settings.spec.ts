@@ -21,7 +21,17 @@ const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(loca
 
 async function hold(page: Page, name: string | RegExp, ms = 1700) {
   const b = page.getByRole('button', { name })
-  const box = (await b.boundingBox())!
+  await b.scrollIntoViewIfNeeded() // small phones: the button can sit below the fold
+  await page.waitForTimeout(900) // a focused field smooth-scrolls itself to the centre ~300ms after focus (keyboard handling)
+  const vh = await page.evaluate(() => innerHeight)
+  let box = (await b.boundingBox())!
+  for (let i = 0; i < 40; i++) { // wait until the button is on screen and has stopped moving
+    await page.waitForTimeout(100)
+    const next = (await b.boundingBox())!
+    const still = Math.abs(next.y - box.y) < 0.5
+    box = next
+    if (still && box.y + box.height <= vh) break
+  }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await page.waitForTimeout(ms)
@@ -31,7 +41,7 @@ async function hold(page: Page, name: string | RegExp, ms = 1700) {
 test('menu links every settings screen', async ({ page }) => {
   await seed(page)
   await page.goto('/#/settings')
-  for (const [name, heading] of [['Accessibility', 'Accessibility'], ['Region & units', 'Region & units'], ['Reminders', 'Reminders'], ['Sync & backup', 'Sync & backup'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
+  for (const [name, heading] of [['Accessibility', 'Accessibility'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -67,33 +77,36 @@ test('text size radiogroup: arrow keys select and apply the scale', async ({ pag
   await expect(page.getByRole('radio', { name: 'Largest', exact: true })).toBeChecked()
 })
 
-test('region & units: pickers store the choice and the row shows it', async ({ page }) => {
+test('language: stored; only English is selectable; no time & dates or unit settings', async ({ page }) => {
   await seed(page)
-  await page.goto('/#/settings/language-units')
-  await page.getByRole('link', { name: /Currency/ }).click()
-  await page.getByText('Swiss franc (CHF)', { exact: true }).click()
+  await page.goto('/#/settings')
+  await expect(page.getByText('Time & dates')).toHaveCount(0)
+  await expect(page.getByText('Language & time')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Language' }).click()
+  await expect(page.getByText('24-hour time')).toHaveCount(0)
+  await expect(page.getByText('Week starts on')).toHaveCount(0)
+  for (const name of ['Deutsch', 'Français', '日本語']) await expect(page.getByRole('radio', { name })).toBeDisabled()
+  await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(3)
+  await page.getByText('English', { exact: true }).click()
+  expect((await stored(page, SETTINGS)).language).toBe('en')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(page.getByRole('link', { name: /Currency\s*CHF/ })).toBeVisible()
-  await page.getByRole('link', { name: /Language/ }).click()
-  await page.getByText('Deutsch', { exact: true }).click()
-  expect((await stored(page, SETTINGS)).language).toBe('de')
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('switch', { name: '24-hour time' }).click()
-  await page.getByText('Miles', { exact: true }).click()
-  await page.getByText('Sunday', { exact: true }).click()
-  const s = await stored(page, SETTINGS)
-  expect([s.currency, s.hour24, s.distance, s.weekStart]).toEqual(['CHF', false, 'mi', 'sunday'])
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
 })
 
-test('reminders: master off hides the other reminder controls', async ({ page }) => {
+test('without an account: no sync/partner entries, a not-backed-up note, reminders marked coming soon', async ({ page }) => {
   await seed(page)
-  await page.goto('/#/settings/reminders')
-  await expect(page.getByRole('switch')).toHaveCount(5)
-  await page.getByRole('switch', { name: 'Reminders' }).click()
-  await expect(page.getByRole('switch')).toHaveCount(1)
-  await expect(page.getByText('Turn on reminders to choose what you hear about and when.')).toBeVisible()
-  await page.getByRole('switch', { name: 'Reminders' }).click()
-  await expect(page.getByRole('switch')).toHaveCount(5)
+  await page.goto('/#/settings')
+  await expect(page.getByTestId('not-backed-up')).toContainText('Nothing here is backed up')
+  for (const name of [/Travel partner/, /Sync/, /Currency/]) await expect(page.getByRole('link', { name })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Reminders/ })).toHaveCount(0)
+  await expect(page.getByText('Reminders')).toBeVisible()
+  await expect(page.getByText('Coming soon', { exact: true })).toBeVisible()
+  await expect(page.getByText('Not connected')).toHaveCount(0)
+  await page.goto('/#/settings/privacy')
+  await expect(page.getByRole('button', { name: /Delete account/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Delete account/ })).toHaveCount(0)
+  await page.goto('/#/settings/sync')
+  await expect(page.getByRole('heading', { level: 1, name: 'Travelogue' })).toBeVisible() // removed route falls back to Home
 })
 
 test('manage trips: empty state, restore and hold-to-delete', async ({ page }) => {
@@ -108,12 +121,13 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   await hold(page, /Hold to delete Rome/, 300)
   await expect(page.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
-  await expect(page.getByText('No archived trips yet.')).toBeVisible()
+  await expect(page.getByText('No concluded trips yet.')).toBeVisible()
 })
 
 test('wipe all trips: needs a hold, goes back to privacy, undo restores', async ({ page }) => {
   await seed(page, { trips: [trip('a', 'Paris'), trip('b', 'Rome')] })
   await page.goto('/#/settings/privacy/wipe')
+  await page.getByLabel(/To confirm, type/).fill('wipe')
   await hold(page, /Hold to wipe all trips/, 300)
   await expect(page).toHaveURL(/privacy\/wipe/)
   expect((await stored(page, TRIPS)).trips).toHaveLength(2)
@@ -125,22 +139,20 @@ test('wipe all trips: needs a hold, goes back to privacy, undo restores', async 
   await expect.poll(async () => (await stored(page, TRIPS)).trips.length).toBe(2)
 })
 
-test('delete account: hold deletes, resets settings and returns to splash', async ({ page }) => {
-  await seed(page, { trips: [trip('a', 'Paris')], settings: { textSize: 'large' } })
-  await page.goto('/#/settings/privacy/delete')
-  await hold(page, /Hold to delete account/, 3000)
-  await expect(page).toHaveURL(/#\/splash/)
-  const s = await stored(page, SETTINGS)
-  expect(s.onboarded).toBe(false)
-  expect(s.textSize).toBe('default')
-  expect((await stored(page, TRIPS)).trips).toHaveLength(0)
-})
-
-test('delete account offline keeps all data and says so', async ({ page }) => {
+test('wipe stays locked until the word is typed', async ({ page }) => {
   await seed(page, { trips: [trip('a', 'Paris')] })
-  await page.goto('/#/settings/privacy/delete?mock=offline')
-  await hold(page, /Hold to delete account/, 3000)
-  await expect(page.getByText('Couldn’t reach the server, so your account was not deleted.')).toBeVisible()
+  for (const [url, name, word] of [['wipe', /Hold to wipe all trips/, 'wipe']] as const) {
+    await page.goto(`/#/settings/privacy/${url}`)
+    const btn = page.getByRole('button', { name })
+    await expect(btn).toBeDisabled()
+    const field = page.getByLabel(/To confirm, type/)
+    await field.fill('nope')
+    await expect(btn).toBeDisabled()
+    await field.fill(` ${word.toUpperCase()} `) // case and spaces don't matter
+    await expect(btn).toBeEnabled()
+    await field.fill('')
+    await expect(btn).toBeDisabled()
+  }
   expect((await stored(page, TRIPS)).trips).toHaveLength(1)
 })
 
@@ -188,47 +200,11 @@ test('export downloads a backup that imports back; invalid files change nothing'
 
 test('import cancel leaves data alone', async ({ page }) => {
   await seed(page, { trips: [trip('a', 'Paris')] })
-  await page.goto('/#/settings/sync')
+  await page.goto('/#/settings/privacy')
   const file = { app: 'travelogue', format: 1, trips: [], prefs: {} }
   await page.getByTestId('import-input').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   expect((await stored(page, TRIPS)).trips).toHaveLength(1)
-})
-
-test('sync now updates last synced; offline shows the offline card', async ({ page }) => {
-  await seed(page, { settings: { account: { name: 'a', server: 's.example' } } })
-  await page.goto('/#/settings/sync')
-  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Sync now' }).click()
-  await expect(page.getByText('Last synced just now')).toBeVisible()
-  expect((await stored(page, SETTINGS)).sync.lastSyncedAt).toBeGreaterThan(0)
-
-  await page.goto('/#/settings/sync?mock=offline')
-  await page.reload()
-  await page.getByRole('button', { name: 'Sync now' }).click()
-  await expect(page.getByText('Not connected', { exact: true })).toBeVisible()
-  await expect(page.getByText('Changes stay on this device until you reconnect.')).toBeVisible()
-})
-
-test('travel partner: invite link flow', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
-  await seed(page)
-  await page.goto('/#/settings/partner')
-  await expect(page).toHaveURL(/partner\/invite/)
-  await page.getByRole('button', { name: 'Create invite link' }).click()
-  await expect(page.getByText('Waiting for your partner')).toBeVisible()
-  await page.getByRole('button', { name: 'Copy link' }).click()
-  await expect(page.locator('[role=status]').filter({ hasText: /Link copied|Couldn’t copy/ })).toBeVisible()
-})
-
-test('travel partner: joined partner can be unlinked by holding', async ({ page }) => {
-  await seed(page)
-  await page.addInitScript(() => { if (!localStorage.getItem('__p')) { localStorage.setItem('__p', '1'); localStorage.setItem('travelogue-v2-partner', JSON.stringify({ name: 'Marie', status: 'joined' })) } })
-  await page.goto('/#/settings/partner')
-  await expect(page.getByText('Marie')).toBeVisible()
-  await hold(page, /Hold to unlink partner/, 2800)
-  await expect(page).toHaveURL(/partner\/invite/)
-  expect(await stored(page, 'travelogue-v2-partner')).toBeNull()
 })
 
 test('help and about are readable', async ({ page }) => {
@@ -238,4 +214,27 @@ test('help and about are readable', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Stamps' })).toHaveAttribute('aria-expanded', 'true')
   await page.goto('/#/settings/about')
   await expect(page.getByText('0.1.0')).toBeVisible()
+})
+
+test('stored files: listed with sizes, opens read-only text, photos hidden', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))
+    const t = { id: 't1', destination: 'Paris', code: 'PAR', start: '2030-01-03', end: '2030-01-05', colorIndex: 1, createdAt: 1, activities: [], ideas: [], todos: [], booklet: { createdAt: 2, cover: 'data:image/jpeg;base64,' + 'A'.repeat(4000) } }
+    localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t], selectedId: 't1' }))
+  })
+  await page.goto('/#/settings/privacy')
+  await page.getByRole('link', { name: 'View stored files' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Stored files' })).toBeVisible()
+  const trips = page.getByRole('button', { name: /Trips and booklets/ })
+  await expect(trips).toContainText('1 trip')
+  await expect(trips).toContainText('travelogue-v2-trips')
+  await trips.click()
+  const text = page.getByTestId('file-contents')
+  await expect(text).toContainText('"destination": "Paris"')
+  await expect(text).toContainText('[photo, 4 KB]')
+  await expect(text).not.toContainText('AAAA')
+  await page.getByRole('button', { name: /Settings/ }).click()
+  await expect(page.getByTestId('file-contents')).toContainText('onboarded')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy & Data' })).toBeVisible()
 })

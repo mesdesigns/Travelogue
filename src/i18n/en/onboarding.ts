@@ -2,7 +2,7 @@
 export default {
   title: 'Travelogue',
   welcome: 'Welcome!',
-  register: 'Register',
+  register: 'Sign in to your account',
   connecting: 'Connecting',
   fields: {
     server: 'Server address',
@@ -10,7 +10,7 @@ export default {
     password: 'Password',
   },
   signIn: 'Sign in',
-  connectingButton: 'Connecting...',
+  connectingButton: 'Connecting…',
   goBack: 'Go back',
   withoutAccount: 'Use without an account',
   errors: {

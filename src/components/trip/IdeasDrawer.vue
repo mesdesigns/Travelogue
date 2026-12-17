@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
+import { parseIdeaText } from '@/utils/ideaText'
+import { periodOf } from '@/utils/planner'
 
 // Figma: ideas-drawer (expanded). Dark sheet above the bottom bar: add-idea field + category chips + a
 // 2-row horizontally scrolling grid of idea cards. Opens from the lightbulb / the "Ideas" chip; while a drag is active
 // it dims and lets pointer events through so the days underneath can receive the drop.
 const props = defineProps<{ open: boolean; ideas: Idea[]; dimmed?: boolean; draggingId?: string; keyboardOpen?: boolean }>()
-const emit = defineEmits<{ close: []; add: [title: string, category: Category]; 'open-idea': [id: string] }>()
+const emit = defineEmits<{ close: []; add: [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
 const { t } = useI18n()
 
 const swipe = useSwipeDismiss(() => emit('close'))
@@ -19,23 +21,38 @@ const text = ref('')
 const category = ref<Category>('other')
 const input = ref<HTMLInputElement | null>(null)
 
+// What the sentence turns into: "Go to "Musée d'Orsay" at 17:30" -> Musée d'Orsay, Sights & culture, evening 17:30.
+// A tag picked by hand always wins over the guess.
+const chosen = ref(false)
+const parsed = computed(() => parseIdeaText(text.value))
+const finalCategory = computed<Category>(() => (chosen.value ? category.value : (parsed.value.category ?? category.value)))
+const changed = computed(() => !!text.value.trim() && (parsed.value.title !== text.value.trim() || parsed.value.category !== null || !!parsed.value.time))
+const preview = computed(() => {
+  const p = parsed.value
+  const part = p.time ? `${t(`planner.period.${periodOf(p.time)}`)} ${p.time}` : ''
+  return [p.title, t(`planner.categories.${finalCategory.value}`), part].filter(Boolean).join(' · ')
+})
+function pick(c: Category) { category.value = c; chosen.value = true }
+
 function submit() {
   const v = text.value.trim()
   if (!v) { input.value?.focus(); return }
-  emit('add', v, category.value)
+  emit('add', parsed.value.title || v, finalCategory.value, parsed.value.time)
   text.value = ''
+  chosen.value = false
+  category.value = 'other'
   nextTick(() => input.value?.focus())
 }
 watch(() => props.open, (o) => { if (!o) text.value = '' })
 </script>
 
 <template>
-  <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="translate-y-6 opacity-0" leave-active-class="transition duration-150" leave-to-class="translate-y-6 opacity-0">
+  <Transition enter-active-class="transition duration-[340ms] ease-emphasized-decelerate" enter-from-class="translate-y-6 opacity-0" leave-active-class="transition duration-[240ms] ease-emphasized-accelerate" leave-to-class="translate-y-6 opacity-0">
     <section
       v-if="open"
       role="region"
       :aria-label="t('planner.drawer.title')"
-      class="fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 transition-[opacity,transform] duration-200 sm:px-[22px]"
+      class="fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 transition-[opacity,transform] duration-[340ms] sm:px-[22px]"
       :class="dimmed ? 'pointer-events-none translate-y-[62%] opacity-50' : ''"
       :style="{ bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'calc(max(24px, env(safe-area-inset-bottom)) + 82px)' }"
       @keydown.esc.stop="emit('close')"
@@ -65,11 +82,12 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
             <PhPlus :size="24" aria-hidden="true" />
           </button>
         </form>
-        <CategoryChips v-model="category" dark />
+        <p v-if="changed" class="-my-1 text-xs text-[#cfc8bd]" role="status" aria-live="polite" data-testid="idea-preview">{{ t('planner.drawer.preview', { idea: preview }) }}</p>
+        <CategoryChips :model-value="finalCategory" dark @update:model-value="pick" />
         <ul v-if="ideas.length" :aria-label="t('planner.drawer.list')" class="grid auto-cols-[156px] grid-flow-col grid-rows-2 gap-[7px] overflow-x-auto rounded-lg bg-[#9a9086] p-[3px] thin-scroll" style="touch-action: pan-x pan-y">
           <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>
         </ul>
-        <p v-else class="rounded-lg bg-[#3d3730] px-3 py-4 text-sm text-[#e4e0db]">{{ t('planner.drawer.empty') }}</p>
+        <p v-else class="rounded-lg border border-dashed border-[#9a9086] px-3 py-4 text-sm text-[#e4e0db]">{{ t('planner.drawer.empty') }}</p>
       </div>
     </section>
   </Transition>

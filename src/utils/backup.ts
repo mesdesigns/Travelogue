@@ -1,5 +1,6 @@
-import { CATEGORIES, TRIP_COLORS } from '@/types'
-import type { Category, Trip } from '@/types'
+import { TRIP_COLORS } from '@/types'
+import { isKnownCategory, normalizeCategory } from '@/utils/categories'
+import type { Category, PoolIdea, Trip } from '@/types'
 import type { SettingsState } from '@/stores/settings'
 import { STORAGE_KEYS } from '@/utils/storage'
 
@@ -13,13 +14,14 @@ export const BACKUP_KEY = 'travelogue-v2-before-import'
 /** Files larger than this are refused before parsing (a phone would run out of memory). */
 export const MAX_BACKUP_CHARS = 50_000_000
 
-export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'currency' | 'distance' | 'temperature' | 'weekStart' | 'hour24'> & { reminders: Partial<SettingsState['reminders']> }
+export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'currency' | 'distance' | 'temperature'> & { reminders: Partial<SettingsState['reminders']> }
 
 export interface BackupFile {
   app: 'travelogue'
   format: number
   exportedAt: string
   trips: Trip[]
+  pool: PoolIdea[]
   prefs: Partial<Prefs>
 }
 
@@ -53,12 +55,12 @@ function parseTrip(raw: unknown, i: number): Trip {
     need(isObj(a), `${at}.activities[${j}]`)
     const o = a as Record<string, unknown>
     need(isStr(o.id) && isStr(o.title) && isIso(o.date), `${at}.activities[${j}] fields`)
-    need(isStr(o.category) && (CATEGORIES as readonly string[]).includes(o.category), `${at}.activities[${j}].category`)
+    need(isKnownCategory(o.category), `${at}.activities[${j}].category`)
     need(typeof o.done === 'boolean', `${at}.activities[${j}].done`)
     need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `${at}.activities[${j}].time`)
     need(o.doneAt === undefined || isNum(o.doneAt), `${at}.activities[${j}].doneAt`)
     return {
-      id: o.id as string, title: o.title as string, date: o.date as string, category: o.category as Category,
+      id: o.id as string, title: o.title as string, date: o.date as string, category: normalizeCategory(o.category),
       done: o.done as boolean, ...(o.time !== undefined ? { time: o.time as string } : {}),
       ...(o.doneAt !== undefined ? { doneAt: o.doneAt as number } : {}),
     }
@@ -66,8 +68,9 @@ function parseTrip(raw: unknown, i: number): Trip {
   const ideas = (r.ideas as unknown[]).map((a, j) => {
     need(isObj(a), `${at}.ideas[${j}]`)
     const o = a as Record<string, unknown>
-    need(isStr(o.id) && isStr(o.title) && isStr(o.category) && (CATEGORIES as readonly string[]).includes(o.category), `${at}.ideas[${j}]`)
-    return { id: o.id as string, title: o.title as string, category: o.category as Category }
+    need(isStr(o.id) && isStr(o.title) && isKnownCategory(o.category), `${at}.ideas[${j}]`)
+    need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `${at}.ideas[${j}].time`)
+    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}) }
   })
   const todos = (r.todos as unknown[]).map((a, j) => {
     need(isObj(a), `${at}.todos[${j}]`)
@@ -80,13 +83,27 @@ function parseTrip(raw: unknown, i: number): Trip {
     need(isObj(r.booklet) && isNum((r.booklet as Record<string, unknown>).createdAt), `${at}.booklet`)
     const b = r.booklet as Record<string, unknown>
     need(b.cover === undefined || isStr(b.cover), `${at}.booklet.cover`)
-    booklet = { createdAt: b.createdAt as number, ...(b.cover !== undefined ? { cover: b.cover as string } : {}) }
+    need(b.skipped === undefined || (Number.isInteger(b.skipped) && (b.skipped as number) >= 0), `${at}.booklet.skipped`)
+    booklet = { createdAt: b.createdAt as number, ...(b.cover !== undefined ? { cover: b.cover as string } : {}), ...(b.skipped !== undefined ? { skipped: b.skipped as number } : {}) }
   }
   return {
     id: r.id as string, destination: r.destination as string, code: r.code as string,
     start: r.start as string, end: r.end as string, colorIndex: r.colorIndex as number,
     activities, ideas, todos, ...(booklet ? { booklet } : {}), createdAt: r.createdAt as number,
   }
+}
+
+function parsePool(raw: unknown): PoolIdea[] {
+  if (raw === undefined || raw === null) return [] // files from before the pool existed
+  need(Array.isArray(raw), 'pool')
+  return (raw as unknown[]).map((a, j) => {
+    need(isObj(a), `pool[${j}]`)
+    const o = a as Record<string, unknown>
+    need(isStr(o.id) && o.id !== '' && isStr(o.title) && isKnownCategory(o.category) && isStr(o.from), `pool[${j}] fields`)
+    need(Number.isInteger(o.colorIndex) && (o.colorIndex as number) >= 0 && (o.colorIndex as number) < TRIP_COLORS.length, `pool[${j}].colorIndex`)
+    need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `pool[${j}].time`)
+    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), colorIndex: o.colorIndex as number, from: o.from as string }
+  })
 }
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => (list as readonly unknown[]).includes(v) ? (v as T) : undefined
@@ -101,8 +118,6 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
   const currency = oneOf(raw.currency, ['trip', 'EUR', 'USD', 'GBP', 'CHF', 'JPY'] as const); if (currency) p.currency = currency
   const distance = oneOf(raw.distance, ['km', 'mi'] as const); if (distance) p.distance = distance
   const temperature = oneOf(raw.temperature, ['c', 'f'] as const); if (temperature) p.temperature = temperature
-  const weekStart = oneOf(raw.weekStart, ['monday', 'sunday', 'saturday'] as const); if (weekStart) p.weekStart = weekStart
-  if (typeof raw.hour24 === 'boolean') p.hour24 = raw.hour24
   if (isObj(raw.reminders)) {
     const r = raw.reminders
     const rem: Partial<SettingsState['reminders']> = {}
@@ -116,12 +131,12 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
 export function pickPrefs(s: SettingsState): Prefs {
   return {
     textSize: s.textSize, reduceMotion: s.reduceMotion, language: s.language, currency: s.currency, distance: s.distance,
-    temperature: s.temperature, weekStart: s.weekStart, hour24: s.hour24, reminders: { ...s.reminders },
+    temperature: s.temperature, reminders: { ...s.reminders },
   }
 }
 
-export function buildBackup(trips: Trip[], prefs: Partial<Prefs>, now = new Date()): BackupFile {
-  return { app: 'travelogue', format: BACKUP_FORMAT, exportedAt: now.toISOString(), trips: JSON.parse(JSON.stringify(trips)), prefs }
+export function buildBackup(trips: Trip[], prefs: Partial<Prefs>, now = new Date(), pool: PoolIdea[] = []): BackupFile {
+  return { app: 'travelogue', format: BACKUP_FORMAT, exportedAt: now.toISOString(), trips: JSON.parse(JSON.stringify(trips)), pool: JSON.parse(JSON.stringify(pool)), prefs }
 }
 
 export const serializeBackup = (file: BackupFile): string => JSON.stringify(file, null, 2)
@@ -144,7 +159,8 @@ export function parseBackup(text: string): ParseResult {
   try {
     const trips = json.trips.map(parseTrip)
     need(new Set(trips.map((t) => t.id)).size === trips.length, 'duplicate trip ids')
-    return { ok: true, data: { app: 'travelogue', format: json.format, exportedAt: isStr(json.exportedAt) ? json.exportedAt : '', trips, prefs: parsePrefs(json.prefs) } }
+    const pool = parsePool(json.pool)
+    return { ok: true, data: { app: 'travelogue', format: json.format, exportedAt: isStr(json.exportedAt) ? json.exportedAt : '', trips, pool, prefs: parsePrefs(json.prefs) } }
   } catch (e) {
     if (e instanceof Invalid) return { ok: false, error: 'shape', detail: e.message }
     throw e
@@ -181,7 +197,7 @@ export function importBackup(text: string, storage: StorageLike, now = new Date(
 
   let currentSettings: Record<string, unknown> = {}
   try { const s = prevSettings ? JSON.parse(prevSettings) : {}; if (isObj(s)) currentSettings = s } catch { /* start from defaults */ }
-  const nextTrips = JSON.stringify({ version: 1, trips: data.trips, selectedId: null })
+  const nextTrips = JSON.stringify({ version: 1, trips: data.trips, pool: data.pool, selectedId: null })
   const nextSettings = JSON.stringify({ ...currentSettings, ...data.prefs })
   try {
     storage.setItem(STORAGE_KEYS.trips, nextTrips)

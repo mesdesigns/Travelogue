@@ -43,8 +43,13 @@ test('date range calendar: pick a range with the keyboard and apply', async ({ p
   await page.getByTestId('date-field').click()
   const grid = page.getByRole('grid')
   await expect(grid).toBeVisible()
-  await page.getByRole('combobox', { name: 'Month' }).selectOption('2')
-  await page.getByRole('combobox', { name: 'Year' }).selectOption({ index: 2 })
+  await expect(page.locator('select')).toHaveCount(0) // no system drop-downs: month and year are picked in the app
+  await page.getByTestId('calendar-title').click()
+  const startYear = Number((await page.getByRole('group', { name: 'Choose month and year' }).locator('span[aria-live]').innerText()).trim())
+  await page.getByRole('button', { name: 'Next year' }).click()
+  await expect(page.getByRole('group', { name: 'Choose month and year' }).locator('span[aria-live]')).toHaveText(String(startYear + 1))
+  await page.getByRole('button', { name: 'Mar', exact: true }).click()
+  await expect(page.getByTestId('calendar-title')).toContainText(`March ${startYear + 1}`)
   await grid.getByRole('button', { name: /^\w+day 10 March/ }).click()
   await grid.getByRole('button', { name: /^\w+day 14 March/ }).focus()
   await page.keyboard.press('Enter')
@@ -176,5 +181,39 @@ test.describe('trip wheel gestures', () => {
     const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return { inWheel: !!el?.closest('[role=option]'), found: !!el } }, [sel.x + sel.width / 2, sel.y + sel.height / 2])
     test.skip(!hit.found, 'selected card is outside the visible viewport on this screen')
     expect(hit.inWheel).toBe(false) // the dialog or its backdrop, never a card
+  })
+})
+
+test.describe('wheel sort', () => {
+  const trips = () => [
+    trip('a', 'Rome', 'ROM', iso(40), iso(44), 3), trip('b', 'Oslo', 'OSL', iso(10), iso(12), 1),
+    trip('c', 'Paris', 'PAR', iso(5), iso(7), 3), trip('d', 'Lisbon', 'LIS', iso(20), iso(23), 6),
+  ]
+  const order = async (page: Page) => { await page.getByRole('option').first().waitFor(); return page.getByRole('option').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').split(',')[0])) }
+
+  test('no switch with a single trip', async ({ page }) => {
+    await seed(page, [trip('a', 'Rome', 'ROM', iso(4), iso(6))])
+    await page.goto('/#/')
+    await expect(page.getByTestId('sort-toggle')).toHaveCount(0)
+  })
+
+  test('by date by default; the labelled button groups by colour, is at least 44px, and the choice is remembered', async ({ page }) => {
+    await seed(page, trips(), 'c')
+    await page.goto('/#/')
+    expect(await order(page)).toEqual(['Paris', 'Oslo', 'Lisbon', 'Rome'])
+    const btn = page.getByTestId('sort-toggle')
+    await expect(btn).toContainText('By date')
+    const box = (await btn.boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    await btn.click()
+    await expect(btn).toContainText('By colour')
+    // Paris and Rome share a colour: Paris (soonest) first, Rome right after; then Oslo, then Lisbon
+    expect(await order(page)).toEqual(['Paris', 'Rome', 'Oslo', 'Lisbon'])
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-settings')!).wheelSort))).toBe('color')
+    await page.reload()
+    await expect(page.getByTestId('sort-toggle')).toContainText('By colour')
+    expect(await order(page)).toEqual(['Paris', 'Rome', 'Oslo', 'Lisbon'])
+    await page.getByTestId('sort-toggle').click()
+    expect(await order(page)).toEqual(['Paris', 'Oslo', 'Lisbon', 'Rome'])
   })
 })

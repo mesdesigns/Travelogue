@@ -5,7 +5,7 @@ import { STORAGE_KEYS } from '@/utils/storage'
 
 const trip = (over: Partial<Trip> = {}): Trip => ({
   id: 't1', destination: 'Paris', code: 'PAR', start: '2027-05-01', end: '2027-05-05', colorIndex: 2,
-  activities: [{ id: 'a1', title: 'Louvre', date: '2027-05-02', time: '10:00', category: 'museum', done: true, doneAt: 5 }],
+  activities: [{ id: 'a1', title: 'Louvre', date: '2027-05-02', time: '10:00', category: 'culture', done: true, doneAt: 5 }],
   ideas: [{ id: 'i1', title: 'Picnic', category: 'food' }], todos: [{ id: 'd1', title: 'Passport', done: false }],
   booklet: { createdAt: 9, cover: 'data:image/png;base64,AAAA' }, createdAt: 1, ...over,
 })
@@ -27,12 +27,12 @@ class FakeStorage {
 
 describe('parseBackup', () => {
   it('accepts a valid file and round-trips trips and prefs', () => {
-    const file = buildBackup([trip(), trip({ id: 't2', booklet: undefined })], { textSize: 'large', hour24: false })
+    const file = buildBackup([trip(), trip({ id: 't2', booklet: undefined })], { textSize: 'large', reduceMotion: true })
     const res = parseBackup(serializeBackup(file))
     expect(res.ok).toBe(true)
     if (res.ok) {
       expect(res.data.trips).toEqual(file.trips)
-      expect(res.data.prefs).toEqual({ textSize: 'large', hour24: false })
+      expect(res.data.prefs).toEqual({ textSize: 'large', reduceMotion: true })
     }
   })
   it('rejects empty input and invalid JSON', () => {
@@ -58,9 +58,9 @@ describe('parseBackup', () => {
     expect(parseBackup('x'.repeat(MAX_BACKUP_CHARS + 1))).toMatchObject({ ok: false, error: 'too-large' })
   })
   it('drops invalid preferences instead of failing and tolerates a BOM', () => {
-    const text = '﻿' + JSON.stringify({ app: 'travelogue', format: 1, trips: [], prefs: { textSize: 'gigantic', hour24: true, weekStart: 'friday' } })
+    const text = '﻿' + JSON.stringify({ app: 'travelogue', format: 1, trips: [], prefs: { textSize: 'gigantic', reduceMotion: true, hour24: false, weekStart: 'friday' } })
     const res = parseBackup(text)
-    expect(res.ok && res.data.prefs).toEqual({ hour24: true })
+    expect(res.ok && res.data.prefs).toEqual({ reduceMotion: true })
   })
 })
 
@@ -72,11 +72,11 @@ describe('importBackup', () => {
   it('backs up existing data first, then writes the new data and keeps unrelated settings', () => {
     const s = new FakeStorage(); seed(s)
     const before = s.getItem(STORAGE_KEYS.trips)
-    const res = importBackup(serializeBackup(buildBackup([trip({ id: 'new' })], { hour24: false })), s)
+    const res = importBackup(serializeBackup(buildBackup([trip({ id: 'new' })], { reduceMotion: true })), s)
     expect(res.ok).toBe(true)
     expect(JSON.parse(s.getItem(BACKUP_KEY)!).trips).toBe(before)
     expect(JSON.parse(s.getItem(STORAGE_KEYS.trips)!).trips.map((t: Trip) => t.id)).toEqual(['new'])
-    expect(JSON.parse(s.getItem(STORAGE_KEYS.settings)!)).toMatchObject({ onboarded: true, textSize: 'small', hour24: false })
+    expect(JSON.parse(s.getItem(STORAGE_KEYS.settings)!)).toMatchObject({ onboarded: true, textSize: 'small', reduceMotion: true })
   })
   it('does not touch anything for invalid input', () => {
     const s = new FakeStorage(); seed(s)

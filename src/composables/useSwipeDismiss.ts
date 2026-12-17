@@ -52,7 +52,7 @@ export function useSwipeDismiss(onDismiss: () => void, opts: { threshold?: numbe
 
   const style = computed(() => ({
     transform: dy.value ? `translateY(${dy.value}px)` : undefined,
-    transition: dragging.value ? 'none' : 'transform 0.35s var(--ease-spring), opacity 0.2s',
+    transition: dragging.value ? 'none' : 'transform 0.42s var(--ease-spring), opacity 0.25s',
     opacity: leaving.value ? 0 : undefined,
   }))
 

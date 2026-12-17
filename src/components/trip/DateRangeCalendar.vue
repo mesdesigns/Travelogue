@@ -3,16 +3,15 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhCaretLeft, PhCaretRight, PhCaretDown } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
-import { useSettingsStore } from '@/stores/settings'
 import { addDays, fromISO, toISO, todayISO } from '@/utils/dates'
 import { inRange, monthGrid, pickDate, shiftMonth, weekdayOrder, type RangeDraft } from './calendar'
 
+const WEEK_START = 'monday' as const // weeks start on Monday
 // Figma: date-range-calendar. Keyboard: arrows move by day/week, PageUp/PageDown by month, Home/End to week ends,
 // Enter/Space selects. Esc cancels (does not close the surrounding sheet).
 const props = defineProps<{ start: string; end: string }>()
 const emit = defineEmits<{ apply: [range: { start: string; end: string }]; cancel: [] }>()
 const { t } = useI18n()
-const settings = useSettingsStore()
 
 const draft = reactive<RangeDraft>({ start: props.start, end: props.end, picking: 'start' })
 const startDate = fromISO(props.start || todayISO())
@@ -22,14 +21,11 @@ const root = ref<HTMLElement | null>(null)
 
 watch(() => [props.start, props.end], () => { Object.assign(draft, { start: props.start, end: props.end, picking: 'start' }) })
 
-const order = computed(() => weekdayOrder(settings.state.weekStart))
-const grid = computed(() => monthGrid(view.year, view.month, settings.state.weekStart))
-const years = computed(() => {
-  const y = new Date().getFullYear()
-  const from = Math.min(y - 1, view.year), to = Math.max(y + 10, view.year)
-  return Array.from({ length: to - from + 1 }, (_, i) => from + i)
-})
+const order = computed(() => weekdayOrder(WEEK_START))
+const grid = computed(() => monthGrid(view.year, view.month, WEEK_START))
+const picking = ref(false)
 const monthName = (m: number) => t(`trips.calendar.months[${m}]`)
+const monthShort = (m: number) => monthName(m).slice(0, 3)
 const longDate = (iso: string) => {
   const d = fromISO(iso)
   return `${t(`trips.calendar.weekdaysLong[${d.getDay()}]`)} ${d.getDate()} ${monthName(d.getMonth())} ${d.getFullYear()}`
@@ -71,28 +67,36 @@ const hint = computed(() => (draft.picking === 'end' ? t('trips.calendar.selecti
 <template>
   <div ref="root" role="group" :aria-label="t('trips.calendar.title')" class="flex flex-col gap-4" @keydown.esc.stop.prevent="emit('cancel')">
     <div class="flex items-center justify-between gap-2">
-      <button type="button" :aria-label="t('trips.calendar.prev')" class="flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="go(-1)">
+      <button type="button" :aria-label="t('trips.calendar.prev')" class="press flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="go(-1)">
         <PhCaretLeft :size="22" aria-hidden="true" />
       </button>
-      <div class="flex min-w-0 items-center gap-2">
-        <label class="relative">
-          <span class="sr-only">{{ t('trips.calendar.month') }}</span>
-          <select v-model.number="view.month" class="h-12 appearance-none rounded-xl bg-card-deep/70 py-0 pl-3 pr-8 text-base text-ink" style="font-size: max(16px, 1rem)">
-            <option v-for="m in 12" :key="m" :value="m - 1">{{ monthName(m - 1) }}</option>
-          </select>
-          <PhCaretDown :size="16" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-        </label>
-        <label class="relative">
-          <span class="sr-only">{{ t('trips.calendar.year') }}</span>
-          <select v-model.number="view.year" class="h-12 appearance-none rounded-xl bg-card-deep/70 py-0 pl-3 pr-8 text-base text-ink" style="font-size: max(16px, 1rem)">
-            <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-          </select>
-          <PhCaretDown :size="16" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-        </label>
-      </div>
-      <button type="button" :aria-label="t('trips.calendar.next')" class="flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="go(1)">
+      <!-- Month and year are picked inside the app (no system drop-downs): tap the title to open the month grid. -->
+      <button
+        type="button" data-testid="calendar-title" :aria-expanded="picking" aria-controls="calendar-month-picker"
+        class="flex min-h-12 min-w-0 items-center gap-1.5 rounded-xl px-3 text-base text-ink active:bg-card-deep" :aria-label="t('trips.calendar.chooseMonth', { month: monthName(view.month), year: view.year })"
+        @click="picking = !picking"
+      >
+        <span class="truncate">{{ monthName(view.month) }} {{ view.year }}</span>
+        <PhCaretDown :size="16" aria-hidden="true" class="shrink-0 transition-transform" :class="picking ? 'rotate-180' : ''" />
+      </button>
+      <button type="button" :aria-label="t('trips.calendar.next')" class="press flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="go(1)">
         <PhCaretRight :size="22" aria-hidden="true" />
       </button>
+    </div>
+
+    <div v-if="picking" id="calendar-month-picker" role="group" :aria-label="t('trips.calendar.monthPicker')" class="flex flex-col gap-2 rounded-xl bg-card-deep/50 p-2" @keydown.esc.stop.prevent="picking = false">
+      <div class="flex items-center justify-between">
+        <button type="button" :aria-label="t('trips.calendar.prevYear')" class="press flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="view.year--"><PhCaretLeft :size="20" aria-hidden="true" /></button>
+        <span class="text-base text-ink" aria-live="polite">{{ view.year }}</span>
+        <button type="button" :aria-label="t('trips.calendar.nextYear')" class="press flex size-12 items-center justify-center rounded-full active:bg-card-deep" @click="view.year++"><PhCaretRight :size="20" aria-hidden="true" /></button>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <button
+          v-for="m in 12" :key="m" type="button" :aria-pressed="view.month === m - 1"
+          class="press min-h-12 rounded-xl text-base" :class="view.month === m - 1 ? 'bg-muted text-bg' : 'text-ink active:bg-card-deep'"
+          @click="view.month = m - 1; picking = false"
+        >{{ monthShort(m - 1) }}</button>
+      </div>
     </div>
 
     <p class="text-center text-xs text-muted" aria-live="polite">{{ hint }}</p>
@@ -110,7 +114,7 @@ const hint = computed(() => (draft.picking === 'end' ? t('trips.calendar.selecti
               :data-iso="c.iso"
               :tabindex="c.iso === gridFocusIso ? 0 : -1"
               :aria-label="longDate(c.iso) + (c.iso === draft.start ? ', ' + t('trips.calendar.rangeStart') : c.iso === draft.end ? ', ' + t('trips.calendar.rangeEnd') : '')"
-              class="flex size-11 items-center justify-center rounded-full text-base transition-colors"
+              class="press flex size-11 items-center justify-center rounded-full text-base"
               :class="cellState(c.iso) === 'edge' ? 'bg-muted' : cellState(c.iso) === 'range' ? 'bg-card-deep' : ''"
               @click="select(c.iso)"
             ><span :class="cellState(c.iso) === 'edge' ? 'text-bg' : 'text-ink'">{{ c.day }}</span></button>

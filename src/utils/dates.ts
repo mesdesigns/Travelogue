@@ -9,6 +9,24 @@ export const fromISO = (s: string): Date => {
 
 export const todayISO = (): string => toISO(new Date())
 
+/** "6 January": day then month, like the ranges elsewhere in the app. */
+export function formatDayMonth(iso: string, locale?: string): string {
+  const d = fromISO(iso)
+  return `${new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(d)} ${new Intl.DateTimeFormat(locale, { month: 'long' }).format(d)}`
+}
+
+/** "Sunday, 3 January": the one long date format used on every screen (day before month, whatever the device region). */
+export function formatWeekdayDate(iso: string, locale?: string): string {
+  if (!locale || locale === 'en') locale = 'en-GB'
+  const d = fromISO(iso)
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(d)
+  const rest = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(d)
+  return `${weekday}, ${rest}`
+}
+
+/** A trip can be concluded once its dates are over: from the day after the last day. */
+export const canConclude = (trip: { end: string }, today: string = todayISO()): boolean => today > trip.end
+
 export const addDays = (iso: string, n: number): string => {
   const d = fromISO(iso)
   d.setDate(d.getDate() + n)
@@ -22,6 +40,17 @@ export const eachDay = (start: string, end: string): string[] => {
   const out: string[] = []
   for (let i = 0, n = daysBetween(start, end); i <= n; i++) out.push(addDays(start, i))
   return out
+}
+
+/** With the year, so trips to the same place in one year (or across New Year) can be told apart:
+ *  "3–5 Jan 2027", "28 Dec 2026 – 3 Jan 2027", "3 Jan 2027". */
+export function formatRangeWithYear(start: string, end: string, locale?: string): string {
+  const a = fromISO(start)
+  const b = fromISO(end)
+  const full = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  if (start === end) return full.format(a)
+  if (a.getFullYear() !== b.getFullYear()) return `${full.format(a)} – ${full.format(b)}`
+  return `${formatRange(start, end, locale)} ${b.getFullYear()}`
 }
 
 /** "19–22 Dec", "28 Dec – 3 Jan", "3 Jan" */

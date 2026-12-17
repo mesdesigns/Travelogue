@@ -43,20 +43,18 @@ async function offenders(page: Page) {
 
 const screens: Array<[string, string]> = [
   ['home', '/'], ['today', '/trip/t1'], ['planner', '/trip/t1/planner'], ['planner + ideas', '/trip/t1/planner?ideas=1'], ['stamps', '/trip/t1/stamps'],
-  ['booklet create', '/trip/t1/booklet/new'], ['booklet', '/trip/t2/booklet'],
-  ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['region & units', '/settings/language-units'], ['language', '/settings/language'],
-  ['currency', '/settings/currency'], ['manage trips', '/settings/trips'], ['reminders', '/settings/reminders'], ['sync', '/settings/sync'],
-  ['privacy', '/settings/privacy'], ['wipe', '/settings/privacy/wipe'], ['delete', '/settings/privacy/delete'], ['partner', '/settings/partner'],
-  ['partner invite', '/settings/partner/invite'], ['help', '/settings/help'], ['about', '/settings/about'],
+  ['booklet create', '/trip/t3/booklet/new'], ['booklet', '/trip/t2/booklet'],
+  ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['language', '/settings/language'],
+  ['manage trips', '/settings/trips'], ['privacy', '/settings/privacy'], ['wipe', '/settings/privacy/wipe'], ['help', '/settings/help'], ['about', '/settings/about'],
 ]
 
 test.describe('touch targets are at least 44x44', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.addInitScript(([t, b]) => {
+    await page.addInitScript(([t, b, c]) => {
       localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))
-      localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t, b], selectedId: 't1' }))
-    }, [trip, booklet])
+      localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t, b, c], selectedId: 't1' }))
+    }, [trip, booklet, { ...trip, id: 't3', destination: 'Faro', code: 'FAR', start: iso(-12), end: iso(-8) }])
   })
   for (const [name, route] of screens) {
     test(name, async ({ page }) => {
@@ -70,7 +68,7 @@ test.describe('touch targets are at least 44x44', () => {
     await page.getByTestId('add-trip').click()
     await page.waitForTimeout(400)
     expect(await offenders(page)).toEqual([])
-    await page.getByRole('button', { name: /date|when|dates/i }).first().click().catch(() => {})
+    await page.getByTestId('date-field').click()
     await page.waitForTimeout(300)
     expect(await offenders(page)).toEqual([])
   })

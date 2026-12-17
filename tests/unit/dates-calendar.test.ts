@@ -73,3 +73,15 @@ describe('validateTrip', () => {
     expect(validateTrip({ destination: 'Rome', start: '2025-01-01', end: '2025-01-01' })).toEqual({})
   })
 })
+
+import { formatRangeWithYear } from '@/utils/dates'
+describe('formatRangeWithYear', () => {
+  it('adds the year so two trips in one year can be told apart', () => {
+    expect(formatRangeWithYear('2027-01-03', '2027-01-05', 'en-GB')).toBe('3–5 Jan 2027')
+    expect(formatRangeWithYear('2027-01-28', '2027-02-03', 'en-GB')).toBe('28 Jan – 3 Feb 2027')
+    expect(formatRangeWithYear('2027-01-03', '2027-01-03', 'en-GB')).toBe('3 Jan 2027')
+  })
+  it('spells out both years when a trip crosses New Year', () => {
+    expect(formatRangeWithYear('2026-12-28', '2027-01-03', 'en-GB')).toBe('28 Dec 2026 – 3 Jan 2027')
+  })
+})

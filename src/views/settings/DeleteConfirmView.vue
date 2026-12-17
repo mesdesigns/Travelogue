@@ -6,6 +6,7 @@ import { PhExport, PhUserMinus } from '@phosphor-icons/vue'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import CalloutCard from '@/components/settings/CalloutCard.vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
+import TypeToConfirm from '@/components/settings/TypeToConfirm.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
 import { useBackup } from '@/components/settings/useBackup'
 import { backend } from '@/services/backend'
@@ -21,10 +22,11 @@ const settings = useSettingsStore()
 const trips = useTripsStore()
 const toast = useToastStore()
 const { exportData } = useBackup()
+const typed = ref(false)
 const busy = ref(false)
 
 async function deleteAccount() {
-  if (busy.value) return
+  if (busy.value || !typed.value) return
   busy.value = true
   try {
     await backend.deleteAccount()
@@ -48,7 +50,8 @@ async function deleteAccount() {
         <template #icon><PhExport :size="24" /></template>
         {{ t('settings.delete.exportFirst') }}
       </ActionButton>
-      <HoldToConfirmButton tone="danger" :label="t('settings.delete.hold')" :hint="t('settings.holdHint')" :disabled="busy" @confirm="deleteAccount">
+      <TypeToConfirm v-model:matched="typed" :word="t('settings.delete.word')" />
+      <HoldToConfirmButton tone="danger" :label="t('settings.delete.hold')" :hint="t('settings.holdHint')" :disabled="busy || !typed" @confirm="deleteAccount">
         <template #icon><PhUserMinus :size="24" /></template>
       </HoldToConfirmButton>
     </div>

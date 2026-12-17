@@ -13,13 +13,13 @@ import DateRangeCalendar from './DateRangeCalendar.vue'
 import { validateTrip, tripLength, type TripFormErrors } from './calendar'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
-import { addDays, formatRange, todayISO } from '@/utils/dates'
+import { addDays, canConclude, formatDayMonth, formatRange, todayISO } from '@/utils/dates'
 import { codeFromDestination } from '@/utils/id'
 
 // Figma: add-trip / edit-trip drawers. Public API (used by Home and Today): props open/mode/tripId, emits close.
 const props = defineProps<{ open: boolean; mode: 'add' | 'edit'; tripId?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const trips = useTripsStore()
 const toast = useToastStore()
@@ -64,8 +64,10 @@ function save() {
     emit('close')
   }
 }
+const concludeOpen = computed(() => (trip.value ? canConclude(trip.value) : false))
+const concludeFrom = computed(() => (trip.value ? formatDayMonth(addDays(trip.value.end, 1), locale.value) : ''))
 function conclude() {
-  if (!trip.value) return
+  if (!trip.value || !concludeOpen.value) return
   const id = trip.value.id
   emit('close')
   router.push({ name: 'booklet-create', params: { id } })
@@ -107,15 +109,15 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
           <span class="text-xs text-[#494541]">{{ t('trips.tripDate') }}</span>
           <span class="text-xs text-[#494541]">{{ t('trips.tripDuration') }}</span>
           <button ref="dateBtn" type="button" aria-haspopup="dialog" :aria-label="t('trips.dateFieldLabel', { range })" class="flex items-center rounded-lg active:opacity-80" data-testid="date-field" @click="picking = true">
-            <span class="flex h-[52px] items-center rounded-l-lg rounded-tr-lg bg-card px-3 text-xs font-semibold text-muted">{{ range }}</span>
+            <span class="flex h-[52px] items-center rounded-l-lg rounded-tr-lg bg-card px-3 text-sm font-semibold text-muted">{{ range }}</span>
             <span class="flex size-[52px] items-center justify-center rounded-full bg-muted text-bg"><PhCalendarBlank :size="24" aria-hidden="true" /></span>
           </button>
-          <p class="flex min-h-[52px] items-center justify-center rounded-xl bg-card px-3 text-xs font-semibold text-muted" aria-live="polite">{{ length ? t('trips.daysInTotal', length) : '–' }}</p>
+          <p class="flex min-h-[52px] items-center justify-center rounded-xl bg-card px-3 text-sm font-semibold text-muted" aria-live="polite">{{ length ? t('trips.daysInTotal', length) : '–' }}</p>
         </div>
         <p v-if="showErr('dates')" role="alert" class="text-xs text-danger">{{ showErr('dates') }}</p>
       </div>
 
-      <div class="h-[3px] w-full rounded-full bg-muted" aria-hidden="true" />
+      <div class="h-0.5 w-full rounded-full bg-line" aria-hidden="true" />
 
       <TripColorSwatches v-model="form.colorIndex" />
 
@@ -125,9 +127,10 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
         </template>
         <template v-else>
           <div class="flex gap-3">
-            <ActionButton type="button" size="big" data-testid="trip-conclude" @click="conclude">{{ t('trips.concludeTrip') }}</ActionButton>
+            <ActionButton type="button" size="big" data-testid="trip-conclude" :disabled="!concludeOpen" aria-describedby="trip-conclude-hint" @click="conclude">{{ t('trips.concludeTrip') }}</ActionButton>
             <ActionButton type="submit" size="big" data-testid="trip-save">{{ t('trips.saveChanges') }}</ActionButton>
           </div>
+          <p v-if="!concludeOpen" id="trip-conclude-hint" class="-mt-1 text-center text-xs text-muted">{{ t('stamps.concludeLater', { date: concludeFrom }) }}</p>
           <div data-testid="trip-delete" class="[&_button]:border [&_button]:border-danger [&_button]:bg-[#fbe6e3]">
             <HoldToConfirmButton tone="danger" :label="t('trips.holdToDelete')" @confirm="remove" />
           </div>

@@ -19,7 +19,7 @@ import StampMark from './StampMark.vue'
 // "Activity stamped / Undo" bar shows for 3 s, then the row folds away. The stamp is stored on the first tap
 // (store.toggleStamp), so nothing is lost if the user leaves mid-animation; Undo toggles it back.
 // `readonly` renders the finished look without interaction (booklets).
-const props = defineProps<{ tripId: string; activity: Activity; color: string; readonly?: boolean }>()
+const props = defineProps<{ tripId: string; activity: Activity; color: string; readonly?: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ stamped: [activity: Activity]; unstamped: [activity: Activity]; settled: [id: string] }>()
 
 const { t, te } = useI18n()
@@ -63,7 +63,7 @@ watch(phase, async (p) => {
 onBeforeUnmount(() => clearTimeout(timer))
 
 function stamp() {
-  if (!stamped.value) { store.toggleStamp(props.tripId, props.activity.id); haptic('success') }
+  if (!stamped.value) { if (!store.toggleStamp(props.tripId, props.activity.id)) return; haptic('success') }
   stampedAt = Date.now()
   phase.value = firstPhase(reduced())
   emit('stamped', props.activity)
@@ -122,10 +122,11 @@ const bodyClass = computed(() => {
         ref="mainBtn"
         :type="readonly ? undefined : 'button'"
         :aria-pressed="readonly ? undefined : showStamp"
+        :disabled="readonly ? undefined : disabled"
         :aria-hidden="phase === 'gone' || phase === 'done' ? true : undefined"
         :tabindex="phase === 'gone' || phase === 'done' ? -1 : undefined"
         class="flex min-h-[60px] w-full items-stretch text-left"
-        :class="readonly ? '' : 'rounded-2xl'"
+        :class="[readonly ? '' : 'rounded-2xl', disabled ? 'cursor-not-allowed' : '']"
         @click="!readonly && onTap()"
       >
         <!-- stub: dashed stamp slot with category icon, stamp and pulse ring -->

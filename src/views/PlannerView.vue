@@ -2,8 +2,6 @@
 import { computed, nextTick, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhPlus } from '@phosphor-icons/vue'
-import ActionButton from '@/components/ui/ActionButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import PlannerDayChip from '@/components/trip/PlannerDayChip.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
@@ -16,7 +14,7 @@ import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { CATEGORY_COLORS } from '@/utils/categories'
-import { fromISO, todayISO } from '@/utils/dates'
+import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
 import { activitiesOn, dayNumberOf, groupByPeriod, PERIODS, tripDays } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
@@ -47,7 +45,7 @@ const dayActivities = computed(() => (trip.value ? activitiesOn(trip.value, sele
 const periods = computed(() => groupByPeriod(dayActivities.value))
 
 const fmt = (o: Intl.DateTimeFormatOptions, iso: string) => new Intl.DateTimeFormat(locale.value, o).format(fromISO(iso))
-const heading = computed(() => (selected.value ? fmt({ weekday: 'long', day: 'numeric', month: 'long' }, selected.value) : ''))
+const heading = computed(() => (selected.value ? formatWeekdayDate(selected.value, locale.value) : ''))
 const badge = computed(() => {
   if (!trip.value || !selected.value) return ''
   if (selected.value === todayISO()) return t('planner.dayBadge.today')
@@ -59,8 +57,8 @@ const headerBadge = computed(() => (trip.value ? `${trip.value.destination} ${tr
 const countOn = (d: string) => trip.value?.activities.filter((a) => a.date === d).length ?? 0
 
 // ---- sheets
-const sheet = reactive<{ open: boolean; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string }>({ open: false, mode: 'add' })
-const openAdd = () => Object.assign(sheet, { open: true, mode: 'add', activityId: undefined, ideaId: undefined })
+// The Planner is for rough ideas and time slots: activities are edited here, but only added from Today.
+const sheet = reactive<{ open: boolean; mode: 'edit' | 'idea'; activityId?: string; ideaId?: string }>({ open: false, mode: 'idea' })
 useTripNavAction(() => { ideasOpen.value = !ideasOpen.value })
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
@@ -100,7 +98,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
       />
       <PlannerDayChip
         v-for="d in days" :key="d" :top="fmt({ weekday: 'short' }, d)" :value="fromISO(d).getDate()" :selected="d === selected"
-        :label="t('planner.dayChipLabel', { date: fmt({ weekday: 'long', day: 'numeric', month: 'long' }, d), n: countOn(d) })"
+        :label="t('planner.dayChipLabel', { date: formatWeekdayDate(d, locale), n: countOn(d) })"
         :drop-date="d" :over="!!over && !over.ideas && over.date === d && !over.period" @click="selected = d"
       />
     </div>
@@ -129,13 +127,11 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
       <div v-if="!dayActivities.length && !drag" :data-drop-date="selected">
         <EmptyStateCallout :title="t('planner.emptyDay')" :body="t('planner.emptyDayHint')" />
       </div>
-
-      <ActionButton @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('planner.addActivity') }}</ActionButton>
     </section>
 
     <IdeasDrawer
       :open="ideasOpen" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen"
-      @close="ideasOpen = false" @add="(title, c) => actions.addIdea(title, c)" @open-idea="openIdea"
+      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />
 
 

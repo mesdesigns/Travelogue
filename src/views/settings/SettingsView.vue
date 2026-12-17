@@ -2,13 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import {
-  PhUsers, PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhArrowsClockwise, PhShieldCheck, PhQuestion, PhInfo,
-} from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import BackButton from '@/components/ui/BackButton.vue'
 import TextField from '@/components/ui/TextField.vue'
+import BackupNotice from '@/components/settings/BackupNotice.vue'
 import worldMap from '@/assets/settings/world-map.svg'
 import avatarShape from '@/assets/settings/avatar-shape.svg'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,16 +29,15 @@ function back() {
 
 const groups = computed(() => [
   { label: t('settings.sections.trips'), items: [
-    { to: '/settings/partner', icon: PhUsers, text: t('settings.menu.partner') },
     { to: '/settings/trips', icon: PhSuitcaseSimple, text: t('settings.menu.trips') },
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/language-units', icon: PhGlobe, text: t('settings.menu.region') },
-    { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders') },
+    { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
+    // Not built yet (needs the server): shown, but not a link.
+    { to: '', icon: PhBell, text: t('settings.menu.reminders'), soon: true },
   ] },
   { label: t('settings.sections.data'), items: [
-    { to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') },
     { to: '/settings/privacy', icon: PhShieldCheck, text: t('settings.menu.privacy') },
   ] },
   { label: t('settings.sections.support'), items: [
@@ -57,10 +55,11 @@ const groups = computed(() => [
     </header>
 
     <div class="flex w-full flex-col">
-      <div class="flex h-[257px] items-center justify-center overflow-hidden rounded-3xl bg-accent px-4" aria-hidden="true">
+      <div class="flex h-[257px] items-center justify-center overflow-hidden bg-accent px-4" :class="account ? 'rounded-3xl' : 'rounded-t-3xl'" aria-hidden="true">
         <img :src="worldMap" alt="" width="318" height="205" class="h-auto w-full max-w-[318px]" />
       </div>
-      <div class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
+      <BackupNotice v-if="!account" />
+      <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
         <img :src="avatarShape" alt="" width="94" height="94" class="size-[72px] shrink-0 min-[390px]:size-[94px]" />
         <div class="flex min-w-0 flex-1 flex-col gap-3">
           <TextField v-model="name" :label="t('settings.profile.username')" hide-label :placeholder="t('settings.profile.usernamePlaceholder')" :disabled="!account" :maxlength="40" autocomplete="nickname" />
@@ -73,7 +72,7 @@ const groups = computed(() => [
     </div>
 
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
-      <SettingsRow v-for="i in g.items" :key="i.to" :to="i.to" :caret="false">
+      <SettingsRow v-for="i in g.items" :key="i.text" :to="i.soon ? undefined : i.to" :tag="i.soon ? 'div' : 'button'" :value="i.soon ? t('settings.comingSoon') : undefined" :caret="false">
         <template #icon><component :is="i.icon" :size="24" /></template>
         {{ i.text }}
       </SettingsRow>

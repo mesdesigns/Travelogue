@@ -30,8 +30,8 @@ const id = useId()
     <div
       class="relative border transition-colors"
       :class="[
-        tone === 'dark' ? 'rounded-[14px] border-[1.4px] border-scrollbar bg-muted' : 'rounded-[10px] bg-bg focus-within:bg-white',
-        tone !== 'dark' && (props.invalid ? 'border-danger' : 'border-bg'),
+        tone === 'dark' ? 'rounded-[14px] border-[1.4px] border-scrollbar bg-muted' : 'rounded-[10px] bg-card focus-within:bg-white',
+        tone !== 'dark' && (props.invalid ? 'border-danger' : 'border-line'),
       ]"
     >
       <input

@@ -44,49 +44,46 @@ test.describe('planner', () => {
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
   })
 
-  test('add, edit and delete an activity with undo, persisted across reload', async ({ page }) => {
+  test('the planner has no way to add an activity: that only happens on Today', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Add activity' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
-    await expect(dialog.getByText('Please enter a title.')).toBeVisible() // invalid input recovery
-    await dialog.getByLabel('What are you doing?').fill('Louvre')
-    await dialog.getByRole('radio', { name: 'Museum' }).click()
-    await dialog.getByLabel('Hour').fill('14')
-    await dialog.getByLabel('Minute').fill('30')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    await expect(page.getByRole('heading', { name: 'Planner' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add activity' })).toHaveCount(0)
+    await expect(page.getByText('Drag an idea here from your ideas.')).toBeVisible()
+  })
+
+  test('edit and delete an activity with undo, persisted across reload', async ({ page }) => {
+    await seed(page, makeTrip({ activities: [{ id: 'a1', title: 'Louvre', date: plus(0), time: '14:30', category: 'museum', done: false }] }))
+    await page.goto('/#/trip/t1/planner')
     await expect(page.getByRole('heading', { name: 'Afternoon' })).toBeVisible()
-    await expect(page.getByText('Louvre')).toBeVisible()
-    let t = await stored(page)
-    expect(t.activities[0]).toMatchObject({ title: 'Louvre', category: 'museum', time: '14:30', date: plus(0) })
 
-    await page.reload()
-    await expect(page.getByText('Louvre')).toBeVisible()
-
-    // edit: move to another day through the sheet (keyboard-accessible alternative to dragging)
+    // edit: move to another day and to the evening through the sheet (keyboard-accessible alternative to dragging)
     await page.getByRole('button', { name: /Louvre/ }).click()
     const edit = page.getByRole('dialog', { name: 'Edit activity' })
     await edit.getByRole('button', { name: new RegExp(`${new Date(plus(2).replace(/-/g, '/')).toLocaleDateString('en', { weekday: 'long' })}`) }).click()
+    await edit.getByRole('button', { name: 'Evening' }).click()
     await edit.getByRole('button', { name: 'Save' }).click()
-    t = await stored(page)
-    expect(t.activities[0].date).toBe(plus(2))
+    let t = await stored(page)
+    expect(t.activities[0]).toMatchObject({ date: plus(2), time: '19:00', category: 'culture' }) // the old "museum" tag is saved as the merged one
+    await page.reload()
+    await page.getByRole('button', { name: new RegExp(`^${new Date(plus(2).replace(/-/g, '/')).toLocaleDateString('en', { weekday: 'long' })}.*1 planned`) }).click()
+    await expect(page.getByText('Louvre')).toBeVisible()
 
     // delete + undo
-    await page.getByRole('button', { name: new RegExp(`^${new Date(plus(2).replace(/-/g, '/')).toLocaleDateString('en', { weekday: 'long' })}.*1 planned`) }).click()
     await page.getByRole('button', { name: /Louvre/ }).click()
     await page.getByRole('button', { name: 'Delete activity' }).click()
-    await expect(page.getByRole('status')).toContainText('"Louvre" deleted')
+    await expect(page.getByRole('status')).toContainText('“Louvre” deleted')
     expect((await stored(page)).activities).toHaveLength(0)
     await page.getByRole('button', { name: 'Undo' }).click()
-    expect((await stored(page)).activities[0]).toMatchObject({ title: 'Louvre', time: '14:30' })
+    t = await stored(page)
+    expect(t.activities[0]).toMatchObject({ title: 'Louvre', time: '19:00' })
   })
 
   test('ideas drawer: add idea, plan it through the sheet, delete with undo', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open ideas' }).click()
-    const drawer = page.getByRole('region', { name: 'Ideas' })
+    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await expect(drawer.getByText('Hold and drag to plan')).toBeVisible()
     await drawer.getByLabel('New idea').fill('Seine river cruise')
     await drawer.getByRole('radio', { name: 'Activity' }).click()
@@ -94,7 +91,7 @@ test.describe('planner', () => {
     await expect(drawer.getByRole('button', { name: /Seine river cruise/ })).toBeVisible()
     expect((await stored(page)).ideas[0]).toMatchObject({ title: 'Seine river cruise', category: 'activity' })
     await page.reload()
-    await page.getByRole('button', { name: 'Open ideas' }).click()
+    await page.getByRole('button', { name: 'Open idea drawer' }).click()
     await page.getByRole('button', { name: /Seine river cruise/ }).click()
     await page.getByRole('dialog', { name: 'Plan this idea' }).getByRole('button', { name: 'Plan it' }).click()
     let t = await stored(page)
@@ -107,14 +104,14 @@ test.describe('planner', () => {
     test.skip(isMobile || browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page, makeTrip({ ideas: [{ id: 'i1', title: 'Louvre highlights', category: 'museum' }] }))
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open ideas' }).click()
+    await page.getByRole('button', { name: 'Open idea drawer' }).click()
     const card = page.getByRole('button', { name: /Louvre highlights/ })
     const chip = page.locator(`[data-drop-date="${plus(2)}"]`)
     const c = (await card.boundingBox())!, d = (await chip.boundingBox())!
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
     await page.mouse.move(c.x + 40, c.y - 40, { steps: 4 })
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCSS('opacity', '0.5') // drawer dims while dragging
+    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '0.5') // drawer dims while dragging
     await page.mouse.move(d.x + 20, d.y + 20, { steps: 8 })
     await page.mouse.up()
     const t = await stored(page)
@@ -123,8 +120,8 @@ test.describe('planner', () => {
 
     // and back: select that day, drag the activity onto the Ideas chip
     await chip.click()
-    await page.getByRole('button', { name: 'Close ideas' }).click()
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Close idea drawer' }).click()
+    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCount(0)
     const pill = page.getByRole('button', { name: /Louvre highlights/ })
     const p = (await pill.boundingBox())!, ideasChip = (await page.getByRole('button', { name: /^Ideas, / }).boundingBox())!
     await page.mouse.move(p.x + 30, p.y + 20)
@@ -144,7 +141,7 @@ test.describe('planner', () => {
     ] }))
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open ideas' }).click()
+    await page.getByRole('button', { name: 'Open idea drawer' }).click()
     const cdp = await context.newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y!, id: 1 }] })
@@ -154,7 +151,7 @@ test.describe('planner', () => {
     await touch('touchStart', sx, sy)
     await page.waitForTimeout(450) // long press
     await touch('touchMove', sx + 5, sy - 30)
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCSS('opacity', '0.5')
+    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '0.5')
     for (let i = 1; i <= 10; i++) { await touch('touchMove', sx + (chip.x + 20 - sx) * i / 10, sy - 30 + (chip.y + 20 - sy + 30) * i / 10); await page.waitForTimeout(16) }
     await touch('touchEnd')
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(0)
@@ -169,7 +166,7 @@ test.describe('planner', () => {
     await seed(page, makeTrip({ ideas }))
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open ideas' }).click()
+    await page.getByRole('button', { name: 'Open idea drawer' }).click()
     const cdp = await context.newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y!, id: 1 }] })
@@ -179,18 +176,18 @@ test.describe('planner', () => {
     for (let i = 1; i <= 8; i++) { await touch('touchMove', card.x + 100 - i * 20, card.y + 20); await page.waitForTimeout(16) }
     await touch('touchEnd')
     await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(20)
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCSS('opacity', '1')
+    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '1')
     expect((await stored(page)).ideas).toHaveLength(12)
   })
 
   test('keyboard: sheet fields stay above the on-screen keyboard (mocked visualViewport)', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'viewport emulation')
-    await seed(page, makeTrip())
+    await seed(page, makeTrip({ activities: [{ id: 'a1', title: 'Louvre', date: plus(0), time: '14:30', category: 'culture', done: false }] }))
     await page.setViewportSize({ width: 375, height: 667 })
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Add activity' }).click()
+    await page.getByRole('button', { name: /Louvre/ }).click()
     await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-inset', '300px'))
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
+    const dialog = page.getByRole('dialog', { name: 'Edit activity' })
     // (the sheet springs in over ~450ms: measure once it has settled)
     await expect.poll(() => dialog.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 + 1)
     await expect(dialog).toHaveCSS('padding-bottom', /3[0-9]{2}px/)

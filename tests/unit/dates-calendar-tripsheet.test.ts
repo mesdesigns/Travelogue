@@ -45,6 +45,16 @@ describe('TripSheet', () => {
     await w.find('form').trigger('submit')
     expect(store.byId(tr.id)?.destination).toBe('Rome')
 
+    // not over yet (2030): conclude is disabled and goes nowhere
+    expect(w.find('[data-testid="trip-conclude"]').attributes('disabled')).toBeDefined()
+    await w.find('[data-testid="trip-conclude"]').trigger('click')
+    expect(push).not.toHaveBeenCalled()
+    expect(w.text()).toContain('You can conclude this trip from 12 January')
+
+    // once the dates are over it navigates
+    store.updateTrip(tr.id, { start: '2020-01-03', end: '2020-01-11' })
+    await w.vm.$nextTick()
+    expect(w.find('[data-testid="trip-conclude"]').attributes('disabled')).toBeUndefined()
     await w.find('[data-testid="trip-conclude"]').trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'booklet-create', params: { id: tr.id } })
 

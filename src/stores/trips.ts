@@ -1,25 +1,34 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import type { Activity, Category, Idea, Todo, Trip } from '@/types'
+import type { Activity, Category, Idea, PoolIdea, Todo, Trip } from '@/types'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
-import { addDays, daysBetween, todayISO } from '@/utils/dates'
+import { addDays, canConclude, daysBetween, todayISO } from '@/utils/dates'
+import { canStampOn } from '@/utils/stamps'
+import { migrateTripCategories } from '@/utils/categories'
+import { isValidTime } from '@/utils/planner'
+import { brandColorOf } from '@/utils/brand'
 
-interface Persisted { version: 1; trips: Trip[]; selectedId: string | null }
+interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[] }
 
 export const useTripsStore = defineStore('trips', () => {
   const saved = loadJSON<Persisted>(STORAGE_KEYS.trips, { version: 1, trips: [], selectedId: null })
-  const trips = ref<Trip[]>(Array.isArray(saved.trips) ? saved.trips : [])
+  const trips = ref<Trip[]>(Array.isArray(saved.trips) ? saved.trips.map(migrateTripCategories) : [])
   const selectedId = ref<string | null>(saved.selectedId ?? null)
+  /** Ideas waiting for the next trip of their colour (skipped activities and unplanned ideas of concluded trips). */
+  const pool = ref<PoolIdea[]>(Array.isArray(saved.pool) ? saved.pool : [])
   const saveFailed = ref(false)
 
-  watch([trips, selectedId], () => {
-    saveFailed.value = !saveJSON(STORAGE_KEYS.trips, { version: 1, trips: trips.value, selectedId: selectedId.value })
+  watch([trips, selectedId, pool], () => {
+    saveFailed.value = !saveJSON(STORAGE_KEYS.trips, { version: 1, trips: trips.value, selectedId: selectedId.value, pool: pool.value })
   }, { deep: true })
 
   /** Active (not concluded) trips sorted by start date. */
   const activeTrips = computed(() =>
     trips.value.filter((t) => !t.booklet).sort((a, b) => a.start.localeCompare(b.start)))
+  /** The trip that is running or starts next (not concluded, not over): the logo and favicon wear its colour. */
+  const soonest = computed(() => activeTrips.value.find((t) => t.end >= todayISO()) ?? null)
+  const brandColor = computed(() => brandColorOf(soonest.value?.colorIndex))
   const booklets = computed(() =>
     trips.value.filter((t) => t.booklet).sort((a, b) => b.start.localeCompare(a.start)))
   const selected = computed(() => activeTrips.value.find((t) => t.id === selectedId.value) ?? activeTrips.value[0] ?? null)
@@ -37,12 +46,23 @@ export const useTripsStore = defineStore('trips', () => {
     }
     trips.value.push(trip)
     selectedId.value = trip.id
+    adoptPool(trip)
     return trip
+  }
+
+  /** A trip takes over the ideas waiting in the pool of its colour. */
+  function adoptPool(trip: Trip) {
+    const mine = pool.value.filter((i) => i.colorIndex === trip.colorIndex)
+    if (!mine.length) return
+    for (const { colorIndex: _c, from: _f, ...idea } of mine) trip.ideas.push(idea)
+    pool.value = pool.value.filter((i) => i.colorIndex !== trip.colorIndex)
   }
 
   function updateTrip(id: string, patch: Partial<Pick<Trip, 'destination' | 'code' | 'start' | 'end' | 'colorIndex'>>) {
     const t = byId(id); if (!t) return
+    const recoloured = patch.colorIndex !== undefined && patch.colorIndex !== t.colorIndex
     Object.assign(t, patch)
+    if (recoloured && !t.booklet) adoptPool(t)
     if (patch.destination !== undefined && patch.code === undefined) t.code = codeFromDestination(t.destination)
     if (t.end < t.start) t.end = t.start
     // keep activities inside the trip: move stragglers to the nearest valid day
@@ -57,7 +77,7 @@ export const useTripsStore = defineStore('trips', () => {
     if (selectedId.value === id) selectedId.value = null
   }
 
-  function wipeAll() { trips.value = []; selectedId.value = null }
+  function wipeAll() { trips.value = []; selectedId.value = null; pool.value = [] }
 
   function addActivity(tripId: string, a: Omit<Activity, 'id' | 'done'>): Activity | undefined {
     const t = byId(tripId); if (!t) return
@@ -65,10 +85,13 @@ export const useTripsStore = defineStore('trips', () => {
     t.activities.push(act)
     return act
   }
-  function toggleStamp(tripId: string, activityId: string) {
-    const a = byId(tripId)?.activities.find((x) => x.id === activityId); if (!a) return
+  /** Stamps or un-stamps. A day that has not started yet cannot be stamped; returns whether anything changed. */
+  function toggleStamp(tripId: string, activityId: string): boolean {
+    const a = byId(tripId)?.activities.find((x) => x.id === activityId); if (!a) return false
+    if (!a.done && !canStampOn(a.date, todayISO())) return false
     a.done = !a.done
     a.doneAt = a.done ? Date.now() : undefined
+    return true
   }
   /** Edit an activity in place (title, category, date, time). Pass time: undefined to clear it. */
   function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt'>>) {
@@ -85,9 +108,9 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(tripId); if (t) t.activities = t.activities.filter((a) => a.id !== activityId)
   }
 
-  function addIdea(tripId: string, title: string, category: Category): Idea | undefined {
+  function addIdea(tripId: string, title: string, category: Category, time?: string): Idea | undefined {
     const t = byId(tripId); if (!t || !title.trim()) return
-    const idea: Idea = { id: uid(), title: title.trim(), category }
+    const idea: Idea = { id: uid(), title: title.trim(), category, ...(time && isValidTime(time) ? { time } : {}) }
     t.ideas.push(idea)
     return idea
   }
@@ -110,16 +133,57 @@ export const useTripsStore = defineStore('trips', () => {
   function toggleTodo(tripId: string, todoId: string) {
     const td = byId(tripId)?.todos.find((x) => x.id === todoId); if (td) td.done = !td.done
   }
+  /** Puts a to-do back at its old place (undo of a delete). */
+  function insertTodo(tripId: string, todo: Todo, index: number) {
+    const t = byId(tripId); if (!t || t.todos.some((x) => x.id === todo.id)) return
+    t.todos.splice(Math.max(0, Math.min(index, t.todos.length)), 0, { ...todo })
+  }
   function removeTodo(tripId: string, todoId: string) {
     const t = byId(tripId); if (t) t.todos = t.todos.filter((x) => x.id !== todoId)
   }
 
-  function concludeTrip(id: string, cover?: string) {
-    const t = byId(id); if (t) t.booklet = { createdAt: Date.now(), cover }
+  /** Turns a finished trip into a booklet. A trip whose dates are not over yet is left alone (returns false). */
+  function concludeTrip(id: string, cover?: string): boolean {
+    const t = byId(id); if (!t || !canConclude(t)) return false
+    const skipped = t.activities.filter((a) => !a.done)
+    const leftovers: Idea[] = [
+      ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}) })),
+      ...t.ideas,
+    ]
+    // The booklet keeps only what was stamped; everything else waits for the next trip of this colour.
+    t.activities = t.activities.filter((a) => a.done)
+    t.ideas = []
+    t.booklet = { createdAt: Date.now(), cover, skipped: skipped.length }
+    carryOver(t, leftovers)
+    return true
+  }
+  /** Leftovers go straight into a trip of the same colour that is still to come; otherwise they wait in the pool. */
+  function carryOver(from: Trip, ideas: Idea[]) {
+    if (!ideas.length) return
+    const next = activeTrips.value.find((x) => x.id !== from.id && x.colorIndex === from.colorIndex && x.end >= todayISO())
+    if (next) { next.ideas.push(...ideas); return }
+    const label = `${from.destination.trim() || from.code} ${from.start.slice(0, 4)}`
+    pool.value.push(...ideas.map((i) => ({ ...i, colorIndex: from.colorIndex, from: label })))
+  }
+
+  function removePoolIdea(id: string): PoolIdea | undefined {
+    const found = pool.value.find((i) => i.id === id)
+    if (found) pool.value = pool.value.filter((i) => i.id !== id)
+    return found
+  }
+  /** Removes every waiting idea of one colour (or all); returns them so the caller can offer undo. */
+  function clearPool(colorIndex?: number): PoolIdea[] {
+    const gone = pool.value.filter((i) => colorIndex === undefined || i.colorIndex === colorIndex)
+    pool.value = pool.value.filter((i) => !gone.includes(i))
+    return gone
+  }
+  function restorePoolIdeas(items: PoolIdea[]) {
+    const have = new Set(pool.value.map((i) => i.id))
+    pool.value.push(...items.filter((i) => !have.has(i.id)))
   }
 
   /** Replace everything (import). Validates shape so invalid files cannot corrupt state. */
-  function replaceAll(next: Trip[]) { trips.value = next; selectedId.value = null }
+  function replaceAll(next: Trip[], nextPool: PoolIdea[] = []) { trips.value = next; selectedId.value = null; pool.value = nextPool }
 
   const daysToGo = (t: Trip, today = todayISO()) => daysBetween(today, t.start)
   const isOngoing = (t: Trip, today = todayISO()) => t.start <= today && today <= t.end
@@ -127,8 +191,8 @@ export const useTripsStore = defineStore('trips', () => {
   void addDays
 
   return {
-    trips, selectedId, saveFailed, activeTrips, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
+    trips, pool, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    addTodo, toggleTodo, removeTodo, concludeTrip, replaceAll, daysToGo, isOngoing, dayCount,
+    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, daysToGo, isOngoing, dayCount,
   }
 })

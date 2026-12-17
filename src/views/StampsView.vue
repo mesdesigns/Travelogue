@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watchEffect } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhBookBookmark } from '@phosphor-icons/vue'
+import { PhBookBookmark, PhCaretDown } from '@phosphor-icons/vue'
 import { TRIP_COLORS } from '@/types'
 import { useTripsStore } from '@/stores/trips'
-import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
+import { groupByDay, stampProgress, ordinalKey, formatDayLabel, splitByStampDay } from '@/utils/stamps'
+import { addDays, canConclude, formatDayMonth, todayISO } from '@/utils/dates'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import StampTicket from '@/components/trip/StampTicket.vue'
-import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
+import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
+import { useToastStore } from '@/stores/toast'
 import { useTripNavAction } from '@/composables/useTripNav'
 import type { Activity } from '@/types'
 
@@ -33,6 +35,17 @@ const progress = computed(() => stampProgress(trip.value?.activities ?? []))
 const lingering = ref(new Set<string>())
 const pendingDays = computed(() =>
   trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => !a.done || lingering.value.has(a.id))) : [])
+// Today's list is open, earlier days are catch-up lists, later days are visible but greyed. The date is re-read when the
+// app comes back to the front, so a trip kept open past midnight moves on to the next day.
+const today = ref(todayISO())
+const refreshToday = () => { today.value = todayISO() }
+onMounted(() => document.addEventListener('visibilitychange', refreshToday))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshToday))
+// A trip can only be concluded once its dates are over.
+const concludeOpen = computed(() => (trip.value ? canConclude(trip.value, today.value) : false))
+const concludeFrom = computed(() => (trip.value ? formatDayMonth(addDays(trip.value.end, 1), locale.value) : ''))
+const days = computed(() => splitByStampDay(pendingDays.value, today.value))
+const toStamp = (list: { done: boolean }[]) => list.filter((a) => !a.done).length
 const stampedDays = computed(() =>
   trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => a.done && !lingering.value.has(a.id))) : [])
 const stampedCount = computed(() => stampedDays.value.reduce((n, d) => n + d.activities.length, 0))
@@ -40,8 +53,13 @@ const hasPlanned = computed(() => progress.value.total > 0)
 
 const announcement = ref('')
 const main = ref<HTMLElement | null>(null)
-const addOpen = ref(false)
-useTripNavAction(() => { addOpen.value = true })
+const toast = useToastStore()
+// Round nav button = stamp the next planned activity (same tap, animation, undo and haptic as tapping the ticket itself)
+useTripNavAction(() => {
+  const next = main.value?.querySelector<HTMLButtonElement>('[data-stamp-ticket]:not([data-phase="gone"]):not([data-phase="done"]) button[aria-pressed="false"]:not([disabled])')
+  if (next) next.click()
+  else toast.show(t('stamps.nothingToStamp'))
+})
 
 function onStamped(a: Activity) {
   lingering.value = new Set(lingering.value).add(a.id)
@@ -79,28 +97,59 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </div>
     </section>
 
-    <div v-if="!hasPlanned" class="rounded-2xl bg-card px-6 py-8 text-center">
-      <h2 class="text-xl">{{ t('stamps.empty.title') }}</h2>
-      <p class="mt-2 text-sm text-muted">{{ t('stamps.empty.body') }}</p>
-    </div>
+    <EmptyStateCallout v-if="!hasPlanned" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
     <div v-else-if="!pendingDays.length" class="rounded-2xl bg-card px-6 py-8 text-center">
       <h2 class="text-xl">{{ t('stamps.allDone.title') }}</h2>
       <p class="mt-2 text-sm text-muted">{{ t('stamps.allDone.body') }}</p>
     </div>
 
-    <section v-for="day in pendingDays" :key="day.date" class="flex flex-col gap-3">
-      <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" />
+    <section v-if="days.today" class="flex flex-col gap-3">
+      <TripDayHeader :title="dayTitle(days.today.date)" :badge="dayBadge(days.today.dayNumber)" :color-index="trip.colorIndex" />
       <ul class="flex flex-col gap-2">
-        <li v-for="a in day.activities" :key="a.id">
+        <li v-for="a in days.today.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" @stamped="onStamped" @unstamped="onUnstamped" @settled="onSettled" />
         </li>
       </ul>
     </section>
 
+    <div v-if="days.earlier.length" role="group" aria-labelledby="earlier-h" class="flex flex-col gap-2">
+      <div>
+        <h2 id="earlier-h" class="text-base text-ink">{{ t('stamps.earlier.title') }}</h2>
+        <p class="text-sm text-muted">{{ t('stamps.earlier.hint') }}</p>
+      </div>
+      <details v-for="day in days.earlier" :key="day.date" class="group rounded-2xl bg-card">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2 text-base marker:hidden [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 flex-1">{{ dayTitle(day.date) }}</span>
+          <span class="shrink-0 whitespace-nowrap text-sm text-muted">{{ t('stamps.earlier.toStamp', { n: toStamp(day.activities) }) }}</span>
+          <PhCaretDown :size="16" aria-hidden="true" class="shrink-0 text-muted transition-transform duration-300 ease-emphasized group-open:rotate-180" />
+        </summary>
+        <ul class="flex flex-col gap-2 px-2 pb-3">
+          <li v-for="a in day.activities" :key="a.id">
+            <StampTicket :trip-id="trip.id" :activity="a" :color="color" @stamped="onStamped" @unstamped="onUnstamped" @settled="onSettled" />
+          </li>
+        </ul>
+      </details>
+    </div>
+
+    <div v-if="days.upcoming.length" role="group" aria-labelledby="upcoming-h" class="flex flex-col gap-4">
+      <div>
+        <h2 id="upcoming-h" class="text-base text-ink">{{ t('stamps.upcoming.title') }}</h2>
+        <p class="text-sm text-muted">{{ t('stamps.upcoming.hint') }}</p>
+      </div>
+      <section v-for="day in days.upcoming" :key="day.date" class="flex flex-col gap-3 opacity-60">
+        <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" />
+        <ul class="flex flex-col gap-2">
+          <li v-for="a in day.activities" :key="a.id">
+            <StampTicket :trip-id="trip.id" :activity="a" :color="color" disabled />
+          </li>
+        </ul>
+      </section>
+    </div>
+
     <details v-if="stampedCount" class="group rounded-2xl">
       <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl text-base marker:hidden [&::-webkit-details-marker]:hidden">
         <span>{{ t('stamps.stampedSection', { n: stampedCount }) }}</span>
-        <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">▾</span>
+        <PhCaretDown :size="16" aria-hidden="true" class="shrink-0 text-muted transition-transform duration-300 ease-emphasized group-open:rotate-180" />
       </summary>
       <p class="mb-3 text-sm text-muted">{{ t('stamps.stampedSectionHint') }}</p>
       <section v-for="day in stampedDays" :key="day.date" class="mb-6 flex flex-col gap-3">
@@ -114,16 +163,14 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </details>
 
     <section v-if="hasPlanned" class="flex flex-col gap-2">
-      <ActionButton @click="conclude">
+      <ActionButton :disabled="!concludeOpen" aria-describedby="conclude-hint" @click="conclude">
         <template #icon><PhBookBookmark :size="24" /></template>
         {{ t('stamps.conclude') }}
       </ActionButton>
-      <p class="text-center text-xs text-muted">{{ t('stamps.concludeHint') }}</p>
+      <p id="conclude-hint" class="text-center text-xs text-muted">{{ concludeOpen ? t('stamps.concludeHint') : t('stamps.concludeLater', { date: concludeFrom }) }}</p>
     </section>
 
     <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
-
-    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" @close="addOpen = false" />
   </main>
 </template>

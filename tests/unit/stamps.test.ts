@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useTripsStore } from '@/stores/trips'
 import type { Activity } from '@/types'
 import {
-  firstPhase, formatDayLabel, groupByDay, ordinalKey, resolveTap, sortActivities, stampProgress,
+  canStampOn, firstPhase, formatDayLabel, groupByDay, splitByStampDay, ordinalKey, resolveTap, sortActivities, stampProgress,
   STAMP_STEPS, STAMP_TAP_GUARD_MS,
 } from '@/utils/stamps'
 
@@ -62,5 +64,58 @@ describe('grouping and stats', () => {
   })
   it('formats the day label as "Sunday, 3 January"', () => {
     expect(formatDayLabel('2027-01-03', 'en-GB')).toBe('Sunday, 3 January')
+  })
+})
+
+describe('stamping only happens on or after the day', () => {
+  it('allows today and earlier days, never later ones', () => {
+    expect(canStampOn('2027-01-03', '2027-01-04')).toBe(true)
+    expect(canStampOn('2027-01-04', '2027-01-04')).toBe(true)
+    expect(canStampOn('2027-01-05', '2027-01-04')).toBe(false)
+  })
+  it('splits day groups into today, earlier (newest first) and upcoming (soonest first)', () => {
+    const trip = { start: '2027-01-01', end: '2027-01-06' }
+    const groups = groupByDay(trip, [act('a', '2027-01-01'), act('b', '2027-01-02'), act('c', '2027-01-04'), act('d', '2027-01-05'), act('e', '2027-01-06')])
+    const s = splitByStampDay(groups, '2027-01-04')
+    expect(s.today?.date).toBe('2027-01-04')
+    expect(s.earlier.map((g) => g.date)).toEqual(['2027-01-02', '2027-01-01'])
+    expect(s.upcoming.map((g) => g.date)).toEqual(['2027-01-05', '2027-01-06'])
+  })
+  it('before the trip everything is upcoming; after it everything is earlier', () => {
+    const trip = { start: '2027-01-03', end: '2027-01-04' }
+    const groups = groupByDay(trip, [act('a', '2027-01-03'), act('b', '2027-01-04')])
+    expect(splitByStampDay(groups, '2027-01-01')).toMatchObject({ today: undefined, earlier: [], upcoming: [{ date: '2027-01-03' }, { date: '2027-01-04' }] })
+    const after = splitByStampDay(groups, '2027-02-01')
+    expect(after.today).toBeUndefined(); expect(after.upcoming).toEqual([]); expect(after.earlier.map((g) => g.date)).toEqual(['2027-01-04', '2027-01-03'])
+  })
+})
+
+describe('the store refuses to stamp a future day', () => {
+  beforeEach(() => { setActivePinia(createPinia()); localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 0, 4, 12)) })
+  afterEach(() => vi.useRealTimers())
+  const make = () => {
+    const store = useTripsStore()
+    const trip = store.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-06', colorIndex: 0 })
+    const past = store.addActivity(trip.id, { title: 'past', date: '2027-01-03', category: 'food' })!
+    const now = store.addActivity(trip.id, { title: 'now', date: '2027-01-04', category: 'food' })!
+    const later = store.addActivity(trip.id, { title: 'later', date: '2027-01-05', category: 'food' })!
+    return { store, trip, past, now, later }
+  }
+  it('stamps today and earlier days', () => {
+    const { store, trip, past, now } = make()
+    expect(store.toggleStamp(trip.id, past.id)).toBe(true)
+    expect(store.toggleStamp(trip.id, now.id)).toBe(true)
+    expect([past.done, now.done]).toEqual([true, true])
+  })
+  it('does not stamp a later day, and leaves it unstamped', () => {
+    const { store, trip, later } = make()
+    expect(store.toggleStamp(trip.id, later.id)).toBe(false)
+    expect(later.done).toBe(false)
+  })
+  it('still lets an already-stamped future activity be un-stamped', () => {
+    const { store, trip, later } = make()
+    later.done = true
+    expect(store.toggleStamp(trip.id, later.id)).toBe(true)
+    expect(later.done).toBe(false)
   })
 })

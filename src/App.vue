@@ -1,11 +1,24 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
+import { useTripsStore } from '@/stores/trips'
+import { faviconHref } from '@/utils/brand'
 import { useSettingsStore, TEXT_SCALE } from '@/stores/settings'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import { useKeyboardInset } from '@/composables/useKeyboardInset'
 
 const settings = useSettingsStore()
 useKeyboardInset()
+const trips = useTripsStore()
+
+// The tab icon wears the colour of the soonest trip.
+watchEffect(() => {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"][data-brand]')
+  if (!link) {
+    link = document.createElement('link'); link.rel = 'icon'; link.type = 'image/svg+xml'; link.dataset.brand = ''
+    document.head.appendChild(link)
+  }
+  link.href = faviconHref(trips.brandColor)
+})
 
 // Apply accessibility settings globally.
 watchEffect(() => {

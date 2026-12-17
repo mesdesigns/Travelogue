@@ -1,6 +1,6 @@
 export default {
   create: {
-    title: 'Create booklet',
+    title: 'Conclude trip',
     coverAdd: 'Add a cover photo',
     coverAddHint: 'Take or choose a photo',
     coverChange: 'Change cover photo',
@@ -8,12 +8,12 @@ export default {
     coverAlt: 'Booklet cover photo preview',
     coverProcessing: 'Preparing photo',
     titleLabel: 'Booklet title',
-    stamped: '{done} of {total} ideas stamped',
-    skipped: 'No skipped ideas | 1 skipped idea goes back to your idea pool | {n} skipped ideas go back to your idea pool',
+    stamped: '{done} of {total} activities stamped',
+    skipped: 'No skipped activities | 1 skipped activity goes back to your idea drawer | {n} skipped activities go back to your idea drawer',
     partner: 'Your travel partner gets this booklet too.',
-    action: 'Create booklet',
-    holdLabel: 'Hold to create booklet',
-    creating: 'Creating booklet',
+    action: 'Conclude trip',
+    holdLabel: 'Hold to conclude trip',
+    creating: 'Concluding trip',
     errors: {
       notImage: 'That file is not a photo. Please choose a JPEG, PNG or similar image.',
       decode: 'That photo could not be read. Try a different one.',

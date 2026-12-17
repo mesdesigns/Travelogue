@@ -18,7 +18,7 @@ const { t } = useI18n()
     :class="dragging ? 'opacity-40' : ''"
   >
     <span class="max-w-[118px] truncate text-xs leading-tight text-ink">{{ idea.title }}</span>
-    <span class="text-xs leading-tight text-muted">{{ t(`planner.categories.${idea.category}`) }}</span>
+    <span class="text-xs leading-tight text-muted">{{ idea.time ? `${idea.time} · ` : '' }}{{ t(`planner.categories.${idea.category}`) }}</span>
     <span class="absolute right-[11px] top-[6px] size-2.5 rounded-full" :style="{ background: CATEGORY_COLORS[idea.category] }" aria-hidden="true" />
   </button>
 </template>

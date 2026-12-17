@@ -20,6 +20,44 @@ async function seed(page: Page, trip: ReturnType<typeof makeTrip>) {
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
 test.describe('today', () => {
+  test('the round nav button on Today adds an activity; settings are reached from Home only', async ({ page }) => {
+    await seed(page, makeTrip())
+    await page.clock.install({ time: new Date(new Date().setHours(20, 30, 0, 0)) })
+    await page.goto('/#/trip/t1')
+    await expect(page.getByRole('button', { name: 'Profile and settings' })).toHaveCount(0)
+    const nav = page.getByRole('navigation', { name: 'Trip navigation' })
+    await nav.getByRole('button', { name: 'Add activity' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add activity' })
+    // starts in the current part of the day (evening) so a spontaneous plan is ready to save
+    await expect(dialog.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '19:00')
+    await expect(dialog.getByRole('button', { name: 'Evening' })).toHaveAttribute('aria-pressed', 'true')
+    await dialog.getByLabel('What are you doing?').fill('Night market')
+    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    expect((await stored(page)).activities[0]).toMatchObject({ title: 'Night market', date: plus(0), time: '19:00' })
+
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(page).toHaveURL(/#\/$/)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  })
+
+  test('the round nav button in the morning adds an activity without a time', async ({ page }) => {
+    await seed(page, makeTrip())
+    await page.clock.install({ time: new Date(new Date().setHours(8, 0, 0, 0)) })
+    await page.goto('/#/trip/t1')
+    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await expect(page.getByRole('dialog', { name: 'Add activity' }).getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '')
+  })
+
+  test('the header badge shows only the destination; the ticket carries the dates with the year', async ({ page }) => {
+    await seed(page, makeTrip({ start: '2027-01-03', end: '2027-01-05' }))
+    await page.goto('/#/trip/t1')
+    const header = page.getByRole('banner')
+    await expect(header.getByText('Paris', { exact: true })).toBeVisible()
+    await expect(header.getByText('Jan 2027')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Edit trip' })).toContainText('3–5 Jan 2027')
+  })
+
   test('during the trip: header, ticket and numbered activities in time order', async ({ page }) => {
     await seed(page, makeTrip({ activities: [
       { id: 'b', title: 'Lunch', date: plus(0), time: '13:15', category: 'food', done: false },
@@ -28,7 +66,7 @@ test.describe('today', () => {
     ] }))
     await page.goto('/#/trip/t1')
     await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible()
-    await expect(page.getByText(/^Paris \d{4}$/)).toBeVisible()
+    await expect(page.getByRole('banner').getByText('Paris', { exact: true })).toBeVisible()
     await expect(page.getByText('Day 2 of 5')).toBeVisible()
     const items = page.getByRole('list', { name: 'Activities' }).getByRole('listitem')
     await expect(items).toHaveCount(2)
@@ -70,21 +108,21 @@ test.describe('today', () => {
     await expect(page.getByText('Buy tickets')).toBeVisible()
     expect((await stored(page)).todos.map((x: Todo) => x.title)).toEqual(['Pack clothes', 'Charge power bank', 'Buy tickets'])
 
-    await page.getByRole('checkbox', { name: 'Mark "Pack clothes" as done' }).click()
-    await expect(page.getByRole('checkbox', { name: 'Mark "Pack clothes" as not done' })).toBeChecked() // Done state
+    await page.getByRole('checkbox', { name: 'Mark “Pack clothes” as done' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Mark “Pack clothes” as not done' })).toBeChecked() // Done state
     await expect(page.getByRole('main').getByText('Pack clothes', { exact: true })).toHaveCount(0, { timeout: 3000 }) // Gone
     expect((await stored(page)).todos[0].done).toBe(true)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByRole('main').getByText('Pack clothes', { exact: true })).toBeVisible()
     expect((await stored(page)).todos[0].done).toBe(false)
 
-    await page.getByRole('checkbox', { name: 'Mark "Pack clothes" as done' }).click()
+    await page.getByRole('checkbox', { name: 'Mark “Pack clothes” as done' }).click()
     await expect(page.getByRole('main').getByText('Pack clothes', { exact: true })).toHaveCount(0, { timeout: 3000 })
     await page.reload()
     await expect(page.getByRole('main').getByText('Pack clothes', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Completed (1)' }).click()
     await expect(page.getByRole('main').getByText('Pack clothes', { exact: true })).toBeVisible()
-    await page.getByRole('checkbox', { name: 'Mark "Pack clothes" as not done' }).click()
+    await page.getByRole('checkbox', { name: 'Mark “Pack clothes” as not done' }).click()
     expect((await stored(page)).todos[0].done).toBe(false)
   })
 
@@ -94,13 +132,13 @@ test.describe('today', () => {
     await page.getByRole('button', { name: 'Add activity' }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     await dialog.getByLabel('What are you doing?').fill('Walk by the Seine')
-    await dialog.getByRole('radio', { name: 'Walk' }).click()
+    await dialog.getByRole('radio', { name: 'Nature & outdoors' }).click()
     await dialog.getByRole('button', { name: 'Add to plan' }).click()
     await expect(page.getByRole('list', { name: 'Activities' })).toContainText('Walk by the Seine')
-    expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'walk', date: plus(0) })
+    expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'nature', date: plus(0) })
   })
 
-  test('tapping an activity edits it; "Add ideas to pool" opens the planner drawer; ticket opens trip sheet', async ({ page }) => {
+  test('tapping an activity edits it; "Add ideas to the idea drawer" opens the planner drawer; ticket opens trip sheet', async ({ page }) => {
     await seed(page, makeTrip({ activities: [{ id: 'a', title: 'Coffee', date: plus(0), time: '09:00', category: 'food', done: false }] }))
     await page.goto('/#/trip/t1')
     await page.getByRole('button', { name: /Coffee/ }).click()
@@ -114,9 +152,9 @@ test.describe('today', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Add ideas to pool' }).click()
+    await page.getByRole('button', { name: 'Add ideas to the idea drawer' }).click()
     await expect(page).toHaveURL(/planner/)
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
   })
 
   test('navbar switches to the planner and back', async ({ page }) => {

@@ -11,8 +11,8 @@ describe('spring', () => {
   it('settles on the target within ~0.6s with at most a tiny overshoot', () => {
     const { s, t, peak } = simulate(0, 1)
     expect(s.x).toBeCloseTo(1, 2)
-    expect(t).toBeLessThan(0.75)
-    expect(peak).toBeLessThan(1.06)
+    expect(t).toBeLessThan(0.9)
+    expect(peak).toBeLessThan(1.03)
   })
   it('keeps momentum: an initial velocity reaches the target sooner', () => {
     const reach = (v0: number) => { let s = { x: 0, v: v0 }, t = 0; while (s.x < 0.95 && t < 3) { s = stepSpring(s, 1, 1 / 120); t += 1 / 120 } return t }

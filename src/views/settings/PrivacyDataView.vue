@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhExport, PhDownloadSimple, PhTrash, PhUserMinus } from '@phosphor-icons/vue'
+import { PhExport, PhDownloadSimple, PhFiles, PhTrash } from '@phosphor-icons/vue'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
@@ -35,6 +35,10 @@ onBeforeUnmount(() => clearTimeout(timer))
         <template #icon><PhExport :size="24" /></template>
         {{ t('settings.privacy.export') }}
       </SettingsRow>
+      <SettingsRow to="/settings/privacy/files">
+        <template #icon><PhFiles :size="24" /></template>
+        {{ t('settings.files.open') }}
+      </SettingsRow>
       <SettingsRow @click="importer?.pick()">
         <template #icon><PhDownloadSimple :size="24" /></template>
         {{ t('settings.privacy.import') }}
@@ -44,10 +48,6 @@ onBeforeUnmount(() => clearTimeout(timer))
       <SettingsRow to="/settings/privacy/wipe" tone="danger">
         <template #icon><PhTrash :size="24" /></template>
         {{ t('settings.privacy.wipe') }}
-      </SettingsRow>
-      <SettingsRow to="/settings/privacy/delete" tone="danger">
-        <template #icon><PhUserMinus :size="24" /></template>
-        {{ t('settings.privacy.deleteAccount') }}
       </SettingsRow>
     </SettingsSection>
     <BackupImport ref="importer" @imported="refresh" />

@@ -1,5 +1,5 @@
 import type { Activity, Trip } from '@/types'
-import { daysBetween, eachDay, fromISO } from '@/utils/dates'
+import { daysBetween, eachDay, fromISO, formatWeekdayDate } from '@/utils/dates'
 
 // ---- stamp-ticket state machine (Figma 246:1832) --------------------------------------------------
 // Default -> (tap) Stamp -> Stamp pulse -> Stamp cut -> Stamp gone -> Stamp done.
@@ -53,6 +53,19 @@ export function groupByDay(trip: Pick<Trip, 'start' | 'end'>, activities: readon
   return out
 }
 
+/** A day can be stamped from the day itself onwards (dates are YYYY-MM-DD, so string order is date order). */
+export const canStampOn = (date: string, today: string): boolean => date <= today
+
+export interface StampDays { today?: DayGroup; earlier: DayGroup[]; upcoming: DayGroup[] }
+/** Splits day groups around `today`: today's list, earlier days (newest first) and upcoming days (soonest first). */
+export function splitByStampDay(groups: readonly DayGroup[], today: string): StampDays {
+  return {
+    today: groups.find((g) => g.date === today),
+    earlier: groups.filter((g) => g.date < today).reverse(),
+    upcoming: groups.filter((g) => g.date > today),
+  }
+}
+
 export function stampProgress(activities: readonly Activity[]) {
   const total = activities.length
   const done = activities.filter((a) => a.done).length
@@ -66,10 +79,4 @@ export function ordinalKey(n: number): 'one' | 'two' | 'few' | 'other' {
 }
 
 /** "Sunday, 3 January" */
-export function formatDayLabel(iso: string, locale?: string): string {
-  if (locale === 'en') locale = 'en-GB' // the design reads day before month
-  const d = fromISO(iso)
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(d)
-  const rest = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(d)
-  return `${weekday}, ${rest}`
-}
+export const formatDayLabel = formatWeekdayDate

@@ -24,13 +24,13 @@ describe('periods', () => {
 })
 
 describe('sorting and grouping', () => {
-  it('sorts by time, untimed first, stable for ties', () => {
+  it('sorts by time, untimed last, stable for ties', () => {
     const out = sortActivities([act('c', '15:00'), act('a'), act('b', '09:00'), act('d'), act('e', '09:00')])
-    expect(out.map((x) => x.id)).toEqual(['a', 'd', 'b', 'e', 'c'])
+    expect(out.map((x) => x.id)).toEqual(['b', 'e', 'c', 'a', 'd'])
   })
   it('groups into morning/afternoon/evening', () => {
     const g = groupByPeriod([act('x', '19:30'), act('y', '13:00'), act('z', '08:00'), act('n')])
-    expect(g.morning.map((a) => a.id)).toEqual(['n', 'z'])
+    expect(g.morning.map((a) => a.id)).toEqual(['z', 'n'])
     expect(g.afternoon.map((a) => a.id)).toEqual(['y'])
     expect(g.evening.map((a) => a.id)).toEqual(['x'])
   })

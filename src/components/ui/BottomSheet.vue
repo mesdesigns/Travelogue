@@ -39,7 +39,7 @@ onBeforeUnmount(() => { document.body.style.overflow = '' })
 
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition duration-300 ease-emphasized-decelerate" enter-from-class="opacity-0" leave-active-class="transition duration-200 ease-emphasized-accelerate" leave-to-class="opacity-0">
+    <Transition enter-active-class="transition duration-[380ms] ease-emphasized-decelerate" enter-from-class="opacity-0" leave-active-class="transition duration-[260ms] ease-emphasized-accelerate" leave-to-class="opacity-0">
       <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40" @click.self="emit('close')" @keydown="onKey">
         <div ref="panel" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1"
           :class="{ 'sheet-in': !entered }" @animationend="entered = true"

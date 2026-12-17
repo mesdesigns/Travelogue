@@ -34,7 +34,7 @@ describe('trips store: updateActivity (used by planner edit / drag)', () => {
   it('edits fields, clears the time and keeps the date inside the trip', () => {
     const s = useTripsStore()
     const t = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-06', colorIndex: 0 })
-    const act = s.addActivity(t.id, { title: ' Louvre ', date: '2027-01-03', time: '10:00', category: 'museum' })!
+    const act = s.addActivity(t.id, { title: ' Louvre ', date: '2027-01-03', time: '10:00', category: 'culture' })!
     s.updateActivity(t.id, act.id, { title: '  Orsay ', time: undefined, date: '2027-02-01' })
     const got = s.byId(t.id)!.activities[0]
     expect(got).toMatchObject({ title: 'Orsay', date: '2027-01-06' })

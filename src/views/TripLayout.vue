@@ -25,7 +25,7 @@ watchEffect(() => { if (!trip.value) router.replace('/') })
 type Tab = 'today' | 'planner' | 'stamps'
 const tab = computed<Tab>(() => (route.name === 'planner' || route.name === 'stamps' ? route.name : 'today'))
 const title = computed(() => t(`${tab.value}.title`))
-const badge = computed(() => (trip.value ? t('today.badge', { destination: trip.value.destination, year: trip.value.start.slice(0, 4) }) : ''))
+const badge = computed(() => trip.value?.destination ?? '')
 // Swipe sideways to move between the three tabs (touch only; ignores fields, scrollers and anything marked data-no-swipe)
 const ORDER: Tab[] = ['today', 'planner', 'stamps']
 let sx = 0, sy = 0, st = 0, tracking = false
@@ -68,6 +68,6 @@ const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', para
 
 <style scoped>
 .tab-leave-active { transition: none; }
-.tab-enter-active { transition: opacity 0.12s ease-out; }
+.tab-enter-active { transition: opacity 0.2s var(--ease-emphasized-decelerate); }
 .tab-enter-from { opacity: 0; }
 </style>

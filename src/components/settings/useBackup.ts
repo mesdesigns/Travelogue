@@ -15,7 +15,7 @@ export function useBackup() {
   /** Call directly from a click handler: iOS Safari only allows share/download as the immediate result of a tap. */
   function exportData() {
     try {
-      const json = serializeBackup(buildBackup(trips.trips, pickPrefs(settings.state)))
+      const json = serializeBackup(buildBackup(trips.trips, pickPrefs(settings.state), new Date(), trips.pool))
       const result = deliverBackup(json, backupFileName())
       Promise.resolve(result).then(
         (r) => { if (r === 'shared') toast.show(t('settings.privacy.exportShared')); else if (r === 'downloaded') toast.show(t('settings.privacy.exported')) },
@@ -40,7 +40,7 @@ export function useBackup() {
   function applyImport(text: string): { ok: true; count: number } | { ok: false; message: string } {
     const res = importBackup(text, localStorage)
     if (!res.ok) return { ok: false, message: errorText(res.error) }
-    trips.replaceAll(res.data.trips)
+    trips.replaceAll(res.data.trips, res.data.pool)
     const { reminders, ...rest } = res.data.prefs
     Object.assign(settings.state, rest)
     if (reminders) settings.state.reminders = { ...settings.state.reminders, ...reminders }

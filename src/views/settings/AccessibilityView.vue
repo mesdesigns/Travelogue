@@ -17,7 +17,7 @@ const sizes = computed<{ value: TextSize; label: string }[]>(() => (['small', 'd
   <SettingsPage :title="t('settings.accessibility.title')" back-to="/settings">
     <SettingsSection :label="t('settings.accessibility.textSize')">
       <SettingsRadioGroup v-model="settings.state.textSize" :label="t('settings.accessibility.textSize')" :options="sizes" />
-      <div class="mt-0 flex flex-col gap-1 rounded-3xl bg-card-deep p-4 font-medium">
+      <div class="mt-4 flex flex-col gap-1 rounded-3xl bg-card-deep p-4 font-medium">
         <p class="text-xs text-muted">{{ t('settings.accessibility.preview') }}</p>
         <p class="text-base text-ink">{{ t('settings.accessibility.previewText') }}</p>
       </div>

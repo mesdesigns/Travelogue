@@ -41,13 +41,13 @@ function cancel() { dragging.value = false; dx.value = 0; toast.resume() }
   <Teleport to="body">
     <div class="pointer-events-none fixed inset-x-0 z-[100] flex justify-center px-4" style="bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))">
       <Transition
-        enter-active-class="transition duration-[450ms] ease-spring" enter-from-class="translate-y-6 scale-95 opacity-0"
-        leave-active-class="transition duration-150 ease-emphasized-accelerate" leave-to-class="translate-y-2 opacity-0"
+        enter-active-class="transition duration-[520ms] ease-spring" enter-from-class="translate-y-6 scale-95 opacity-0"
+        leave-active-class="transition duration-[240ms] ease-emphasized-accelerate" leave-to-class="translate-y-2 opacity-0"
       >
         <div
           v-if="toast.current" :key="toast.current.id" role="status" aria-live="polite"
           class="pointer-events-auto flex w-full max-w-[338px] touch-pan-y items-center gap-1 rounded-xl bg-ink py-1 pl-4 pr-1 text-sm text-bg shadow-lg"
-          :class="dragging ? '' : 'transition-[transform,opacity] duration-200 ease-emphasized'"
+          :class="dragging ? '' : 'transition-[transform,opacity] duration-[300ms] ease-emphasized'"
           :style="{ transform: `translateX(${dx}px)`, opacity: String(1 - Math.min(0.7, Math.abs(dx) / 300)) }"
           @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel"
           @pointerenter="toast.pause()" @pointerleave="!dragging && toast.resume()" @focusin="toast.pause()" @focusout="toast.resume()"

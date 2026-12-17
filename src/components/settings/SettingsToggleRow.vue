@@ -21,11 +21,11 @@ const descId = useId()
     </span>
     <span
       aria-hidden="true"
-      class="relative h-8 w-[52px] shrink-0 rounded-full border-2 transition-colors duration-150"
+      class="relative h-8 w-[52px] shrink-0 rounded-full border-2 transition-colors duration-[250ms]"
       :class="model ? 'border-accent bg-accent' : 'border-ink bg-card-deep'"
     >
       <span
-        class="absolute top-1/2 -translate-y-1/2 rounded-full transition-all duration-150"
+        class="absolute top-1/2 -translate-y-1/2 rounded-full transition-all duration-[300ms] ease-spring"
         :class="model ? 'left-[20px] size-6 bg-on-danger' : 'left-[5px] size-4 bg-ink'"
       />
     </span>

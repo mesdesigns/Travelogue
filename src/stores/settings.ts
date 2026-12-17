@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
-import type { Currency, DistanceUnit, Language, TemperatureUnit, TextSize, WeekStart } from '@/types'
+import type { Currency, DistanceUnit, Language, TemperatureUnit, TextSize } from '@/types'
+import type { WheelSort } from '@/utils/tripOrder'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 
 export interface SettingsState {
@@ -11,8 +12,7 @@ export interface SettingsState {
   currency: Currency
   distance: DistanceUnit
   temperature: TemperatureUnit
-  weekStart: WeekStart
-  hour24: boolean
+  wheelSort: WheelSort // Home wheel: by date, or grouped by colour
   reminders: { enabled: boolean; dailyStamp: boolean; tripCountdown: boolean; endOfDay: boolean; partner: boolean; stampTime: string; endOfDayTime: string }
   sync: { auto: boolean; wifiOnly: boolean; autoBackup: boolean; lastSyncedAt: number | null }
   account: { name: string; server: string } | null
@@ -26,8 +26,7 @@ const defaults = (): SettingsState => ({
   currency: 'trip',
   distance: 'km',
   temperature: 'c',
-  weekStart: 'monday',
-  hour24: true,
+  wheelSort: 'date',
   reminders: { enabled: true, dailyStamp: true, tripCountdown: true, endOfDay: false, partner: true, stampTime: '18:00', endOfDayTime: '21:00' },
   sync: { auto: true, wifiOnly: false, autoBackup: true, lastSyncedAt: null },
   account: null,

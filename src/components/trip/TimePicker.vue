@@ -1,84 +1,79 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhClockCountdown } from '@phosphor-icons/vue'
-import { useSettingsStore } from '@/stores/settings'
-import { from12h, isValidTime, pad2, to12h } from '@/utils/planner'
+import { PhMinus, PhPlus } from '@phosphor-icons/vue'
+import { haptic } from '@/utils/haptics'
+import { isValidTime, periodOf, type Period } from '@/utils/planner'
 
-// Figma: time-picker (Enter time: hour / minute fields, AM-PM toggle). Value is "HH:mm" or "" (no time).
-// Free typing into two numeric fields so it works with the on-screen keyboard; follows the 12h/24h setting.
+// Time for an activity, in the order people think: part of the day first (one tap sets a sensible time),
+// then an exact time only if it matters, set with in-app − / + steppers (never a system time picker). Value is "HH:mm" or "" (no time).
 const model = defineModel<string>({ default: '' })
 const { t } = useI18n()
-const settings = useSettingsStore()
-const hour24 = computed(() => settings.state.hour24)
 
-const hourText = ref('')
-const minText = ref('')
-const pm = ref(false)
+const START: Record<Period, string> = { morning: '09:00', afternoon: '14:00', evening: '19:00' }
+const PARTS = ['morning', 'afternoon', 'evening'] as const
+const current = computed<Period | 'none'>(() => (isValidTime(model.value) ? periodOf(model.value) : 'none'))
 
-function load(v: string) {
-  if (!isValidTime(v)) { hourText.value = ''; minText.value = ''; return }
-  const h = Number(v.slice(0, 2))
-  if (hour24.value) hourText.value = pad2(h)
-  else { const p = to12h(h); hourText.value = String(p.hour); pm.value = p.pm }
-  minText.value = v.slice(3)
+function choose(part: Period | 'none') {
+  if (part === 'none') model.value = ''
+  else if (current.value !== part) model.value = START[part] // tapping the part you are already in keeps your exact time
 }
-load(model.value)
-watch(model, (v) => { if (v !== current()) load(v) })
-
-function current(): string {
-  if (hourText.value === '' && minText.value === '') return ''
-  const hRaw = parseInt(hourText.value, 10)
-  const m = minText.value === '' ? 0 : parseInt(minText.value, 10)
-  if (Number.isNaN(hRaw) || Number.isNaN(m) || m < 0 || m > 59) return model.value
-  const h = hour24.value ? hRaw : from12h(hRaw, pm.value)
-  if (h < 0 || h > 23 || (!hour24.value && (hRaw < 1 || hRaw > 12))) return model.value
-  return `${pad2(h)}:${pad2(m)}`
+const pad = (n: number) => String(n).padStart(2, '0')
+const parts = computed(() => {
+  if (!isValidTime(model.value)) return { h: null as number | null, m: null as number | null }
+  const [h, m] = model.value.split(':').map(Number)
+  return { h, m }
+})
+const valueText = computed(() => (isValidTime(model.value) ? model.value : ''))
+/** An empty time starts from noon, so the first press lands next to it. */
+function stepHour(d: number) {
+  const h = parts.value.h ?? 12, m = parts.value.m ?? 0
+  haptic('tick')
+  model.value = `${pad((h + d + 24) % 24)}:${pad(m)}`
 }
-function commit() { const v = current(); if (v !== model.value) model.value = v }
-const digits = (e: Event, set: (v: string) => void) => {
-  const el = e.target as HTMLInputElement
-  const v = el.value.replace(/\D/g, '').slice(0, 2)
-  el.value = v; set(v); commit()
+/** Minutes move in fives and snap to the grid; they wrap without touching the hour. */
+function stepMinute(d: number) {
+  const h = parts.value.h ?? 12, m = parts.value.m ?? 0
+  const next = d > 0 ? (Math.floor(m / 5) * 5 + 5) % 60 : (Math.ceil(m / 5) * 5 - 5 + 60) % 60
+  haptic('tick')
+  model.value = `${pad(h)}:${pad(next)}`
 }
-function onHour(e: Event) { digits(e, (v) => (hourText.value = v)) }
-function onMin(e: Event) { digits(e, (v) => (minText.value = v)) }
-function setPm(v: boolean) { pm.value = v; commit() }
-function tidy() {
-  // On blur: zero-pad. Minutes stay empty (= :00) until typed, so tapping into the field never rewrites it.
-  if (minText.value.length === 1) minText.value = pad2(Number(minText.value))
-  if (hour24.value && hourText.value.length === 1) hourText.value = pad2(Number(hourText.value))
-  commit()
-}
-const selectAll = (e: Event) => (e.target as HTMLInputElement).select()
-function clear() { hourText.value = ''; minText.value = ''; model.value = '' }
-const isSet = computed(() => isValidTime(model.value))
-const fieldCls = 'h-14 w-[76px] rounded-xl bg-card-deep text-center font-display text-[32px] text-ink outline-none transition-colors placeholder:text-muted/60 focus:bg-ink focus:text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+const step = 'press flex size-12 shrink-0 items-center justify-center rounded-full bg-card-deep text-ink active:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+const digit = 'flex h-12 min-w-12 items-center justify-center text-xl tabular-nums text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-xl'
+const chip = 'press pop-selected flex min-h-12 items-center rounded-full px-4 text-base'
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5" role="group" :aria-label="t('planner.time.label')">
-    <div class="flex items-center gap-2">
-      <label class="flex flex-col gap-1 text-xs text-muted">
-        <input :value="hourText" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="--"
-          :class="fieldCls" style="font-size: max(16px, 32px)" :aria-label="t('planner.time.hour')" @input="onHour" @focus="selectAll" @blur="tidy">
-        <span class="text-center">{{ t('planner.time.hour') }}</span>
-      </label>
-      <span class="-mt-5 font-display text-[32px] text-ink" aria-hidden="true">:</span>
-      <label class="flex flex-col gap-1 text-xs text-muted">
-        <input :value="minText" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="--"
-          :class="fieldCls" style="font-size: max(16px, 32px)" :aria-label="t('planner.time.minute')" @input="onMin" @focus="selectAll" @blur="tidy">
-        <span class="text-center">{{ t('planner.time.minute') }}</span>
-      </label>
+  <div class="flex flex-col gap-3" role="group" :aria-label="t('planner.time.label')">
+    <div class="flex flex-wrap gap-2" role="group" :aria-label="t('planner.time.partOfDay')">
+      <button type="button" :aria-pressed="current === 'none'" :class="[chip, current === 'none' ? 'bg-ink text-on-accent' : 'bg-card-deep text-ink']" @click="choose('none')">{{ t('planner.noTime') }}</button>
+      <button
+        v-for="p in PARTS" :key="p" type="button" :aria-pressed="current === p"
+        :class="[chip, current === p ? 'bg-ink text-on-accent' : 'bg-card-deep text-ink']" @click="choose(p)"
+      >{{ t(`planner.period.${p}`) }}</button>
     </div>
-    <div v-if="!hour24 || isSet" class="flex flex-wrap items-center gap-2">
-      <div v-if="!hour24" class="flex overflow-hidden rounded-lg border border-line" role="group" :aria-label="t('planner.time.ampm')">
-        <button type="button" class="min-h-12 min-w-14 text-sm" :aria-pressed="!pm" :class="!pm ? 'bg-card-deep text-ink' : 'bg-bg text-muted'" @click="setPm(false)">{{ t('planner.time.am') }}</button>
-        <button type="button" class="min-h-12 min-w-14 text-sm" :aria-pressed="pm" :class="pm ? 'bg-card-deep text-ink' : 'bg-bg text-muted'" @click="setPm(true)">{{ t('planner.time.pm') }}</button>
+    <!-- Exact time: big − / + buttons for the hour and the minutes (in fives). In-app, so it looks and works the same everywhere. -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" :aria-label="t('planner.time.exact')">
+      <span class="text-sm text-muted">{{ t('planner.time.exact') }}</span>
+      <div class="flex items-center gap-1">
+        <div class="flex items-center">
+          <button type="button" :aria-label="t('planner.time.hourEarlier')" :class="step" @click="stepHour(-1)"><PhMinus :size="20" aria-hidden="true" /></button>
+          <span
+            role="spinbutton" tabindex="0" :aria-label="t('planner.time.hour')" aria-valuemin="0" aria-valuemax="23" :aria-valuenow="parts.h ?? undefined" :aria-valuetext="valueText"
+            :class="digit" @keydown.up.prevent="stepHour(1)" @keydown.down.prevent="stepHour(-1)"
+          ><span :key="parts.h ?? 'none'" class="bump">{{ parts.h === null ? '--' : pad(parts.h) }}</span></span>
+          <button type="button" :aria-label="t('planner.time.hourLater')" :class="step" @click="stepHour(1)"><PhPlus :size="20" aria-hidden="true" /></button>
+        </div>
+        <span class="text-base text-muted" aria-hidden="true">:</span>
+        <div class="flex items-center">
+          <button type="button" :aria-label="t('planner.time.minutesEarlier')" :class="step" @click="stepMinute(-1)"><PhMinus :size="20" aria-hidden="true" /></button>
+          <span
+            role="spinbutton" tabindex="0" :aria-label="t('planner.time.minutes')" aria-valuemin="0" aria-valuemax="59" :aria-valuenow="parts.m ?? undefined" :aria-valuetext="valueText"
+            :class="digit" @keydown.up.prevent="stepMinute(1)" @keydown.down.prevent="stepMinute(-1)"
+          ><span :key="parts.m ?? 'none'" class="bump">{{ parts.m === null ? '--' : pad(parts.m) }}</span></span>
+          <button type="button" :aria-label="t('planner.time.minutesLater')" :class="step" @click="stepMinute(1)"><PhPlus :size="20" aria-hidden="true" /></button>
+        </div>
       </div>
-      <button v-if="isSet" type="button" class="ml-auto flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-lg px-2 text-sm underline underline-offset-4" @click="clear">
-        <PhClockCountdown :size="20" aria-hidden="true" /> {{ t('planner.time.clear') }}
-      </button>
     </div>
   </div>
 </template>

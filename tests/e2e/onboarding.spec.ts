@@ -79,7 +79,7 @@ test.describe('onboarding form', () => {
     await page.goto('/#/onboarding?mock=ok&latency=700')
     await fillForm(page, 'S3cret-pw-xyz')
     await page.keyboard.press('Enter') // Enter submits
-    await expect(page.getByText('Connecting...')).toBeVisible()
+    await expect(page.getByText('Connecting…')).toBeVisible()
     await expect(page.getByText('Connecting', { exact: true })).toBeVisible()
     await expect(server(page)).toBeDisabled()
     await expect(username(page)).toBeDisabled()
@@ -159,7 +159,7 @@ test.describe('onboarding form', () => {
     await page.goto('/#/onboarding?mock=ok&latency=1200')
     await fillForm(page)
     await signIn(page).click()
-    await expect(page.getByText('Connecting...')).toBeVisible()
+    await expect(page.getByText('Connecting…')).toBeVisible()
     await page.goBack()
     await expect(server(page)).toBeEnabled()
     await page.waitForTimeout(1600)

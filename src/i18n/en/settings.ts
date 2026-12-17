@@ -1,6 +1,7 @@
 // Settings strings. Texts follow the Figma frames; the few that Figma does not show are marked "extra".
 export default {
   title: 'Settings',
+  comingSoon: 'Coming soon',
   keepHolding: 'Keep holding…',
   holdHint: 'Press and hold the red button until it fills.',
   on: 'On', off: 'Off',
@@ -8,12 +9,15 @@ export default {
   profile: {
     username: 'Username', usernamePlaceholder: 'Username', server: 'Server',
     notConnected: 'Not connected', // extra
+    notBackedUpTitle: 'Nothing here is backed up',
+    notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
+    notBackedUpAction: 'Export your data',
     connected: 'Connected', // extra
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
-    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', region: 'Region & units',
-    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & Data', help: 'Help', about: 'About',
+    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', region: 'Language',
+    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', about: 'About',
   },
 
   accessibility: {
@@ -24,12 +28,6 @@ export default {
     reduceMotionDesc: 'Turns off swipe, stamp and page animations. Off follows your device setting.',
   },
 
-  region: {
-    title: 'Region & units', languageRegion: 'Language & region', language: 'Language', currency: 'Currency',
-    timeDates: 'Time & dates', hour24: '24-hour time', hour24Desc: 'Shows 18:00 instead of 6:00 PM.',
-    units: 'Units', // extra: Figma has the radio groups as components but no frame
-    distance: 'Distance', temperature: 'Temperature', weekStart: 'Week starts on',
-  },
   language: {
     title: 'Language', system: 'System default', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語',
     note: 'System default follows your device language.',
@@ -41,14 +39,22 @@ export default {
   },
   distance: { km: 'Kilometres', mi: 'Miles' },
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
-  weekStart: { monday: 'Monday', sunday: 'Sunday', saturday: 'Saturday' },
 
   trips: {
-    title: 'Manage trips', archived: 'Archived trips', restore: 'Restore', restoreLabel: 'Restore {name}',
+    title: 'Manage trips', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name}',
     deleteLabel: 'Hold to delete {name} for good', deleteNote: 'Hold the bin to delete a trip for good.',
-    empty: 'No archived trips yet. Trips you archive show up here, ready to restore.',
+    empty: 'No concluded trips yet. Trips you conclude show up here, ready to restore.',
     restored: '{name} restored', deleted: '{name} deleted', holdKeyboard: 'Hold the Space key to delete',
     noName: 'Untitled trip', // extra
+  },
+
+  pool: {
+    title: 'Idea drawer',
+    note: 'Colour means the same place. Activities you skipped and ideas you never planned wait here, and the idea drawer of your next trip in the same colour starts with them.',
+    empty: 'Nothing is waiting. When you conclude a trip, skipped activities and unplanned ideas wait here for the idea drawer of your next trip in that colour.',
+    group: '1 idea waiting | {n} ideas waiting', from: 'from {name}',
+    clear: 'Delete all', clearedColor: '1 idea deleted | {n} ideas deleted',
+    removed: '“{title}” deleted', removeLabel: 'Delete “{title}” from the idea drawer',
   },
 
   reminders: {
@@ -75,12 +81,20 @@ export default {
     backupNote: 'A backup is a file with all your trips. You can open it on another phone.',
   },
 
+  files: {
+    title: 'Stored files', open: 'View stored files',
+    note: 'This is everything Travelogue keeps on this device. It is only shown here: nothing can be changed and nothing is sent anywhere. Photos are hidden to keep it readable.',
+    empty: 'Nothing is stored on this device yet.',
+    kind: { trips: 'Trips and booklets', settings: 'Settings', session: 'Session', beforeImport: 'Copy from before your last import', other: 'Other data' },
+    trips: '{n} trip | {n} trips', contents: 'Contents of {name}',
+    truncated: 'Showing the first {shown} of {total} characters. Use Export data for the whole file.',
+  },
   privacy: {
-    title: 'Privacy & Data', stored: 'Stored on this device',
+    title: 'Privacy & data', stored: 'Stored on this device',
     storedNote: 'Trips, stamps and sticker photos. Everything stays on this device until you remove it.',
     yourData: 'Your data', export: 'Export data', import: 'Import data',
     remove: 'Remove data', wipe: 'Wipe all trips', deleteAccount: 'Delete account',
-    removeNote: 'Wiping removes every trip and booklet from this device. Your travel partner keeps theirs.',
+    removeNote: 'Wiping removes every trip and booklet from this device.',
     wiped: 'All trips wiped',
     exported: 'Backup saved', exportShared: 'Backup shared', exportFailed: 'Couldn’t create the backup file.',
     imported: 'Imported {count} trip | Imported {count} trips',
@@ -98,15 +112,16 @@ export default {
     importSafety: 'Your current trips are kept as a safety copy on this device first.',
     importAction: 'Replace my trips',
   },
+  typeToConfirm: 'To confirm, type “{word}”',
   wipe: {
     title: 'Wipe all trips',
-    callout: 'This removes every trip and booklet from this device. Your travel partner keeps theirs. You can undo it right after.',
-    exportFirst: 'Export a backup first', hold: 'Hold to wipe all trips',
+    callout: 'This removes every trip and booklet from this device. You can undo it right after.',
+    exportFirst: 'Export a backup first', hold: 'Hold to wipe all trips', word: 'wipe',
   },
   delete: {
     title: 'Delete account',
     callout: 'This permanently deletes your account and the trips synced to it. It can’t be undone.',
-    exportFirst: 'Export a backup first', hold: 'Hold to delete account',
+    exportFirst: 'Export a backup first', hold: 'Hold to delete account', word: 'delete',
     failed: 'Couldn’t reach the server, so your account was not deleted.',
   },
 
@@ -126,10 +141,9 @@ export default {
   help: {
     title: 'Help', tour: 'Quick tour', showTour: 'Show the quick tour', how: 'How it works',
     trips: 'Trips', tripsText: 'Add a trip with a destination and dates. Each trip gets its own colour and three-letter code, and you plan its days in the Planner.',
-    pool: 'The pool', poolText: 'The pool holds ideas that are not on a day yet. Drag an idea onto a day, or pick a day for it, to turn it into a plan.',
+    pool: 'The idea drawer', poolText: 'The idea drawer holds ideas that are not on a day yet. Drag an idea onto a day, or pick a day for it, to turn it into a plan.',
     stamps: 'Stamps', stampsText: 'When you have done something, stamp it. Stamped activities collect in the Stamps tab as your journal of the trip.',
-    booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Booklets are kept under Manage trips.',
-    together: 'Travel together', togetherText: 'Link a travel partner under Settings, Travel partner, to share a trip’s plan between your two phones.',
+    booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Concluded trips appear as booklets on Home. To make one a live trip again, use Restore under Manage trips in Settings.',
   },
 
   about: {

@@ -1,4 +1,5 @@
-export const CATEGORIES = ['food', 'activity', 'sight', 'museum', 'nature', 'walk', 'shopping', 'other'] as const
+// Broad tags that fit most things you do. Older data used sight / museum / walk: see normalizeCategory.
+export const CATEGORIES = ['food', 'culture', 'nature', 'activity', 'shopping', 'nightlife', 'transport', 'other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export interface Activity {
@@ -15,6 +16,13 @@ export interface Idea {
   id: string
   title: string
   category: Category
+  time?: string // HH:mm, when the idea was written with one ("... at 17:30"); used when it gets planned
+}
+
+/** An idea waiting in the pool of a colour. Colour means "same place": the pool feeds the next trip of that colour. */
+export interface PoolIdea extends Idea {
+  colorIndex: number // 0–7 into TRIP_COLORS
+  from: string // where it came from, e.g. "Paris 2027"
 }
 
 export interface Todo {
@@ -26,6 +34,7 @@ export interface Todo {
 export interface Booklet {
   createdAt: number
   cover?: string // data URL (resized) for now; moves to IndexedDB when the backend arrives
+  skipped?: number // activities that were not stamped; they moved to the idea pool when the trip was concluded
 }
 
 export interface Trip {

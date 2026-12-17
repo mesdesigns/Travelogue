@@ -10,7 +10,8 @@ const TRIP = {
   ],
 }
 
-async function seed(page: Page, trip: unknown = TRIP) {
+async function seed(page: Page, trip: unknown = TRIP, now = '2027-01-10T12:00:00') {
+  await page.clock.install({ time: new Date(now) }) // after the trip's dates, so it can be concluded
   await page.addInitScript((t) => {
     localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))
     if (!localStorage.getItem('travelogue-v2-trips'))
@@ -18,9 +19,10 @@ async function seed(page: Page, trip: unknown = TRIP) {
   }, trip)
 }
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
+const storedPool = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).pool ?? [])
 
 async function hold(page: Page, ms: number) {
-  const btn = page.getByRole('button', { name: 'Hold to create booklet' })
+  const btn = page.getByRole('button', { name: 'Hold to conclude trip' })
   await btn.scrollIntoViewIfNeeded()
   const box = (await btn.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -45,28 +47,49 @@ async function pickImage(page: Page, w: number, h: number) {
   }, [w, h])
 }
 
-test.describe('create booklet', () => {
+test.describe('conclude trip', () => {
+  test('is not possible while the trip is still on: button disabled with a date hint, the create page sends you back', async ({ page }) => {
+    await seed(page, TRIP, '2027-01-05T12:00:00') // the last day itself
+    await page.goto('/#/trip/t1/stamps')
+    const btn = page.getByRole('button', { name: 'Conclude trip' })
+    await expect(btn).toBeDisabled()
+    await expect(page.getByText('You can conclude this trip from 6 January, once it is over.')).toBeVisible()
+    await page.goto('/#/trip/t1/booklet/new')
+    await expect(page).toHaveURL(/#\/trip\/t1\/stamps$/)
+    expect((await stored(page)).booklet).toBeUndefined()
+  })
+  test('is possible the day after the last day', async ({ page }) => {
+    await seed(page, TRIP, '2027-01-06T09:00:00')
+    await page.goto('/#/trip/t1/stamps')
+    await expect(page.getByRole('button', { name: 'Conclude trip' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Conclude trip' }).click()
+    await expect(page).toHaveURL(/booklet\/new$/)
+  })
+
   test('shows the summary and keeps the trip open on a quick tap', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/booklet/new')
-    await expect(page.getByRole('heading', { name: 'Create booklet' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Conclude trip' })).toBeVisible()
     await expect(page.getByText('Paris 2027')).toBeVisible()
-    await expect(page.getByText('2 of 3 ideas stamped')).toBeVisible()
-    await expect(page.getByText('1 skipped idea goes back to your idea pool')).toBeVisible()
-    await page.getByRole('button', { name: 'Hold to create booklet' }).click()
+    await expect(page.getByText('2 of 3 activities stamped')).toBeVisible()
+    await expect(page.getByText('1 skipped activity goes back to your idea drawer')).toBeVisible()
+    await page.getByRole('button', { name: 'Hold to conclude trip' }).click()
     await page.waitForTimeout(300)
     expect((await stored(page)).booklet).toBeUndefined()
     await expect(page).toHaveURL(/booklet\/new/)
   })
 
-  test('press and hold concludes the trip, returns skipped activities to ideas and opens the booklet', async ({ page }) => {
+  test('press and hold concludes the trip, moves skipped activities to the idea drawer and opens the booklet', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/booklet/new')
     await hold(page, 1500)
     await expect(page).toHaveURL(/#\/trip\/t1\/booklet$/)
     const trip = await stored(page)
     expect(trip.booklet.createdAt).toBeGreaterThan(0)
-    expect(trip.ideas.map((i: { title: string }) => i.title)).toEqual(['Skipped picnic'])
+    expect(trip.activities.map((a: { title: string }) => a.title)).toEqual(['Coffee in Le Marais', 'Louvre highlights']) // the booklet keeps only stamps
+    expect(trip.booklet.skipped).toBe(1)
+    const pool = await storedPool(page)
+    expect(pool).toEqual([expect.objectContaining({ title: 'Skipped picnic', category: 'nature', colorIndex: 3, from: 'Paris 2027' })])
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Paris 2027' })).toBeVisible()
   })
@@ -164,5 +187,62 @@ test.describe('view booklet', () => {
     await page.addInitScript(() => localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [{ id: 't1', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-05', colorIndex: 0, activities: [], ideas: [], todos: [], createdAt: 1 }], selectedId: 't1' })))
     await page.goto('/#/trip/t1/booklet')
     await expect(page).toHaveURL(/#\/trip\/t1$/)
+  })
+})
+
+test.describe('idea drawer', () => {
+  const POOL = [
+    { id: 'p1', title: 'Skipped picnic', category: 'nature', colorIndex: 3, from: 'Paris 2027' },
+    { id: 'p2', title: 'Night market', category: 'food', colorIndex: 3, from: 'Paris 2027' },
+    { id: 'p3', title: 'Boat trip', category: 'activity', colorIndex: 1, from: 'Oslo 2026' },
+  ]
+  async function seedPool(page: Page) {
+    await page.clock.install({ time: new Date('2027-02-01T12:00:00') })
+    await page.addInitScript((pool) => {
+      localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))
+      localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [], pool, selectedId: null }))
+    }, POOL)
+  }
+  const pool = (page: Page) => storedPool(page)
+
+  test('Manage trips shows the waiting ideas per colour; delete one or a whole colour, with undo', async ({ page }) => {
+    await seedPool(page)
+    await page.goto('/#/settings/trips')
+    const list = page.getByTestId('idea-pool')
+    await expect(list.getByText('2 ideas waiting')).toBeVisible()
+    await expect(list.getByText('1 idea waiting')).toBeVisible()
+    await expect(list.getByText('Food & drink · from Paris 2027')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Delete “Night market” from the idea drawer' }).click()
+    expect((await pool(page)).map((i: { id: string }) => i.id)).toEqual(['p1', 'p3'])
+    await page.getByRole('button', { name: 'Undo' }).last().click() // the previous toast may still be leaving
+    expect((await pool(page)).map((i: { id: string }) => i.id).sort()).toEqual(['p1', 'p2', 'p3'])
+
+    await list.locator('[data-color="3"]').getByRole('button', { name: 'Delete all' }).click()
+    expect((await pool(page)).map((i: { id: string }) => i.id)).toEqual(['p3'])
+    await page.getByRole('button', { name: 'Undo' }).last().click() // the previous toast may still be leaving
+    expect(await pool(page)).toHaveLength(3)
+  })
+
+  test('a new trip in the same colour starts with the waiting ideas', async ({ page }) => {
+    await seedPool(page)
+    await page.goto('/#/')
+    await page.getByTestId('add-trip').click()
+    await page.getByLabel('Destination').fill('Paris')
+    await page.getByTestId('date-field').click()
+    await page.getByRole('grid').getByRole('button', { name: /^\w+day 10 February/ }).click()
+    await page.getByRole('grid').getByRole('button', { name: /^\w+day 12 February/ }).click()
+    await page.getByRole('button', { name: 'Apply' }).click()
+    await page.getByRole('radio').nth(3).click() // colour 4 of 8 = index 3
+    await page.getByTestId('trip-save').click()
+    await expect.poll(async () => (await pool(page)).map((i: { id: string }) => i.id)).toEqual(['p3'])
+    const t = await page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
+    expect(t.ideas.map((i: { title: string }) => i.title).sort()).toEqual(['Night market', 'Skipped picnic'])
+  })
+
+  test('the empty state explains what waits in the idea drawer', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true })))
+    await page.goto('/#/settings/trips')
+    await expect(page.getByText('Nothing is waiting.')).toBeVisible()
   })
 })
