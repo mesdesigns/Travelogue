@@ -41,6 +41,8 @@ export function readableOn(color: string, bg: string, min = 3): string {
 /** Text colour for a coloured surface: white or the dark brown, whichever contrasts more. */
 export const onColor = (bg: string): string => (contrast('#ffffff', bg) >= contrast(DEFAULT_BRAND, bg) ? '#ffffff' : DEFAULT_BRAND)
 
+/** Same value as the `surface` theme colour (for canvas/SVG code that cannot use CSS classes). */
+export const SURFACE = '#e4e0db'
 export const TILE_LIGHT = '#f2efe9'
 export const TILE_DARK = '#2b241d'
 

@@ -1,4 +1,5 @@
 import type { PoolIdea, Trip } from '@/types'
+import { emptySynced, mergeSynced, parseSynced, sameSynced, type SyncedSettings } from '@/utils/syncSettings'
 
 /** What travels between devices. `selectedId` is deliberately not part of it: each device remembers its own. */
 export interface SyncSnapshot {
@@ -8,9 +9,11 @@ export interface SyncSnapshot {
   poolUpdatedAt: number
   /** Trip id -> when it was deleted. Without this a trip deleted on one device would come back from the other. */
   deleted: Record<string, number>
+  /** Profile and preferences, merged setting by setting (see utils/syncSettings.ts). */
+  settings: SyncedSettings
 }
 
-export const emptySnapshot = (): SyncSnapshot => ({ version: 1, trips: [], pool: [], poolUpdatedAt: 0, deleted: {} })
+export const emptySnapshot = (): SyncSnapshot => ({ version: 1, trips: [], pool: [], poolUpdatedAt: 0, deleted: {}, settings: emptySynced() })
 
 const stamp = (t: Trip) => t.updatedAt ?? t.createdAt ?? 0
 
@@ -27,6 +30,7 @@ export function parseSnapshot(raw: unknown): SyncSnapshot {
     pool: Array.isArray(o.pool) ? o.pool : [],
     poolUpdatedAt: typeof o.poolUpdatedAt === 'number' ? o.poolUpdatedAt : 0,
     deleted,
+    settings: parseSynced(o.settings),
   }
 }
 
@@ -60,6 +64,7 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
     pool: remotePool ? remote.pool : local.pool,
     poolUpdatedAt: Math.max(local.poolUpdatedAt, remote.poolUpdatedAt),
     deleted,
+    settings: mergeSynced(local.settings, remote.settings),
   }
 }
 
@@ -69,5 +74,5 @@ export function sameSnapshot(a: SyncSnapshot, b: SyncSnapshot): boolean {
     t: [...s.trips].sort((x, y) => x.id.localeCompare(y.id)), p: s.pool, u: s.poolUpdatedAt,
     d: Object.entries(s.deleted).sort(([x], [y]) => x.localeCompare(y)),
   })
-  return norm(a) === norm(b)
+  return norm(a) === norm(b) && sameSynced(a.settings, b.settings)
 }

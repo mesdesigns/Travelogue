@@ -38,14 +38,14 @@ function stepMinute(d: number) {
   haptic('tick')
   model.value = `${pad(h)}:${pad(next)}`
 }
-const step = 'press flex size-12 shrink-0 items-center justify-center rounded-full bg-card-deep text-ink active:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-const digit = 'flex h-12 min-w-12 items-center justify-center text-xl tabular-nums text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-xl'
-const chip = 'press pop-selected flex min-h-12 items-center rounded-full px-4 text-base'
+const step = 'press flex size-11 shrink-0 items-center justify-center rounded-full bg-card-deep text-ink active:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+const digit = 'flex h-11 min-w-11 items-center justify-center text-xl tabular-nums text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-xl'
+const chip = 'press pop-selected flex min-h-12 min-w-0 items-center justify-center rounded-full px-3 text-base'
 </script>
 
 <template>
   <div class="flex flex-col gap-3" role="group" :aria-label="t('planner.time.label')">
-    <div class="flex flex-wrap gap-2" role="group" :aria-label="t('planner.time.partOfDay')">
+    <div class="grid grid-cols-2 gap-2" role="group" :aria-label="t('planner.time.partOfDay')">
       <button type="button" :aria-pressed="current === 'none'" :class="[chip, current === 'none' ? 'bg-ink text-on-accent' : 'bg-card-deep text-ink']" @click="choose('none')">{{ t('planner.noTime') }}</button>
       <button
         v-for="p in PARTS" :key="p" type="button" :aria-pressed="current === p"
@@ -53,9 +53,9 @@ const chip = 'press pop-selected flex min-h-12 items-center rounded-full px-4 te
       >{{ t(`planner.period.${p}`) }}</button>
     </div>
     <!-- Exact time: big − / + buttons for the hour and the minutes (in fives). In-app, so it looks and works the same everywhere. -->
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" :aria-label="t('planner.time.exact')">
-      <span class="text-sm text-muted">{{ t('planner.time.exact') }}</span>
-      <div class="flex items-center gap-1">
+    <div class="flex flex-col gap-1" role="group" :aria-label="t('planner.time.exact')">
+      <span class="text-xs text-muted">{{ t('planner.time.exact') }}</span>
+      <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <div class="flex items-center">
           <button type="button" :aria-label="t('planner.time.hourEarlier')" :class="step" @click="stepHour(-1)"><PhMinus :size="20" aria-hidden="true" /></button>
           <span
@@ -63,8 +63,8 @@ const chip = 'press pop-selected flex min-h-12 items-center rounded-full px-4 te
             :class="digit" @keydown.up.prevent="stepHour(1)" @keydown.down.prevent="stepHour(-1)"
           ><span :key="parts.h ?? 'none'" class="bump">{{ parts.h === null ? '--' : pad(parts.h) }}</span></span>
           <button type="button" :aria-label="t('planner.time.hourLater')" :class="step" @click="stepHour(1)"><PhPlus :size="20" aria-hidden="true" /></button>
+          <span class="px-1 text-base text-muted" aria-hidden="true">:</span>
         </div>
-        <span class="text-base text-muted" aria-hidden="true">:</span>
         <div class="flex items-center">
           <button type="button" :aria-label="t('planner.time.minutesEarlier')" :class="step" @click="stepMinute(-1)"><PhMinus :size="20" aria-hidden="true" /></button>
           <span

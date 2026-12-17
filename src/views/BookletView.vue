@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { TRIP_COLORS } from '@/types'
+import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { formatRange } from '@/utils/dates'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
@@ -30,7 +30,7 @@ watchEffect(() => {
 })
 
 const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
-const color = computed(() => TRIP_COLORS[(trip.value?.colorIndex ?? 0) % TRIP_COLORS.length])
+const color = computed(() => tripColor(trip.value ?? { colorIndex: 0 }))
 const range = computed(() => (trip.value ? formatRange(trip.value.start, trip.value.end, locale.value) : ''))
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
 const days = computed(() => (trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => a.done)) : []))
@@ -88,15 +88,15 @@ const goHome = () => router.push({ name: 'home' })
     <header class="flex flex-col gap-2">
       <div class="flex items-center gap-2">
         <BackButton data-no-print @click="goHome" />
-        <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-black">{{ title }}</h1>
+        <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-ink">{{ title }}</h1>
       </div>
       <p class="sr-only">{{ t('booklets.view.subtitle', { range }) }}</p>
     </header>
 
-    <BookletCover :src="trip.booklet.cover" :alt="t('booklets.view.coverAlt', { title })" :label="trip.destination" :color-index="trip.colorIndex" />
+    <BookletCover :src="trip.booklet.cover" :alt="t('booklets.view.coverAlt', { title })" :label="trip.destination" :color-index="trip.colorIndex" :color="trip.color" />
 
-    <dl class="grid grid-cols-3 gap-3 text-[#d6cec4]" :aria-label="t('booklets.view.stats')">
-      <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-[#2b241d] p-4">
+    <dl class="grid grid-cols-3 gap-3 text-on-dark-muted" :aria-label="t('booklets.view.stats')">
+      <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-ink p-4">
         <dt class="order-2 text-xs">{{ s.label }}</dt>
         <dd class="order-1 text-[30px] font-semibold leading-tight">{{ s.value }}</dd>
       </div>
@@ -127,7 +127,7 @@ const goHome = () => router.push({ name: 'home' })
       <TripDayHeader
         :title="formatDayLabel(day.date, locale)"
         :badge="t(`stamps.dayBadge.${ordinalKey(day.dayNumber)}`, { n: day.dayNumber })"
-        :color-index="trip.colorIndex"
+        :color-index="trip.colorIndex" :color="trip.color"
       />
       <ul class="flex flex-col gap-2">
         <li v-for="a in day.activities" :key="a.id">

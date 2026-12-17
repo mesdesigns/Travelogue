@@ -1,44 +1,181 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { haptic } from '@/utils/haptics'
 import { useI18n } from 'vue-i18n'
-import { PhCheck } from '@phosphor-icons/vue'
+import { PhCheck, PhPlus } from '@phosphor-icons/vue'
 import { TRIP_COLORS } from '@/types'
+import { useSettingsStore } from '@/stores/settings'
+import { useToastStore } from '@/stores/toast'
+import { MAX_CUSTOM_COLORS } from '@/utils/syncSettings'
+import { hexToHsl, hslToHex, normalizeHex, usableColor } from '@/utils/tripColor'
+import { onColor } from '@/utils/brand'
+import TextField from '@/components/ui/TextField.vue'
 
-// Figma: trip-color-swatches. Radio group with roving tabindex and arrow-key navigation.
-const model = defineModel<number>({ required: true })
+// Figma: trip-color-swatches, extended with custom colours. One radio group: the 8 presets, the custom colours used
+// before (they follow the person to every device), and a last "custom colour" tile that opens a small mixer.
+// The value is the colour itself (#rrggbb); a preset is simply one of the 8 hex values.
+const model = defineModel<string>({ required: true })
 const { t } = useI18n()
+const settings = useSettingsStore()
+const toast = useToastStore()
 const refs = ref<HTMLElement[]>([])
 
+const presets = TRIP_COLORS as readonly string[]
+const isPreset = (hex: string) => presets.includes(hex)
+const current = computed(() => normalizeHex(model.value) ?? presets[0])
+/** Saved custom colours; the colour of the trip being edited is always among them, so it can be picked again. */
+const saved = computed(() => {
+  const list = settings.state.customColors.filter((c) => !isPreset(c))
+  if (!isPreset(current.value) && !list.includes(current.value)) list.unshift(current.value)
+  return list.slice(0, MAX_CUSTOM_COLORS)
+})
+type Option = { kind: 'color'; hex: string; label: string } | { kind: 'tile' }
+const options = computed<Option[]>(() => [
+  ...presets.map((hex, i) => ({ kind: 'color' as const, hex, label: t(`trips.colors[${i}]`) })),
+  ...saved.value.map((hex) => ({ kind: 'color' as const, hex, label: t('trips.custom.saved', { hex }) })),
+  { kind: 'tile' as const },
+])
+/** The tile stands for the colour being mixed: it shows it (and is checked) while it is not one of the other swatches. */
+const tileChecked = computed(() => !isPreset(current.value) && !saved.value.includes(current.value) || (editing.value && !isPreset(current.value)))
+const checkedIndex = computed(() => {
+  const i = options.value.findIndex((o) => o.kind === 'color' && o.hex === current.value)
+  return i >= 0 && !tileChecked.value ? i : options.value.length - 1
+})
+
+// ---- the mixer
+const editing = ref(false)
+const hsl = ref(hexToHsl(current.value))
+const adjusted = ref(false)
+const hexText = ref(current.value)
+const hexError = ref('')
+function syncFromModel() { hsl.value = hexToHsl(current.value); hexText.value = current.value }
+watch(current, (c) => { if (!sliding) { hsl.value = hexToHsl(c); hexText.value = c } })
+let sliding = false
+
+function apply(hex: string) {
+  const fixed = usableColor(hex)
+  adjusted.value = fixed !== hex
+  model.value = fixed
+  hsl.value = hexToHsl(fixed)
+  hexText.value = fixed
+  hexError.value = ''
+}
+function onSlide(part: 'h' | 's' | 'l', v: number) {
+  sliding = true
+  const next = { ...hsl.value, [part]: part === 'h' ? v : v / 100 }
+  const hex = hslToHex(next.h, next.s, next.l)
+  const fixed = usableColor(hex)
+  adjusted.value = fixed !== hex
+  model.value = fixed
+  hexText.value = fixed
+  // keep the thumbs where the person put them unless the colour had to move (then they follow it)
+  hsl.value = fixed === hex ? next : hexToHsl(fixed)
+  hexError.value = ''
+  sliding = false
+}
+function onHex(raw: string) {
+  hexText.value = raw
+  const hex = normalizeHex(raw)
+  if (hex && (raw.trim().length === 7 || raw.trim().length === 6)) apply(hex)
+  else hexError.value = ''
+}
+function onHexBlur() {
+  const hex = normalizeHex(hexText.value)
+  if (hex) apply(hex); else if (hexText.value.trim()) hexError.value = t('trips.custom.hexInvalid'); else hexText.value = current.value
+}
+
+async function choose(o: Option, index: number) {
+  haptic('select')
+  if (o.kind === 'color') { model.value = o.hex; adjusted.value = false; hsl.value = hexToHsl(o.hex); hexText.value = o.hex; if (isPreset(o.hex)) editing.value = false; return }
+  syncFromModel()
+  editing.value = true
+  await nextTick()
+  refs.value[index]?.focus()
+}
 function move(delta: number) {
-  const n = TRIP_COLORS.length
-  const next = (model.value + delta + n) % n
-  model.value = next
+  const n = options.value.length
+  const next = (checkedIndex.value + delta + n) % n
+  const o = options.value[next]
+  if (o.kind === 'color') { model.value = o.hex; if (isPreset(o.hex)) editing.value = false } else { syncFromModel(); editing.value = true }
   refs.value[next]?.focus()
 }
 function onKey(e: KeyboardEvent) {
   const map: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
   if (e.key in map) { e.preventDefault(); move(map[e.key]) }
 }
+function close() { editing.value = false; haptic('tick') }
+const canForget = computed(() => settings.state.customColors.includes(current.value))
+function forget() {
+  const hex = current.value
+  settings.forgetColor(hex)
+  model.value = presets[0]
+  editing.value = false
+  toast.show(t('trips.custom.removed'), { undo: () => { settings.rememberColor(hex); model.value = hex } })
+}
+
+const sliderStyle = computed(() => {
+  const { h, s, l } = hsl.value
+  const at = (patch: Partial<{ h: number; s: number; l: number }>) => hslToHex(patch.h ?? h, patch.s ?? s, patch.l ?? l)
+  return {
+    h: { '--track': `linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 360].map((x) => hslToHex(x % 360, 0.75, 0.45)).join(',')})`, '--thumb': at({}) },
+    s: { '--track': `linear-gradient(90deg, ${at({ s: 0 })}, ${at({ s: 1 })})`, '--thumb': at({}) },
+    l: { '--track': `linear-gradient(90deg, #000, ${at({ l: 0.5 })}, #fff)`, '--thumb': at({}) },
+  }
+})
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="t('trips.color')" class="mx-auto grid w-full max-w-[288px] grid-cols-4 gap-2" @keydown="onKey">
-    <button
-      v-for="(c, i) in TRIP_COLORS"
-      :key="c"
-      :ref="(el) => { if (el) refs[i] = el as HTMLElement }"
-      type="button"
-      role="radio"
-      :aria-checked="model === i"
-      :aria-label="t(`trips.colors[${i}]`)"
-      :tabindex="model === i ? 0 : -1"
-      class="press pop-selected relative flex aspect-square w-full items-center justify-center rounded-full"
-      :style="{ background: c }"
-      @click="model = i; haptic('select')"
-    >
-      <PhCheck v-if="model === i" :size="40" weight="regular" class="check-in text-white" aria-hidden="true" />
-      <span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_-8px_10px_#0000002b]" />
-    </button>
+  <div class="mx-auto flex w-full max-w-[288px] flex-col gap-3">
+    <div role="radiogroup" :aria-label="t('trips.color')" class="grid w-full grid-cols-4 gap-2" @keydown="onKey">
+      <button
+        v-for="(o, i) in options"
+        :key="o.kind === 'color' ? o.hex : 'tile'"
+        :ref="(el) => { if (el) refs[i] = el as HTMLElement }"
+        type="button"
+        role="radio"
+        :aria-checked="i === checkedIndex"
+        :aria-label="o.kind === 'color' ? o.label : tileChecked ? t('trips.custom.chosen', { hex: current }) : t('trips.custom.tile')"
+        :aria-expanded="o.kind === 'tile' ? editing : undefined"
+        :data-color="o.kind === 'color' ? o.hex : undefined"
+        :data-testid="o.kind === 'tile' ? 'color-custom' : undefined"
+        :tabindex="i === checkedIndex ? 0 : -1"
+        class="press pop-selected relative flex aspect-square w-full items-center justify-center rounded-full"
+        :class="o.kind === 'tile' && !tileChecked ? 'bg-card shadow-[inset_0_0_0_1px_var(--color-line)]' : ''"
+        :style="o.kind === 'color' ? { background: o.hex } : tileChecked ? { background: current } : undefined"
+        @click="choose(o, i)"
+      >
+        <PhCheck v-if="i === checkedIndex" :size="40" weight="regular" class="check-in" :style="{ color: onColor(o.kind === 'color' ? o.hex : current) }" aria-hidden="true" />
+        <PhPlus v-else-if="o.kind === 'tile'" :size="28" class="text-ink" aria-hidden="true" />
+        <span v-if="o.kind === 'color' || tileChecked" aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_-8px_10px_#0000002b]" />
+        <span v-else aria-hidden="true" class="pointer-events-none absolute inset-1.5 rounded-full opacity-90" style="background: conic-gradient(from 0deg, #be123c, #d9a520, #4d7c3a, #37a19d, #2a4d8f, #6b4fa0, #d17aac, #be123c); mask: radial-gradient(circle, transparent 58%, #000 60%); -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%)" />
+      </button>
+    </div>
+
+    <div class="expand" :data-open="editing" :inert="!editing || undefined">
+      <div class="expand-inner">
+        <div role="group" :aria-label="t('trips.custom.editor')" class="flex flex-col gap-1 rounded-2xl bg-card p-4" data-testid="color-editor">
+          <div class="flex items-end gap-3 pb-2">
+            <span class="size-12 shrink-0 rounded-xl shadow-[inset_0_0_0_1px_#0000001f]" :style="{ background: current }" aria-hidden="true" />
+            <TextField :model-value="hexText" :label="t('trips.custom.hex')" :maxlength="7" autocapitalize="none" :spellcheck="false" enterkeyhint="done" :invalid="!!hexError" :error="hexError" name="trip-color-hex" class="min-w-0 flex-1" @update:model-value="onHex" @focusout="onHexBlur" />
+          </div>
+          <label class="flex flex-col text-sm text-muted">{{ t('trips.custom.hue') }}
+            <input type="range" class="color-slider" min="0" max="359" step="1" :value="Math.round(hsl.h)" :style="sliderStyle.h" :aria-valuetext="`${Math.round(hsl.h)}°`" @input="onSlide('h', +($event.target as HTMLInputElement).value)" />
+          </label>
+          <label class="flex flex-col text-sm text-muted">{{ t('trips.custom.saturation') }}
+            <input type="range" class="color-slider" min="0" max="100" step="1" :value="Math.round(hsl.s * 100)" :style="sliderStyle.s" :aria-valuetext="`${Math.round(hsl.s * 100)}%`" @input="onSlide('s', +($event.target as HTMLInputElement).value)" />
+          </label>
+          <label class="flex flex-col text-sm text-muted">{{ t('trips.custom.lightness') }}
+            <input type="range" class="color-slider" min="0" max="100" step="1" :value="Math.round(hsl.l * 100)" :style="sliderStyle.l" :aria-valuetext="`${Math.round(hsl.l * 100)}%`" @input="onSlide('l', +($event.target as HTMLInputElement).value)" />
+          </label>
+          <p class="min-h-4 text-xs text-muted" role="status">{{ adjusted ? t('trips.custom.adjusted') : '' }}</p>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button v-if="canForget" type="button" class="min-h-12 rounded-lg px-2 text-sm text-danger underline underline-offset-4" @click="forget">{{ t('trips.custom.remove') }}</button>
+            <span v-else />
+            <button type="button" class="press min-h-12 rounded-xl bg-ink px-5 text-base text-on-accent" @click="close">{{ t('trips.custom.done') }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p v-if="!isPreset(current)" class="text-center text-xs text-muted">{{ t('trips.custom.sameNote') }}</p>
   </div>
 </template>

@@ -2,8 +2,10 @@ import { reactive } from 'vue'
 import { loadJSON, saveJSON } from '@/utils/storage'
 import { cloud } from './config'
 import {
-  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutRemote,
+  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, deleteCloudData, fetchCloudSummary, fetchRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutEverywhereRemote, signOutRemote,
+  type CloudSummary,
 } from './supabase'
+import type { SyncSnapshot } from '@/utils/syncMerge'
 import { syncOnce } from './sync'
 
 /**
@@ -32,6 +34,14 @@ export interface Backend {
   /** Ends the session. Trips stay on this device. */
   signOut(): Promise<void>
   deleteAccount(): Promise<void>
+  /** What the server holds for this account (Cloud data screen). */
+  getCloudSummary(): Promise<CloudSummary>
+  /** The server's copy, to save as a file. Null when the server has nothing yet. */
+  getCloudSnapshot(): Promise<SyncSnapshot | null>
+  /** Removes the server's copy of the data; the account and every device's own data stay. */
+  deleteCloudData(): Promise<void>
+  /** Ends the session on every device (this one included). */
+  signOutEverywhere(): Promise<void>
 }
 
 export const mockControl = reactive<{ mode: MockMode; latency: number }>({ mode: 'ok', latency: 900 })
@@ -64,6 +74,11 @@ const mockBackend: Backend = {
   async acceptInvite() { await guard(); throw new BackendError('invite-invalid') },
   async signOut() { /* nothing to end without a server */ },
   async deleteAccount() { await guard(); localStorage.removeItem(PARTNER_KEY) },
+  // Without a server there is no cloud copy: these screens are only offered when cloud sync is built in.
+  async getCloudSummary() { throw new BackendError('unreachable', 'no-cloud') },
+  async getCloudSnapshot() { throw new BackendError('unreachable', 'no-cloud') },
+  async deleteCloudData() { throw new BackendError('unreachable', 'no-cloud') },
+  async signOutEverywhere() { throw new BackendError('unreachable', 'no-cloud') },
 }
 
 /** Real accounts, sync and travel partners through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). */
@@ -96,6 +111,10 @@ const cloudBackend: Backend = {
   async removePartner() { try { await removePartnerRemote() } catch (e) { mapError(e) } },
   async signOut() { await signOutRemote() },
   async deleteAccount() { try { await deleteAccountRemote() } catch (e) { mapError(e) } },
+  async getCloudSummary() { try { return await fetchCloudSummary() } catch (e) { mapError(e) } },
+  async getCloudSnapshot() { try { return (await fetchRemote())?.snapshot ?? null } catch (e) { mapError(e) } },
+  async deleteCloudData() { try { await deleteCloudData() } catch (e) { mapError(e) } },
+  async signOutEverywhere() { try { await signOutEverywhereRemote() } catch (e) { mapError(e) } },
 }
 
 export const backend: Backend = cloud.enabled ? cloudBackend : mockBackend

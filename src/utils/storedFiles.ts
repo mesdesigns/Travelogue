@@ -20,12 +20,22 @@ export function listStoredFiles(storage: Pick<Storage, 'length' | 'key' | 'getIt
   return files
 }
 
-/** Pretty-printed text of one stored value. Photos (data: URLs) are replaced by a size note; long files are cut at `max` characters. */
-export function previewStored(raw: string, max = 100_000): { text: string; truncated: boolean; total: number } {
+/** Names whose values are sign-in secrets. They are never shown on screen (a screenshot of this page must not leak a session). */
+const SECRET = /token|secret|password|passwd|authorization|apikey|api_key|jwt|cookie/i
+export const HIDDEN = '[hidden]'
+
+/**
+ * Pretty-printed text of one stored value. Photos (data: URLs) are replaced by a size note, sign-in tokens by "[hidden]";
+ * long files are cut at `max` characters. The sign-in session is never shown as plain text, even if it is not valid JSON.
+ */
+export function previewStored(raw: string, max = 100_000, key = ''): { text: string; truncated: boolean; total: number } {
   let text = raw
   try {
-    text = JSON.stringify(JSON.parse(raw), (_k, v) => (typeof v === 'string' && v.startsWith('data:') ? `[photo, ${Math.max(1, Math.round(v.length / 1024))} KB]` : v), 2)
-  } catch { /* not JSON: show as it is */ }
+    text = JSON.stringify(JSON.parse(raw), (k, v) => {
+      if (typeof v === 'string' && SECRET.test(k)) return HIDDEN
+      return typeof v === 'string' && v.startsWith('data:') ? `[photo, ${Math.max(1, Math.round(v.length / 1024))} KB]` : v
+    }, 2)
+  } catch { if (KINDS[key] === 'session') text = HIDDEN /* not JSON: show as it is, unless it is the session */ }
   const total = text.length
   return total > max ? { text: text.slice(0, max), truncated: true, total } : { text, truncated: false, total }
 }

@@ -5,10 +5,15 @@ import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
 import { addDays, canConclude, daysBetween, todayISO } from '@/utils/dates'
 import { canStampOn } from '@/utils/stamps'
-import { migrateTripCategories } from '@/utils/categories'
+import { migrateTripCategories, migratePoolCategories } from '@/utils/categories'
 import { isValidTime } from '@/utils/planner'
-import { brandColorOf } from '@/utils/brand'
+import { isValidPlace } from '@/utils/places'
+import { DEFAULT_BRAND } from '@/utils/brand'
+import { colorFields, colorKey, normalizeHex, sameColor, tripColor, type ColorFields } from '@/utils/tripColor'
 import type { SyncSnapshot } from '@/utils/syncMerge'
+
+/** The trips part of what sync carries (profile and settings come from the settings store). */
+export type TripsSnapshot = Omit<SyncSnapshot, 'settings'>
 
 interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[]; poolUpdatedAt?: number; deleted?: Record<string, number>; sharedRevs?: Record<string, number>; sharedDeletes?: string[] }
 
@@ -17,7 +22,7 @@ export const useTripsStore = defineStore('trips', () => {
   const trips = ref<Trip[]>(Array.isArray(saved.trips) ? saved.trips.map(migrateTripCategories) : [])
   const selectedId = ref<string | null>(saved.selectedId ?? null)
   /** Ideas waiting for the next trip of their colour (skipped activities and unplanned ideas of concluded trips). */
-  const pool = ref<PoolIdea[]>(Array.isArray(saved.pool) ? saved.pool : [])
+  const pool = ref<PoolIdea[]>(Array.isArray(saved.pool) ? migratePoolCategories(saved.pool) : [])
   const saveFailed = ref(false)
 
   // Sync bookkeeping: when each trip / the pool last changed, and which trips were deleted (see utils/syncMerge.ts).
@@ -57,12 +62,12 @@ export const useTripsStore = defineStore('trips', () => {
   }, { deep: true })
 
   /** The part of the data that is shared between devices. */
-  function snapshot(): SyncSnapshot {
+  function snapshot(): TripsSnapshot {
     stampChanges()
     return { version: 1, trips: trips.value.filter((t) => !t.shared), pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
   }
   /** Takes over a merged snapshot from sync. Does not count as a local edit (no new timestamps). */
-  function applySnapshot(next: SyncSnapshot) {
+  function applySnapshot(next: TripsSnapshot) {
     const mine = trips.value.filter((t) => t.shared) // shared trips travel through their own channel
     const mineIds = new Set(mine.map((t) => t.id))
     const incoming = next.trips.filter((t) => !mineIds.has(t.id))
@@ -70,7 +75,7 @@ export const useTripsStore = defineStore('trips', () => {
     for (const t of [...incoming, ...mine]) sigs.set(t.id, sigOf(t))
     poolSig = JSON.stringify(next.pool)
     trips.value = [...incoming.map(migrateTripCategories), ...mine]
-    pool.value = next.pool
+    pool.value = migratePoolCategories(next.pool)
     poolUpdatedAt.value = next.poolUpdatedAt
     deleted.value = { ...next.deleted }
     if (selectedId.value && !trips.value.some((t) => t.id === selectedId.value)) selectedId.value = null
@@ -113,7 +118,7 @@ export const useTripsStore = defineStore('trips', () => {
     trips.value.filter((t) => !t.booklet).sort((a, b) => a.start.localeCompare(b.start)))
   /** The trip that is running or starts next (not concluded, not over): the logo and favicon wear its colour. */
   const soonest = computed(() => activeTrips.value.find((t) => t.end >= todayISO()) ?? null)
-  const brandColor = computed(() => brandColorOf(soonest.value?.colorIndex))
+  const brandColor = computed(() => (soonest.value ? tripColor(soonest.value) : DEFAULT_BRAND))
   const booklets = computed(() =>
     trips.value.filter((t) => t.booklet).sort((a, b) => b.start.localeCompare(a.start)))
   const selected = computed(() => activeTrips.value.find((t) => t.id === selectedId.value) ?? activeTrips.value[0] ?? null)
@@ -122,11 +127,12 @@ export const useTripsStore = defineStore('trips', () => {
 
   function select(id: string) { selectedId.value = id }
 
-  function addTrip(input: { destination: string; start: string; end: string; colorIndex: number; code?: string }): Trip {
+  function addTrip(input: { destination: string; start: string; end: string; colorIndex: number; color?: string; code?: string }): Trip {
     const destination = input.destination.trim()
     const trip: Trip = {
       id: uid(), destination, code: (input.code?.trim() || codeFromDestination(destination)).toUpperCase().slice(0, 3),
       start: input.start, end: input.end < input.start ? input.start : input.end, colorIndex: input.colorIndex,
+      ...(normalizeHex(input.color) ? colorFields(input.color!) : {}),
       activities: [], ideas: [], todos: [], createdAt: Date.now(),
     }
     trips.value.push(trip)
@@ -137,16 +143,21 @@ export const useTripsStore = defineStore('trips', () => {
 
   /** A trip takes over the ideas waiting in the pool of its colour. */
   function adoptPool(trip: Trip) {
-    const mine = pool.value.filter((i) => i.colorIndex === trip.colorIndex)
+    const mine = pool.value.filter((i) => sameColor(i, trip))
     if (!mine.length) return
-    for (const { colorIndex: _c, from: _f, ...idea } of mine) trip.ideas.push(idea)
-    pool.value = pool.value.filter((i) => i.colorIndex !== trip.colorIndex)
+    for (const { colorIndex: _c, color: _k, from: _f, ...idea } of mine) trip.ideas.push(idea)
+    pool.value = pool.value.filter((i) => !sameColor(i, trip))
   }
 
-  function updateTrip(id: string, patch: Partial<Pick<Trip, 'destination' | 'code' | 'start' | 'end' | 'colorIndex'>>) {
+  function updateTrip(id: string, patch: Partial<Pick<Trip, 'destination' | 'code' | 'start' | 'end' | 'colorIndex' | 'color'>>) {
     const t = byId(id); if (!t) return
-    const recoloured = patch.colorIndex !== undefined && patch.colorIndex !== t.colorIndex
+    const before = colorKey(t)
     Object.assign(t, patch)
+    if ('color' in patch || patch.colorIndex !== undefined) { // a preset has no custom colour; a custom colour keeps its nearest preset
+      const fields: ColorFields = 'color' in patch && patch.color ? colorFields(patch.color) : { colorIndex: t.colorIndex }
+      t.colorIndex = fields.colorIndex; t.color = fields.color
+    }
+    const recoloured = colorKey(t) !== before
     if (recoloured && !t.booklet) adoptPool(t)
     if (patch.destination !== undefined && patch.code === undefined) t.code = codeFromDestination(t.destination)
     if (t.end < t.start) t.end = t.start
@@ -254,14 +265,19 @@ export const useTripsStore = defineStore('trips', () => {
     selectedId.value = t.id
     return booklet
   }
+  /** Pins a trip to a spot on the travel map; without a place it goes back to the one its destination name stands for. */
+  function setPlace(id: string, place: { lat: number; lon: number } | undefined) {
+    const t = byId(id); if (!t) return
+    t.place = place && isValidPlace(place) ? { lat: Math.round(place.lat * 100) / 100, lon: Math.round(place.lon * 100) / 100 } : undefined
+  }
   function setBooklet(id: string, booklet: Booklet | undefined) { const t = byId(id); if (t) t.booklet = booklet }
   /** Leftovers go straight into a trip of the same colour that is still to come; otherwise they wait in the pool. */
   function carryOver(from: Trip, ideas: Idea[]) {
     if (!ideas.length) return
-    const next = activeTrips.value.find((x) => x.id !== from.id && x.colorIndex === from.colorIndex && x.end >= todayISO())
+    const next = activeTrips.value.find((x) => x.id !== from.id && sameColor(x, from) && x.end >= todayISO())
     if (next) { next.ideas.push(...ideas); return }
     const label = `${from.destination.trim() || from.code} ${from.start.slice(0, 4)}`
-    pool.value.push(...ideas.map((i) => ({ ...i, colorIndex: from.colorIndex, from: label })))
+    pool.value.push(...ideas.map((i) => ({ ...i, colorIndex: from.colorIndex, ...(from.color ? { color: from.color } : {}), from: label })))
   }
 
   function removePoolIdea(id: string): PoolIdea | undefined {
@@ -270,8 +286,9 @@ export const useTripsStore = defineStore('trips', () => {
     return found
   }
   /** Removes every waiting idea of one colour (or all); returns them so the caller can offer undo. */
-  function clearPool(colorIndex?: number): PoolIdea[] {
-    const gone = pool.value.filter((i) => colorIndex === undefined || i.colorIndex === colorIndex)
+  function clearPool(color?: number | string): PoolIdea[] { // a preset index, or a colour key (see colorKey)
+    const key = typeof color === 'number' ? colorKey({ colorIndex: color }) : color
+    const gone = pool.value.filter((i) => key === undefined || colorKey(i) === key)
     pool.value = pool.value.filter((i) => !gone.includes(i))
     return gone
   }
@@ -294,6 +311,6 @@ export const useTripsStore = defineStore('trips', () => {
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
+    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }
 })

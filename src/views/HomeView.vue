@@ -30,12 +30,12 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
   <main class="safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8">
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
-        <h1 class="min-w-0 font-display text-4xl leading-none text-black">{{ t('common.app.name') }}</h1>
+        <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
           <PhGear :size="42" weight="regular" class="text-ink" aria-hidden="true" />
         </RoundIconButton>
       </div>
-      <h2 class="text-xl text-black">{{ t('home.yourTrips') }}</h2>
+      <h2 class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
     </header>
 
     <section class="flex flex-col gap-2">
@@ -64,7 +64,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <hr class="mx-2 h-px border-0 bg-line" />
 
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
-      <h2 id="booklets-h" class="text-xl text-black">{{ t('home.recentBooklets') }}</h2>
+      <h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2>
       <div v-if="trips.booklets.length" class="thin-scroll -mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8" data-testid="booklets">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>

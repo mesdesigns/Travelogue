@@ -94,7 +94,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
       <PlannerDayChip
         :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
-        drop-ideas :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
+        drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
       />
       <PlannerDayChip
         v-for="d in days" :key="d" :top="fmt({ weekday: 'short' }, d)" :value="fromISO(d).getDate()" :selected="d === selected"
@@ -104,15 +104,15 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     </div>
 
     <section class="flex flex-col gap-6" :aria-label="heading">
-      <TripDayHeader :title="heading" :badge="badge" :color-index="trip.colorIndex" />
+      <TripDayHeader :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
       <template v-for="p in PERIODS" :key="p">
         <div
           v-if="periods[p].length || drag"
           :data-drop-date="selected" :data-drop-period="p"
-          class="flex flex-col gap-6 rounded-2xl transition-shadow"
-          :class="isOver(selected, p) ? 'ring-2 ring-ink ring-offset-4 ring-offset-bg' : ''"
+          class="flex flex-col gap-6 rounded-2xl transition-[box-shadow,background-color] duration-200 ease-spring-soft"
+          :class="isOver(selected, p) ? 'bg-ink/5 ring-2 ring-ink ring-offset-4 ring-offset-bg' : ''"
         >
           <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
           <ul v-if="periods[p].length" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
@@ -138,8 +138,8 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     <AddActivitySheet :open="sheet.open" :trip-id="trip.id" :mode="sheet.mode" :activity-id="sheet.activityId" :idea-id="sheet.ideaId" :default-date="selected" @close="sheet.open = false" />
 
     <Teleport to="body">
-      <div v-if="drag && dragged" aria-hidden="true" class="pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
-        :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, transform: 'rotate(-1.5deg) scale(1.03)' }">
+      <div v-if="drag && dragged" aria-hidden="true" class="drag-ghost pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
+        :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
         <span class="truncate text-base text-ink">{{ dragged.title }}</span>
         <span class="flex items-center gap-1.5 text-sm text-muted">
           <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}

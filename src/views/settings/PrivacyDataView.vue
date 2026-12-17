@@ -29,7 +29,7 @@ async function signOut() {
   signingOut.value = true
   try { await backend.signOut() } finally { signingOut.value = false }
   settings.state.account = null
-  settings.state.sync.lastSyncedAt = null
+  settings.detachFromAccount()
   toast.show(t('settings.privacy.signedOut'))
   router.replace('/settings')
 }

@@ -60,7 +60,7 @@ const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', para
     <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform duration-150"
       :class="keyboardOpen ? 'translate-y-[200%]' : ''" :inert="keyboardOpen || undefined" style="padding-bottom: max(28px, env(safe-area-inset-bottom))">
       <div class="pointer-events-auto">
-        <BottomNavbar :trip-id="trip.id" :active="tab" :color-index="trip.colorIndex" @action="action?.()" />
+        <BottomNavbar :trip-id="trip.id" :active="tab" :color-index="trip.colorIndex" :color="trip.color" @action="action?.()" />
       </div>
     </div>
   </div>

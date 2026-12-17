@@ -39,7 +39,7 @@ function confirm() {
   <input ref="input" type="file" class="hidden" tabindex="-1" aria-hidden="true" data-testid="import-input" @change="onFile" />
   <BottomSheet :open="!!pending" :title="t('settings.privacy.importDialog')" @close="pending = null">
     <div class="flex flex-col gap-3">
-      <h2 class="font-display text-xl text-black">{{ t('settings.privacy.importDialog') }}</h2>
+      <h2 class="font-display text-xl text-ink">{{ t('settings.privacy.importDialog') }}</h2>
       <p class="text-base text-ink">{{ t('settings.privacy.importConfirm', { count: pending?.count ?? 0 }, pending?.count ?? 0) }}</p>
       <p class="text-sm text-muted">{{ t('settings.privacy.importSafety') }}</p>
       <ActionButton @click="confirm">{{ t('settings.privacy.importAction') }}</ActionButton>

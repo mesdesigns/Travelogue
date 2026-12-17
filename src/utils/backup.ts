@@ -4,6 +4,9 @@ import type { Category, PoolIdea, Trip } from '@/types'
 import type { SettingsState } from '@/stores/settings'
 import { STORAGE_KEYS } from '@/utils/storage'
 import { safeLink } from '@/utils/links'
+import { normalizeHex } from '@/utils/tripColor'
+import { sanitizeSynced, type SyncedSettings } from '@/utils/syncSettings'
+import { isValidPlace } from '@/utils/places'
 
 /**
  * Export / import of all user data as one JSON file.
@@ -15,7 +18,7 @@ export const BACKUP_KEY = 'travelogue-v2-before-import'
 /** Files larger than this are refused before parsing (a phone would run out of memory). */
 export const MAX_BACKUP_CHARS = 50_000_000
 
-export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'currency' | 'distance' | 'temperature'> & { reminders: Partial<SettingsState['reminders']> }
+export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'currency' | 'distance' | 'temperature' | 'wheelSort' | 'customColors' | 'profile'> & { reminders: Partial<SettingsState['reminders']> }
 
 export interface BackupFile {
   app: 'travelogue'
@@ -91,6 +94,8 @@ function parseTrip(raw: unknown, i: number): Trip {
   return {
     id: r.id as string, destination: r.destination as string, code: r.code as string,
     start: r.start as string, end: r.end as string, colorIndex: r.colorIndex as number,
+    ...(normalizeHex(r.color) ? { color: normalizeHex(r.color) as string } : {}), // an unusable colour is dropped, the trip keeps its preset
+    ...(isValidPlace(r.place) ? { place: { lat: r.place.lat, lon: r.place.lon } } : {}),
     activities, ideas, todos, ...(booklet ? { booklet } : {}), createdAt: r.createdAt as number,
   }
 }
@@ -104,7 +109,7 @@ function parsePool(raw: unknown): PoolIdea[] {
     need(isStr(o.id) && o.id !== '' && isStr(o.title) && isKnownCategory(o.category) && isStr(o.from), `pool[${j}] fields`)
     need(Number.isInteger(o.colorIndex) && (o.colorIndex as number) >= 0 && (o.colorIndex as number) < TRIP_COLORS.length, `pool[${j}].colorIndex`)
     need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `pool[${j}].time`)
-    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), colorIndex: o.colorIndex as number, from: o.from as string }
+    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), colorIndex: o.colorIndex as number, ...(normalizeHex(o.color) ? { color: normalizeHex(o.color) as string } : {}), from: o.from as string }
   })
 }
 
@@ -120,6 +125,13 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
   const currency = oneOf(raw.currency, ['trip', 'EUR', 'USD', 'GBP', 'CHF', 'JPY'] as const); if (currency) p.currency = currency
   const distance = oneOf(raw.distance, ['km', 'mi'] as const); if (distance) p.distance = distance
   const temperature = oneOf(raw.temperature, ['c', 'f'] as const); if (temperature) p.temperature = temperature
+  const wheelSort = oneOf(raw.wheelSort, ['date', 'color'] as const); if (wheelSort) p.wheelSort = wheelSort
+  if (Array.isArray(raw.customColors)) p.customColors = sanitizeSynced('customColors', raw.customColors) as string[]
+  if (isObj(raw.profile)) {
+    const name = sanitizeSynced('displayName', raw.profile.displayName) as string | undefined
+    const avatar = sanitizeSynced('avatar', raw.profile.avatar) as SettingsState['profile']['avatar'] | undefined
+    if (name !== undefined || avatar) p.profile = { displayName: name ?? '', avatar: avatar ?? sanitizeSynced('avatar', {}) as SettingsState['profile']['avatar'] }
+  }
   if (isObj(raw.reminders)) {
     const r = raw.reminders
     const rem: Partial<SettingsState['reminders']> = {}
@@ -133,8 +145,17 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
 export function pickPrefs(s: SettingsState): Prefs {
   return {
     textSize: s.textSize, reduceMotion: s.reduceMotion, language: s.language, currency: s.currency, distance: s.distance,
-    temperature: s.temperature, reminders: { ...s.reminders },
+    temperature: s.temperature, wheelSort: s.wheelSort, customColors: [...s.customColors],
+    profile: { displayName: s.profile.displayName, avatar: { ...s.profile.avatar } }, reminders: { ...s.reminders },
   }
+}
+
+/** Backup preferences from the synced settings of the server copy (settings that were never changed are simply left out). */
+export function prefsFromSynced(s: SyncedSettings): Partial<Prefs> {
+  const v = s.values
+  const p: Partial<Prefs> = parsePrefs({ textSize: v.textSize, reduceMotion: v.reduceMotion, language: v.language, currency: v.currency, distance: v.distance, temperature: v.temperature, wheelSort: v.wheelSort, customColors: v.customColors, reminders: v.reminders })
+  if (v.displayName !== undefined || v.avatar !== undefined) p.profile = parsePrefs({ profile: { displayName: v.displayName, avatar: v.avatar } }).profile
+  return p
 }
 
 export function buildBackup(trips: Trip[], prefs: Partial<Prefs>, now = new Date(), pool: PoolIdea[] = []): BackupFile {

@@ -8,11 +8,14 @@ import { STORAGE_KEYS } from '@/utils/storage'
 
 describe('tags (categories)', () => {
   it('are broad enough to fit most activities', () => {
-    expect([...CATEGORIES]).toEqual(['food', 'culture', 'nature', 'activity', 'shopping', 'nightlife', 'transport', 'other'])
+    expect([...CATEGORIES]).toEqual(['food', 'culture', 'nature', 'shopping', 'events', 'other'])
   })
   it('maps the old tags onto the new ones', () => {
-    expect(['food', 'activity', 'sight', 'museum', 'nature', 'walk', 'shopping', 'other'].map(normalizeCategory))
-      .toEqual(['food', 'activity', 'culture', 'culture', 'nature', 'nature', 'shopping', 'other'])
+    expect(['food', 'sight', 'museum', 'nature', 'walk', 'shopping', 'other'].map(normalizeCategory))
+      .toEqual(['food', 'culture', 'culture', 'nature', 'nature', 'shopping', 'other'])
+  })
+  it('retires activity, getting around and nightlife: nightlife became events, the others became other', () => {
+    expect(['nightlife', 'activity', 'transport'].map(normalizeCategory)).toEqual(['events', 'other', 'other'])
   })
   it('falls back to other for anything unknown', () => {
     expect(normalizeCategory('spaceship')).toBe('other')
@@ -37,5 +40,19 @@ describe('data saved with the old tags', () => {
     const res = parseBackup(JSON.stringify({ app: 'travelogue', format: 1, exportedAt: new Date().toISOString(), trips: [old], prefs: {} }))
     expect(res.ok).toBe(true)
     if (res.ok) expect(res.data.trips[0].activities.map((a) => a.category)).toEqual(['culture', 'nature'])
+  })
+})
+
+describe('idea pool and sync data with retired tags', () => {
+  beforeEach(() => { setActivePinia(createPinia()); localStorage.clear() })
+  it('converts waiting ideas saved with a retired tag', () => {
+    localStorage.setItem(STORAGE_KEYS.trips, JSON.stringify({ version: 1, trips: [], selectedId: null, pool: [{ id: 'p1', title: 'Bar', category: 'nightlife', colorIndex: 1, from: 'Rome 2026' }, { id: 'p2', title: 'Metro', category: 'transport', colorIndex: 1, from: 'Rome 2026' }] }))
+    expect(useTripsStore().pool.map((p) => p.category)).toEqual(['events', 'other'])
+  })
+  it('converts what an older device uploads (a copy that still has the retired tags)', () => {
+    const s = useTripsStore()
+    s.applySnapshot({ version: 1, trips: [{ id: 't', destination: 'Rome', code: 'ROM', start: '2027-01-01', end: '2027-01-03', colorIndex: 0, createdAt: 1, todos: [], ideas: [], activities: [{ id: 'a', title: 'Club', date: '2027-01-02', category: 'nightlife' as never, done: false }] }], pool: [{ id: 'p', title: 'Bus', category: 'transport' as never, colorIndex: 0, from: 'x' }], poolUpdatedAt: 1, deleted: {} })
+    expect(s.trips[0].activities[0].category).toBe('events')
+    expect(s.pool[0].category).toBe('other')
   })
 })

@@ -58,9 +58,12 @@ alter table public.partner_invites enable row level security;
 alter table public.partnerships    enable row level security;
 revoke all on public.partner_invites, public.partnerships from anon, authenticated;
 
+-- The name a partner sees is the display name the person chose in the app (stored in their account's user metadata).
+-- It is never derived from the email address: a partner must not learn part of an address the person did not share.
 create or replace function public.partner_name(p_user uuid) returns text
 language sql security definer set search_path = '' as $$
-  select coalesce(nullif(split_part(u.email, '@', 1), ''), 'Partner') from auth.users u where u.id = p_user
+  select coalesce(nullif(left(btrim(regexp_replace(coalesce(u.raw_user_meta_data ->> 'display_name', ''), '[[:cntrl:]]', ' ', 'g')), 40), ''), 'Partner')
+  from auth.users u where u.id = p_user
 $$;
 revoke all on function public.partner_name(uuid) from public, anon, authenticated;
 

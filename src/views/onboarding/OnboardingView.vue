@@ -171,7 +171,7 @@ onBeforeUnmount(() => { attempt++ })
 </script>
 
 <template>
-  <main class="onboarding relative isolate min-h-dvh overflow-hidden bg-[#33302e] text-[#e4e0db]">
+  <main class="onboarding relative isolate min-h-dvh overflow-hidden bg-dark text-on-dark">
     <!-- Figma "stamp": decorative -->
     <img :src="stampShape" alt="" aria-hidden="true" width="402" height="996"
       class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+24px)] w-full transition-transform duration-[250ms] ease-in-out"
@@ -210,7 +210,7 @@ onBeforeUnmount(() => { attempt++ })
       </div>
 
       <!-- Colour is set on wrappers because the global `button { color: inherit }` (unlayered) beats utilities on the button itself. -->
-      <div class="w-full max-w-[338px] text-black">
+      <div class="w-full max-w-[338px] text-ink">
         <ActionButton type="submit" :busy="connecting" class="disabled:opacity-100!">
           <template #icon>
             <PhArrowsClockwise v-if="connecting" :size="24" class="animate-spin" />

@@ -21,7 +21,7 @@ describe('natural language ideas', () => {
   })
   it('understands 12-hour times and parts of the day', () => {
     expect(parseIdeaText('Dinner at 8:30pm')).toMatchObject({ title: 'Dinner', category: 'food', time: '20:30' })
-    expect(parseIdeaText('12am party')).toMatchObject({ category: 'nightlife', time: '00:00' })
+    expect(parseIdeaText('12am party')).toMatchObject({ category: 'events', time: '00:00' })
     expect(parseIdeaText('Sunset at the viewpoint in the evening')).toMatchObject({ title: 'Sunset at the viewpoint', category: 'nature', time: '19:00' })
     expect(parseIdeaText('Market tour tomorrow morning')).toMatchObject({ time: undefined })
   })
@@ -31,9 +31,10 @@ describe('natural language ideas', () => {
   })
   it('picks the tag that is mentioned first', () => {
     expect(parseIdeaText('Lunch at the museum café').category).toBe('food')
-    expect(parseIdeaText('Train to Florence at 08:10').category).toBe('transport')
+    expect(parseIdeaText('Train to Florence at 08:10').category).toBeNull() // getting around is no tag any more
     expect(parseIdeaText('Souvenir shopping').category).toBe('shopping')
-    expect(parseIdeaText('Kayak tour').category).toBe('activity')
+    expect(parseIdeaText('Kayak tour').category).toBeNull()
+    expect(parseIdeaText('Concert at 21:00').category).toBe('events')
     expect(parseIdeaText('Barcelona').category).toBeNull() // "bar" inside a word is not a bar
   })
   it('never returns an empty title', () => {

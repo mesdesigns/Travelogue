@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PhCaretRight } from '@phosphor-icons/vue'
-import { TRIP_COLORS, type Trip } from '@/types'
+import type { Trip } from '@/types'
+import { tripColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
 
 // One ticket design for the Home wheel and the Today screen. The left stub is filled with the trip colour and carries the
 // trip code and the trip dates; a perforation with real punched notches (cut out with a mask, so whatever is behind shows
 // through) separates it from the status line.
-const props = defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex'>; title: string; subtitle: string }>()
-const bg = computed(() => TRIP_COLORS[props.trip.colorIndex % TRIP_COLORS.length])
+const props = defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex' | 'color'>; title: string; subtitle: string }>()
+const bg = computed(() => tripColor(props.trip))
 const fg = computed(() => onColor(bg.value)) // white on dark colours, dark brown on the pale ones
 </script>
 

@@ -134,7 +134,7 @@ const bodyClass = computed(() => {
       >
         <!-- stub: dashed stamp slot with category icon, stamp and pulse ring -->
         <span
-          class="relative flex w-[61px] shrink-0 items-center justify-center rounded-l-2xl border-r border-dashed border-[#9a9086] bg-[#e4e0db] transition-[transform,opacity]"
+          class="relative flex w-[61px] shrink-0 items-center justify-center rounded-l-2xl border-r border-dashed border-outline bg-surface transition-[transform,opacity]"
           :class="stubClass"
         >
           <span class="flex size-9 items-center justify-center rounded-full border border-dashed border-stamp text-muted">
@@ -155,10 +155,10 @@ const bodyClass = computed(() => {
         </span>
         <!-- body -->
         <span
-          class="flex min-w-0 flex-1 flex-col justify-center bg-[#e4e0db] px-3 py-2 transition-[transform,opacity,border-radius]"
+          class="flex min-w-0 flex-1 flex-col justify-center bg-surface px-3 py-2 transition-[transform,opacity,border-radius]"
           :class="[bodyClass, finished ? 'rounded-2xl' : 'rounded-r-2xl']"
         >
-          <span class="truncate text-base text-black" :class="href ? 'pr-11' : ''">{{ activity.title }}</span>
+          <span class="truncate text-base text-ink" :class="href ? 'pr-11' : ''">{{ activity.title }}</span>
           <span v-if="subtitle" class="truncate text-sm text-muted">{{ subtitle }}</span>
           <span v-if="showStamp && phase === 'idle'" class="sr-only">{{ t('stamps.stampedState') }}</span>
         </span>
@@ -173,7 +173,7 @@ const bodyClass = computed(() => {
       <!-- inline "Activity stamped / Undo" bar (Figma "Stamp gone") -->
       <div
         v-if="!readonly"
-        class="absolute inset-x-0 top-1/2 flex h-12 -translate-y-1/2 items-center justify-between rounded-full bg-[#5a5249] pl-6 pr-1 text-sm text-[#e4e0db] transition-opacity duration-300"
+        class="absolute inset-x-0 top-1/2 flex h-12 -translate-y-1/2 items-center justify-between rounded-full bg-muted pl-6 pr-1 text-sm text-on-dark transition-opacity duration-300"
         :class="phase === 'gone' ? 'opacity-100' : 'pointer-events-none opacity-0'"
       >
         <span aria-hidden="true" class="text-white">{{ t('stamps.stamped') }}</span>
@@ -182,7 +182,7 @@ const bodyClass = computed(() => {
           type="button"
           :tabindex="phase === 'gone' ? undefined : -1"
           :aria-label="t('stamps.undoStamp', { title: activity.title })"
-          class="press relative flex h-11 min-w-[91px] items-center justify-center gap-2 rounded-full bg-[#2b241d] px-3 text-[#e4e0db] before:absolute before:-inset-[4px] before:content-['']"
+          class="press relative flex h-11 min-w-[91px] items-center justify-center gap-2 rounded-full bg-ink px-3 text-on-dark before:absolute before:-inset-[4px] before:content-['']"
           @click="undo"
         >
           <PhArrowCounterClockwise :size="16" aria-hidden="true" />

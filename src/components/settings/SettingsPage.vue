@@ -15,7 +15,7 @@ function back() {
   <main class="safe-top flex min-h-dvh flex-col gap-6 bg-bg px-8 pb-28">
     <header class="flex items-center">
       <BackButton @click="back" />
-      <h1 class="min-w-0 flex-1 font-display text-[clamp(28px,9vw,36px)] leading-tight text-black">{{ title }}</h1>
+      <h1 class="min-w-0 flex-1 font-display text-[clamp(28px,9vw,36px)] leading-tight text-ink">{{ title }}</h1>
     </header>
     <slot />
   </main>

@@ -78,6 +78,9 @@ const TABLE = '/rest/v1/travelogue_data'
 
 export interface Remote { snapshot: SyncSnapshot; rev: number }
 
+/** Size cap of one account's synced data (the database refuses more, see supabase/schema.sql). */
+export const CLOUD_LIMIT_BYTES = 8_000_000
+
 export async function fetchRemote(): Promise<Remote | null> {
   const s = await freshSession()
   const res = await call(`${TABLE}?select=data,rev&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
@@ -85,6 +88,43 @@ export async function fetchRemote(): Promise<Remote | null> {
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
   const rows = (await res.json()) as { data: unknown; rev: number }[]
   return rows[0] ? { snapshot: parseSnapshot(rows[0].data), rev: rows[0].rev } : null
+}
+
+/** What the server holds for this account, for the Cloud data screen. Counts are read from the synced copy itself. */
+export interface CloudSummary {
+  hasData: boolean
+  rev: number
+  updatedAt: string | null
+  bytes: number
+  trips: number
+  booklets: number
+  poolIdeas: number
+  settings: number
+  sharedTrips: number
+}
+export async function fetchCloudSummary(): Promise<CloudSummary> {
+  const s = await freshSession()
+  const res = await call(`${TABLE}?select=data,rev,updated_at&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+  const rows = (await res.json()) as { data: unknown; rev: number; updated_at?: string }[]
+  const shared = await fetchSharedTrips().catch(() => [])
+  const sharedTrips = shared.filter((r) => !r.deleted).length
+  if (!rows[0]) return { hasData: false, rev: 0, updatedAt: null, bytes: 0, trips: 0, booklets: 0, poolIdeas: 0, settings: 0, sharedTrips }
+  const snap = parseSnapshot(rows[0].data)
+  return {
+    hasData: true, rev: rows[0].rev, updatedAt: rows[0].updated_at ?? null, bytes: new Blob([JSON.stringify(rows[0].data)]).size,
+    trips: snap.trips.length, booklets: snap.trips.filter((t) => t.booklet).length, poolIdeas: snap.pool.length,
+    settings: Object.keys(snap.settings.values).length, sharedTrips,
+  }
+}
+
+/** Removes this account's synced copy. The account, this device's data and other devices' data stay. */
+export async function deleteCloudData(): Promise<void> {
+  const s = await freshSession()
+  const res = await call(`${TABLE}?user_id=eq.${s.user_id}`, { method: 'DELETE', headers: { ...headers(s.access_token), Prefer: 'return=minimal' } })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
 }
 
 /** Writes only if nobody else wrote since `rev` was read (compare-and-swap). Throws 'conflict' otherwise. */
@@ -124,6 +164,26 @@ export const removePartnerRemote = () => rpc<null>('remove_partner')
 /** Deletes the account on the server (and with it the synced data, invites and partner link), then forgets the session. */
 export async function deleteAccountRemote(): Promise<void> {
   await rpc<null>('delete_my_account')
+  clearSession()
+}
+
+/** Stores the display name on the account (user metadata), where the partner lookup reads it. Throws on any failure. */
+export async function setDisplayNameRemote(name: string): Promise<void> {
+  const s = await freshSession()
+  const res = await call('/auth/v1/user', { method: 'PUT', headers: headers(s.access_token), body: JSON.stringify({ data: { display_name: name } }) })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+}
+
+/**
+ * Ends every session of this account on the server (all devices), then forgets the session here.
+ * Unlike a normal sign-out this needs the server: it throws when the request did not work, and this device stays signed in.
+ */
+export async function signOutEverywhereRemote(): Promise<void> {
+  const s = await freshSession()
+  const res = await call('/auth/v1/logout?scope=global', { method: 'POST', headers: headers(s.access_token) })
+  if (res.status >= 500) throw new CloudError('unreachable')
+  if (!res.ok && res.status !== 401) throw new CloudError('unknown', String(res.status)) // 401: already ended
   clearSession()
 }
 

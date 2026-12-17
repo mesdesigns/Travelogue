@@ -1,5 +1,5 @@
-// Broad tags that fit most things you do. Older data used sight / museum / walk: see normalizeCategory.
-export const CATEGORIES = ['food', 'culture', 'nature', 'activity', 'shopping', 'nightlife', 'transport', 'other'] as const
+// Broad tags that fit most things you do. Older data used sight / museum / walk / activity / nightlife / transport: see normalizeCategory.
+export const CATEGORIES = ['food', 'culture', 'nature', 'shopping', 'events', 'other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export interface Activity {
@@ -22,7 +22,8 @@ export interface Idea {
 
 /** An idea waiting in the pool of a colour. Colour means "same place": the pool feeds the next trip of that colour. */
 export interface PoolIdea extends Idea {
-  colorIndex: number // 0–7 into TRIP_COLORS
+  colorIndex: number // 0–7 into TRIP_COLORS (the nearest preset when `color` is set)
+  color?: string // custom colour #rrggbb of the trip it came from
   from: string // where it came from, e.g. "Paris 2027"
 }
 
@@ -44,10 +45,12 @@ export interface Trip {
   code: string // 3-letter badge, e.g. PAR
   start: string
   end: string
-  colorIndex: number // 0–7 into TRIP_COLORS
+  colorIndex: number // 0–7 into TRIP_COLORS (the nearest preset when `color` is set)
+  color?: string // custom colour #rrggbb; wins over colorIndex when set (see utils/tripColor.ts)
   activities: Activity[]
   ideas: Idea[]
   todos: Todo[]
+  place?: { lat: number; lon: number } // where it is on the travel map, set by hand; without it the destination name is matched against utils/places.ts
   booklet?: Booklet // set once the trip is concluded into a booklet
   createdAt: number
   updatedAt?: number // last edit on any device; lets sync keep the newest copy

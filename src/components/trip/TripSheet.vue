@@ -17,6 +17,7 @@ import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'
 import { addDays, canConclude, formatDayMonth, formatRange, todayISO } from '@/utils/dates'
 import { codeFromDestination } from '@/utils/id'
+import { colorFields, presetHex, tripColor } from '@/utils/tripColor'
 
 // Figma: add-trip / edit-trip drawers. Public API (used by Home and Today): props open/mode/tripId, emits close.
 const props = defineProps<{ open: boolean; mode: 'add' | 'edit'; tripId?: string }>()
@@ -27,7 +28,7 @@ const trips = useTripsStore()
 const toast = useToastStore()
 const settings = useSettingsStore()
 
-const form = reactive({ destination: '', start: '', end: '', colorIndex: 0 })
+const form = reactive({ destination: '', start: '', end: '', color: presetHex(0) })
 const submitted = ref(false)
 const picking = ref(false)
 const dateBtn = ref<HTMLElement | null>(null)
@@ -39,10 +40,10 @@ watch(() => props.open, (o) => {
   submitted.value = false
   picking.value = false
   const tr = trip.value
-  if (tr) Object.assign(form, { destination: tr.destination, start: tr.start, end: tr.end, colorIndex: tr.colorIndex })
+  if (tr) Object.assign(form, { destination: tr.destination, start: tr.start, end: tr.end, color: tripColor(tr) })
   else {
     const start = todayISO()
-    Object.assign(form, { destination: '', start, end: addDays(start, 6), colorIndex: trips.trips.length % 8 })
+    Object.assign(form, { destination: '', start, end: addDays(start, 6), color: presetHex(trips.trips.length % 8) })
   }
 }, { immediate: true })
 
@@ -57,11 +58,15 @@ function save() {
   if (Object.keys(errors.value).length) return
   const destination = form.destination.trim()
   if (props.mode === 'add') {
-    const created = trips.addTrip({ destination, start: form.start, end: form.end, colorIndex: form.colorIndex })
+    const fields = colorFields(form.color)
+    if (fields.color) settings.rememberColor(fields.color)
+    const created = trips.addTrip({ destination, start: form.start, end: form.end, ...fields })
     emit('close')
     router.push({ name: 'today', params: { id: created.id } })
   } else if (trip.value) {
-    const patch: Parameters<typeof trips.updateTrip>[1] = { start: form.start, end: form.end, colorIndex: form.colorIndex }
+    const fields = colorFields(form.color)
+    if (fields.color) settings.rememberColor(fields.color)
+    const patch: Parameters<typeof trips.updateTrip>[1] = { start: form.start, end: form.end, colorIndex: fields.colorIndex, color: fields.color }
     if (destination !== trip.value.destination) patch.destination = destination
     trips.updateTrip(trip.value.id, patch)
     emit('close')
@@ -108,7 +113,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
       <div class="flex flex-col gap-2">
         <span aria-hidden="true" class="text-xs text-[#494541]">{{ t('trips.destination') }}</span>
         <div class="flex items-start gap-6">
-          <TripCodeBadge :code="code" :color-index="form.colorIndex" />
+          <TripCodeBadge :code="code" :color-index="colorFields(form.color).colorIndex" :color="colorFields(form.color).color" />
           <TextField v-model="form.destination" hide-label :label="t('trips.destination')" :placeholder="t('trips.destinationPlaceholder')" :maxlength="60" autocomplete="off" :invalid="!!showErr('destination')" :error="showErr('destination')" class="min-w-0 flex-1 self-center" />
         </div>
       </div>
@@ -128,7 +133,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
 
       <div class="h-0.5 w-full rounded-full bg-line" aria-hidden="true" />
 
-      <TripColorSwatches v-model="form.colorIndex" />
+      <TripColorSwatches v-model="form.color" />
 
       <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share" />
 

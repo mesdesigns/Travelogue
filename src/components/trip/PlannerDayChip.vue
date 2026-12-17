@@ -21,13 +21,13 @@ defineProps<{
     :data-drop-date="dropDate"
     :data-drop-ideas="dropIdeas ? '' : undefined"
     class="press pop-selected relative flex h-[71px] w-14 shrink-0 flex-col items-center rounded-xl pt-2 transition-[box-shadow] duration-[250ms] ease-emphasized"
-    :class="[selected ? 'bg-[#33302e] text-[#cfc8bd]' : 'bg-[#e3ddd5] text-ink', over ? 'scale-105 ring-2 ring-ink' : '']"
+    :class="[selected ? 'bg-dark text-on-dark-muted' : 'bg-chip text-ink', over ? 'scale-105 ring-2 ring-ink' : '']"
     @click="haptic('tick')"
   >
     <span class="text-sm leading-tight">{{ top }}</span>
     <span
       class="mt-[7px] flex size-8 items-center justify-center rounded-sm text-base shadow-[inset_0_3px_3px_#00000036,inset_0_1px_2px_#0000003d]"
-      :class="selected ? 'bg-accent text-[#cfc8bd]' : 'bg-[#2b241c1a] text-ink'"
+      :class="selected ? 'bg-accent text-on-dark-muted' : 'bg-ink/10 text-ink'"
     >{{ value }}</span>
   </button>
 </template>

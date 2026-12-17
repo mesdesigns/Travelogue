@@ -26,7 +26,7 @@ const id = useId()
 
 <template>
   <div class="flex w-full flex-col gap-1.5">
-    <label :for="id" :class="hideLabel ? 'sr-only' : tone === 'dark' ? 'text-sm text-[#e4e0db]' : 'text-sm text-muted'">{{ label }}</label>
+    <label :for="id" :class="hideLabel ? 'sr-only' : tone === 'dark' ? 'text-sm text-on-dark' : 'text-sm text-muted'">{{ label }}</label>
     <div
       class="relative border transition-colors"
       :class="[
@@ -52,8 +52,8 @@ const id = useId()
         :aria-describedby="error ? `${id}-err` : undefined"
         class="peer w-full bg-transparent outline-none"
         :class="tone === 'dark'
-          ? 'h-[56px] min-h-[48px] rounded-[14px] p-[14px] text-[#e4e0db] placeholder:text-line disabled:cursor-not-allowed'
-          : 'h-12 min-h-12 rounded-[10px] px-2.5 py-3 text-base text-stamp placeholder:text-[#9a9086] sm:text-sm'"
+          ? 'h-[56px] min-h-[48px] rounded-[14px] p-[14px] text-on-dark placeholder:text-line disabled:cursor-not-allowed'
+          : 'h-12 min-h-12 rounded-[10px] px-2.5 py-3 text-base text-stamp placeholder:text-outline sm:text-sm'"
         :style="{ fontSize: tone === 'dark' ? '17px' : 'max(16px, 0.75rem)' }"
       />
       <!-- 16px minimum avoids iOS Safari zooming the page on focus -->

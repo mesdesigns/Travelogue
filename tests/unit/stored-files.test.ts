@@ -34,3 +34,18 @@ describe('stored files', () => {
     expect(previewStored('not json').text).toBe('not json')
   })
 })
+
+describe('sign-in secrets are never shown', () => {
+  it('hides tokens in the stored session, whatever else is shown', () => {
+    const raw = JSON.stringify({ access_token: 'eyJhbGciOi.secret.payload', refresh_token: 'r-123456', expires_at: 1, user_id: 'u1', email: 'me@x.de' })
+    const p = previewStored(raw, undefined, 'travelogue-v2-session')
+    expect(p.text).not.toContain('eyJ')
+    expect(p.text).not.toContain('r-123456')
+    expect(p.text).toContain('[hidden]')
+    expect(p.text).toContain('"expires_at": 1')
+  })
+  it('hides a token wherever it is nested, and a session that is not even valid JSON', () => {
+    expect(previewStored(JSON.stringify({ a: { b: [{ apiKey: 'sb_secret_1', Password: 'pw' }] } })).text).not.toMatch(/sb_secret_1|"pw"/)
+    expect(previewStored('Bearer abc.def', undefined, 'travelogue-v2-session').text).toBe('[hidden]')
+  })
+})

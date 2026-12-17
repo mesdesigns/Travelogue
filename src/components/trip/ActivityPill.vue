@@ -21,8 +21,8 @@ const time = computed(() => formatTime(props.activity.time, true, locale.value))
     :data-draggable="draggable ? 'activity' : undefined"
     :data-id="activity.id"
     :aria-description="draggable ? t('planner.item.dragHint') : undefined"
-    class="flex w-full select-none items-center gap-3 overflow-hidden rounded-2xl bg-[#e4e0db] p-3 text-left [-webkit-touch-callout:none] transition-[opacity,background-color] active:bg-card-deep"
-    :class="dragging ? 'opacity-40' : ''"
+    class="flex w-full select-none items-center gap-3 overflow-hidden rounded-2xl bg-surface p-3 text-left [-webkit-touch-callout:none] transition-[opacity,background-color,outline-color] duration-200 active:bg-card-deep"
+    :class="dragging ? 'opacity-40 outline-2 -outline-offset-2 outline-dashed outline-ink' : ''"
     @click="$emit('open')"
   >
     <span v-if="number != null" class="flex size-9 shrink-0 items-center justify-center self-stretch rounded-full bg-[#403b36] text-base text-on-accent" aria-hidden="true">{{ number }}</span>

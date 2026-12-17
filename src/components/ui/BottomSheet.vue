@@ -9,6 +9,10 @@ const panel = ref<HTMLElement | null>(null)
 const swipe = useSwipeDismiss(() => emit('close'))
 const entered = ref(false) // slide-in animation finished (its transform must not fight the swipe transform)
 let opener: HTMLElement | null = null
+// A tap on the dimmed area closes the sheet; a press that started inside the sheet and ended there (text selection, a slipped thumb) does not.
+let pressStartedInside = false
+const onBackdropDown = (e: PointerEvent) => { pressStartedInside = e.target !== e.currentTarget }
+function onBackdropClick() { const inside = pressStartedInside; pressStartedInside = false; if (!inside) emit('close') }
 
 const focusable = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])'
 
@@ -40,7 +44,7 @@ onBeforeUnmount(() => { document.body.style.overflow = '' })
 <template>
   <Teleport to="body">
     <Transition enter-active-class="transition duration-[380ms] ease-emphasized-decelerate" enter-from-class="opacity-0" leave-active-class="transition duration-[260ms] ease-emphasized-accelerate" leave-to-class="opacity-0">
-      <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40" @click.self="emit('close')" @keydown="onKey">
+      <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40" @pointerdown="onBackdropDown" @click.self="onBackdropClick" @keydown="onKey">
         <div ref="panel" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1"
           :class="{ 'sheet-in': !entered }" @animationend="entered = true"
           class="max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-bg px-8 pt-6 shadow-2xl outline-none"
