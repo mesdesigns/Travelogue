@@ -114,9 +114,24 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   await page.goto('/#/settings/trips')
   await expect(page.getByText('Vienna')).toBeVisible()
   await expect(page.getByText('Active trip')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Restore Vienna' }).click()
+  // View booklet is a separate, read-only door: it opens the booklet and nothing changes
+  await page.getByRole('button', { name: /View the Vienna booklet/ }).click()
+  await expect(page).toHaveURL(/#\/trip\/a\/booklet$/)
+  await expect(page.getByRole('heading', { level: 1, name: /Vienna/ })).toBeVisible()
+  await page.goBack().catch(() => {})
+  await page.goto('/#/settings/trips')
+  expect((await stored(page, TRIPS)).trips.find((t: { id: string }) => t.id === 'a').booklet).toBeDefined()
+  await page.getByRole('button', { name: 'Restore Vienna as a live trip' }).click()
   await expect(page.getByText('Vienna restored')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).last().click() // undo puts the booklet back
+  expect((await stored(page, TRIPS)).trips.find((t: { id: string }) => t.id === 'a').booklet).toBeDefined()
+  await page.getByRole('button', { name: 'Restore Vienna as a live trip' }).click()
   expect((await stored(page, TRIPS)).trips.find((t: { id: string }) => t.id === 'a').booklet).toBeUndefined()
+  await page.goto('/#/')
+  await expect(page.getByRole('option', { name: /Vienna/ })).toBeVisible() // live again on the wheel
+  await page.goto('/#/settings/trips')
+  // the buttons are comfortable to hit
+  for (const n of [/View the Rome booklet/, /Restore Rome/]) expect((await page.getByRole('button', { name: n }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // a short press must not delete
   await hold(page, /Hold to delete Rome/, 300)
   await expect(page.getByText('Rome', { exact: true })).toBeVisible()

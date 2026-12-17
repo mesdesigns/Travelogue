@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import type { Activity, Category, Idea, PoolIdea, Todo, Trip } from '@/types'
+import type { Activity, Booklet, Category, Idea, PoolIdea, Todo, Trip } from '@/types'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
 import { addDays, canConclude, daysBetween, todayISO } from '@/utils/dates'
@@ -8,8 +8,9 @@ import { canStampOn } from '@/utils/stamps'
 import { migrateTripCategories } from '@/utils/categories'
 import { isValidTime } from '@/utils/planner'
 import { brandColorOf } from '@/utils/brand'
+import type { SyncSnapshot } from '@/utils/syncMerge'
 
-interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[] }
+interface Persisted { version: 1; trips: Trip[]; selectedId: string | null; pool?: PoolIdea[]; poolUpdatedAt?: number; deleted?: Record<string, number> }
 
 export const useTripsStore = defineStore('trips', () => {
   const saved = loadJSON<Persisted>(STORAGE_KEYS.trips, { version: 1, trips: [], selectedId: null })
@@ -19,9 +20,49 @@ export const useTripsStore = defineStore('trips', () => {
   const pool = ref<PoolIdea[]>(Array.isArray(saved.pool) ? saved.pool : [])
   const saveFailed = ref(false)
 
-  watch([trips, selectedId, pool], () => {
-    saveFailed.value = !saveJSON(STORAGE_KEYS.trips, { version: 1, trips: trips.value, selectedId: selectedId.value, pool: pool.value })
+  // Sync bookkeeping: when each trip / the pool last changed, and which trips were deleted (see utils/syncMerge.ts).
+  const poolUpdatedAt = ref(typeof saved.poolUpdatedAt === 'number' ? saved.poolUpdatedAt : 0)
+  const deleted = ref<Record<string, number>>(saved.deleted && typeof saved.deleted === 'object' ? { ...saved.deleted } : {})
+  const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined })
+  const sigs = new Map<string, string>(trips.value.map((t) => [t.id, sigOf(t)]))
+  let poolSig = JSON.stringify(pool.value)
+
+  /** Stamps trips (and the pool) that changed since the last call. Runs on every change and right before a sync. */
+  function stampChanges() {
+    const now = Date.now()
+    for (const t of trips.value) {
+      const sig = sigOf(t)
+      if (sigs.get(t.id) !== sig) { sigs.set(t.id, sig); t.updatedAt = now }
+    }
+    const ps = JSON.stringify(pool.value)
+    if (ps !== poolSig) { poolSig = ps; poolUpdatedAt.value = now }
+  }
+  const markDeleted = (ids: string[]) => { const now = Date.now(); for (const id of ids) { deleted.value[id] = now; sigs.delete(id) } }
+
+  watch([trips, selectedId, pool, poolUpdatedAt, deleted], () => {
+    stampChanges()
+    saveFailed.value = !saveJSON(STORAGE_KEYS.trips, {
+      version: 1, trips: trips.value, selectedId: selectedId.value, pool: pool.value,
+      poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value,
+    })
   }, { deep: true })
+
+  /** The part of the data that is shared between devices. */
+  function snapshot(): SyncSnapshot {
+    stampChanges()
+    return { version: 1, trips: trips.value, pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
+  }
+  /** Takes over a merged snapshot from sync. Does not count as a local edit (no new timestamps). */
+  function applySnapshot(next: SyncSnapshot) {
+    sigs.clear()
+    for (const t of next.trips) sigs.set(t.id, sigOf(t))
+    poolSig = JSON.stringify(next.pool)
+    trips.value = next.trips.map(migrateTripCategories)
+    pool.value = next.pool
+    poolUpdatedAt.value = next.poolUpdatedAt
+    deleted.value = { ...next.deleted }
+    if (selectedId.value && !trips.value.some((t) => t.id === selectedId.value)) selectedId.value = null
+  }
 
   /** Active (not concluded) trips sorted by start date. */
   const activeTrips = computed(() =>
@@ -73,11 +114,12 @@ export const useTripsStore = defineStore('trips', () => {
   }
 
   function deleteTrip(id: string) {
+    markDeleted([id])
     trips.value = trips.value.filter((t) => t.id !== id)
     if (selectedId.value === id) selectedId.value = null
   }
 
-  function wipeAll() { trips.value = []; selectedId.value = null; pool.value = [] }
+  function wipeAll() { markDeleted(trips.value.map((t) => t.id)); trips.value = []; selectedId.value = null; pool.value = [] }
 
   function addActivity(tripId: string, a: Omit<Activity, 'id' | 'done'>): Activity | undefined {
     const t = byId(tripId); if (!t) return
@@ -94,7 +136,7 @@ export const useTripsStore = defineStore('trips', () => {
     return true
   }
   /** Edit an activity in place (title, category, date, time). Pass time: undefined to clear it. */
-  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt'>>) {
+  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt' | 'link'>>) {
     const t = byId(tripId); const a = t?.activities.find((x) => x.id === activityId); if (!t || !a) return
     Object.assign(a, patch)
     if (patch.title !== undefined) a.title = patch.title.trim()
@@ -157,6 +199,18 @@ export const useTripsStore = defineStore('trips', () => {
     carryOver(t, leftovers)
     return true
   }
+  /**
+   * Brings a concluded trip back as a live, editable trip (the booklet is dropped; the activities that moved to the pool stay there).
+   * Returns the booklet it had, so the caller can offer Undo; undefined when there was nothing to restore.
+   */
+  function restoreTrip(id: string): Booklet | undefined {
+    const t = byId(id); const booklet = t?.booklet
+    if (!t || !booklet) return undefined
+    t.booklet = undefined
+    selectedId.value = t.id
+    return booklet
+  }
+  function setBooklet(id: string, booklet: Booklet | undefined) { const t = byId(id); if (t) t.booklet = booklet }
   /** Leftovers go straight into a trip of the same colour that is still to come; otherwise they wait in the pool. */
   function carryOver(from: Trip, ideas: Idea[]) {
     if (!ideas.length) return
@@ -183,7 +237,10 @@ export const useTripsStore = defineStore('trips', () => {
   }
 
   /** Replace everything (import). Validates shape so invalid files cannot corrupt state. */
-  function replaceAll(next: Trip[], nextPool: PoolIdea[] = []) { trips.value = next; selectedId.value = null; pool.value = nextPool }
+  function replaceAll(next: Trip[], nextPool: PoolIdea[] = []) {
+    const keep = new Set(next.map((t) => t.id))
+    markDeleted(trips.value.filter((t) => !keep.has(t.id)).map((t) => t.id))
+    trips.value = next; selectedId.value = null; pool.value = nextPool }
 
   const daysToGo = (t: Trip, today = todayISO()) => daysBetween(today, t.start)
   const isOngoing = (t: Trip, today = todayISO()) => t.start <= today && today <= t.end
@@ -191,8 +248,8 @@ export const useTripsStore = defineStore('trips', () => {
   void addDays
 
   return {
-    trips, pool, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
+    trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, daysToGo, isOngoing, dayCount,
+    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, daysToGo, isOngoing, dayCount,
   }
 })

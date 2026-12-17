@@ -7,6 +7,7 @@ export default {
   fields: {
     server: 'Server address',
     name: 'Username',
+    email: 'Email address',
     password: 'Password',
   },
   signIn: 'Sign in',
@@ -17,10 +18,13 @@ export default {
     serverRequired: 'Enter the server address.',
     serverInvalid: 'This doesn’t look like a web address. Check it and try again.',
     nameRequired: 'Enter your username.',
+    emailRequired: 'Enter your email address.',
     passwordRequired: 'Enter your password.',
     unreachable: 'Can’t reach this address. Check it and try again.',
     offline: 'You’re offline. Connect to the internet and try again.',
     credentials: 'Username or password is wrong.',
+    credentialsCloud: 'This email already has an account with a different password.',
+    confirmEmail: 'Check your email and confirm your address, then sign in again.',
     unknown: 'Something went wrong. Try again.',
   },
   // vue-i18n plural: 1 | n

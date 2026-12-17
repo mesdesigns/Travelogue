@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { TRIP_COLORS } from '@/types'
 import { useTripsStore } from '@/stores/trips'
 import { formatRange } from '@/utils/dates'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
+import { PhFileImage, PhFilePdf } from '@phosphor-icons/vue'
+import { useToastStore } from '@/stores/toast'
+import { categoryLabelKey } from '@/utils/categories'
+import { renderBookletImages, imageFileNames, type BookletImageModel } from '@/utils/bookletImages'
+import { deliverFiles } from '@/utils/backup'
 import BackButton from '@/components/ui/BackButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import BookletCover from '@/components/trip/BookletCover.vue'
@@ -35,6 +40,46 @@ const stats = computed(() => [
   { key: 'skipped', value: trip.value?.booklet?.skipped ?? progress.value.skipped, label: t('booklets.view.skippedStat') },
   { key: 'days', value: dayCount.value, label: t('booklets.view.daysStat') },
 ])
+
+// Export. Images are drawn ahead of time so the tap itself can share or download at once (iOS only allows that straight from a tap).
+const toast = useToastStore()
+const files = ref<File[]>([])
+const preparing = ref(true)
+let gen = 0
+const model = computed<BookletImageModel | null>(() => {
+  const tr = trip.value; if (!tr?.booklet) return null
+  return {
+    title: title.value, range: range.value, destination: tr.destination, color: color.value, cover: tr.booklet.cover,
+    stats: stats.value.map((s) => ({ label: s.label, value: s.value })),
+    days: days.value.map((d) => ({
+      label: formatDayLabel(d.date, locale.value), badge: t(`stamps.dayBadge.${ordinalKey(d.dayNumber)}`, { n: d.dayNumber }),
+      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category))].filter(Boolean).join(' · ') })),
+    })),
+    emptyText: t('booklets.view.empty'), brand: t('common.app.name'),
+  }
+})
+watch(model, async (m) => {
+  const mine = ++gen
+  preparing.value = true; files.value = []
+  if (!m) return
+  try {
+    const blobs = await renderBookletImages(m)
+    if (mine !== gen) return
+    const names = imageFileNames(m.title, blobs.length)
+    files.value = blobs.map((b, i) => new File([b], names[i], { type: 'image/png' }))
+  } catch { if (mine === gen) toast.show(t('booklets.view.export.failed')) }
+  finally { if (mine === gen) preparing.value = false }
+}, { immediate: true })
+onBeforeUnmount(() => { gen++ })
+/** Call straight from the tap. */
+function saveImages() {
+  if (!files.value.length) return
+  Promise.resolve(deliverFiles(files.value, title.value)).then(
+    (r) => { if (r === 'shared') toast.show(t('booklets.view.export.imagesShared')); else if (r === 'downloaded') toast.show(t('booklets.view.export.imagesDone')) },
+    () => toast.show(t('booklets.view.export.failed')),
+  )
+}
+const savePdf = () => window.print()
 const goHome = () => router.push({ name: 'home' })
 </script>
 
@@ -42,7 +87,7 @@ const goHome = () => router.push({ name: 'home' })
   <main v-if="trip?.booklet" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16">
     <header class="flex flex-col gap-2">
       <div class="flex items-center gap-2">
-        <BackButton @click="goHome" />
+        <BackButton data-no-print @click="goHome" />
         <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-black">{{ title }}</h1>
       </div>
       <p class="sr-only">{{ t('booklets.view.subtitle', { range }) }}</p>
@@ -56,6 +101,26 @@ const goHome = () => router.push({ name: 'home' })
         <dd class="order-1 text-[30px] font-semibold leading-tight">{{ s.value }}</dd>
       </div>
     </dl>
+
+    <section class="flex flex-col gap-2" data-no-print :aria-label="t('booklets.view.export.heading')">
+      <div class="grid grid-cols-2 gap-3">
+        <button
+          type="button" data-testid="export-images" :disabled="preparing || !files.length" :aria-busy="preparing"
+          class="press flex min-h-12 items-center justify-center gap-2 rounded-full bg-card-deep px-4 text-sm font-medium text-ink disabled:opacity-60"
+          @click="saveImages"
+        >
+          <PhFileImage :size="20" aria-hidden="true" />{{ preparing ? t('booklets.view.export.preparing') : t('booklets.view.export.images') }}
+        </button>
+        <button
+          type="button" data-testid="export-pdf"
+          class="press flex min-h-12 items-center justify-center gap-2 rounded-full bg-card-deep px-4 text-sm font-medium text-ink"
+          @click="savePdf"
+        >
+          <PhFilePdf :size="20" aria-hidden="true" />{{ t('booklets.view.export.pdf') }}
+        </button>
+      </div>
+      <p class="text-center text-xs text-muted">{{ t('booklets.view.export.pdfHint') }}</p>
+    </section>
 
     <EmptyStateCallout v-if="!days.length" :title="t('booklets.view.empty')" />
     <section v-for="day in days" :key="day.date" class="mt-2 flex flex-col gap-3">

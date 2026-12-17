@@ -1,5 +1,8 @@
 import { reactive } from 'vue'
 import { loadJSON, saveJSON } from '@/utils/storage'
+import { cloud } from './config'
+import { CloudError, clearSession, deleteRemote, signInOrUp } from './supabase'
+import { syncOnce } from './sync'
 
 /**
  * Backend contract. There is NO real backend yet: `backend` below is an in-browser mock that behaves like
@@ -11,7 +14,7 @@ import { loadJSON, saveJSON } from '@/utils/storage'
  */
 export type MockMode = 'ok' | 'offline' | 'wrong-credentials'
 export class BackendError extends Error {
-  constructor(public code: 'unreachable' | 'credentials', message?: string) { super(message ?? code) }
+  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email', message?: string) { super(message ?? code) }
 }
 
 export interface Partner { name: string; status: 'joined' | 'waiting' }
@@ -38,7 +41,7 @@ async function guard() {
   if (mockControl.mode === 'offline') throw new BackendError('unreachable')
 }
 
-export const backend: Backend = {
+const mockBackend: Backend = {
   async connect({ name }) {
     await guard()
     if (mockControl.mode === 'wrong-credentials') throw new BackendError('credentials')
@@ -54,3 +57,23 @@ export const backend: Backend = {
   async removePartner() { await guard(); localStorage.removeItem(PARTNER_KEY) },
   async deleteAccount() { await guard(); localStorage.removeItem(PARTNER_KEY) },
 }
+
+/** Real sync through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). Partner features stay mocked. */
+function mapError(e: unknown): never {
+  if (e instanceof CloudError && (e.code === 'unreachable' || e.code === 'credentials' || e.code === 'confirm-email')) throw new BackendError(e.code)
+  if (e instanceof CloudError && e.code === 'conflict') throw new BackendError('unreachable', 'conflict')
+  throw e
+}
+const cloudBackend: Backend = {
+  ...mockBackend,
+  async connect({ name, password }) {
+    try { return { name: await signInOrUp(name, password) } } catch (e) { mapError(e) }
+  },
+  async syncNow() { try { return await syncOnce() } catch (e) { mapError(e) } },
+  async deleteAccount() {
+    try { await deleteRemote() } catch (e) { mapError(e) }
+    clearSession()
+  },
+}
+
+export const backend: Backend = cloud.enabled ? cloudBackend : mockBackend

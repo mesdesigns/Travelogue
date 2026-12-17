@@ -11,6 +11,8 @@ import { categoryLabelKey } from '@/utils/categories'
 import {
   firstPhase, resolveTap, STAMP_COLLAPSE_MS, STAMP_STEPS, type StampPhase,
 } from '@/utils/stamps'
+import { PhMapPin } from '@phosphor-icons/vue'
+import { safeLink } from '@/utils/links'
 import CategoryIcon from './CategoryIcon.vue'
 import StampMark from './StampMark.vue'
 
@@ -40,6 +42,7 @@ const reduced = () =>
 const stamped = computed(() => props.activity.done)
 /** The stamp is visible while animating and whenever the activity is stored as done. */
 const showStamp = computed(() => phase.value !== 'idle' || stamped.value)
+const href = computed(() => safeLink(props.activity.link))
 const finished = computed(() => phase.value === 'cut' || phase.value === 'gone' || phase.value === 'done')
 
 const subtitle = computed(() => {
@@ -116,7 +119,7 @@ const bodyClass = computed(() => {
     :data-phase="phase"
     data-stamp-ticket
   >
-    <div class="relative min-h-0 overflow-x-clip" :class="finished ? 'overflow-y-hidden' : ''">
+    <div class="relative min-h-0 min-w-0 overflow-x-clip" :class="finished ? 'overflow-y-hidden' : ''">
       <component
         :is="readonly ? 'div' : 'button'"
         ref="mainBtn"
@@ -155,11 +158,17 @@ const bodyClass = computed(() => {
           class="flex min-w-0 flex-1 flex-col justify-center bg-[#e4e0db] px-3 py-2 transition-[transform,opacity,border-radius]"
           :class="[bodyClass, finished ? 'rounded-2xl' : 'rounded-r-2xl']"
         >
-          <span class="truncate text-base text-black">{{ activity.title }}</span>
+          <span class="truncate text-base text-black" :class="href ? 'pr-11' : ''">{{ activity.title }}</span>
           <span v-if="subtitle" class="truncate text-sm text-muted">{{ subtitle }}</span>
           <span v-if="showStamp && phase === 'idle'" class="sr-only">{{ t('stamps.stampedState') }}</span>
         </span>
       </component>
+
+      <a
+        v-if="href && !finished" :href="href" target="_blank" rel="noopener noreferrer" data-no-swipe data-testid="activity-link"
+        :aria-label="t('planner.sheet.openLink') + ': ' + activity.title"
+        class="press absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink"
+      ><PhMapPin :size="22" aria-hidden="true" /></a>
 
       <!-- inline "Activity stamped / Undo" bar (Figma "Stamp gone") -->
       <div

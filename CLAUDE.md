@@ -39,3 +39,8 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Trip wheel: continuous float position, physics in `src/utils/wheelPhysics.ts` (unit tested), DOM written in rAF. Keep the wheel `isolate` so card z-indexes cannot paint above modals.
 - Tabs (Today/Planner/Stamps) switch by horizontal swipe (touch only, in `TripLayout`).
 - `tests/e2e/touch-targets.spec.ts` enforces >=44px targets at 375px; `gestures.spec.ts` covers swipe/close gestures (CDP touch needs Chromium).
+
+## Hosting & sync (added Dec 2026)
+- GitHub Pages deploy: `.github/workflows/deploy.yml` builds and publishes on push to `main` (Settings -> Pages -> Source: GitHub Actions).
+- Cross-device sync: Supabase (Auth + one table, `supabase/schema.sql`). Built in only when repo variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` exist (`VITE_*` locally in `.env.local`); otherwise the old mock + local-only behaviour stays.
+- Merge rules live in `src/utils/syncMerge.ts` (per-trip newest edit wins, delete tombstones, pool is last-write-wins). Trips carry `updatedAt`, stamped in the trips store. `selectedId` is per device.

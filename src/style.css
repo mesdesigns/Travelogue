@@ -105,3 +105,12 @@ body {
 /* Bottom sheets rise with a springy settle (M3E spatial spring); backdrop fades separately. */
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet-in { animation: sheet-in 520ms var(--ease-spring) backwards; }
+
+/* Printing a booklet ("Save as PDF"): only the content, on white paper, with colours kept. */
+@media print {
+  [data-no-print] { display: none !important; }
+  html, body { background: #fff !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  [data-stamp-ticket], [data-print-keep] { break-inside: avoid; }
+  main { min-height: 0 !important; padding-bottom: 0 !important; }
+}

@@ -39,7 +39,7 @@ function cancel() { dragging.value = false; dx.value = 0; toast.resume() }
 <template>
   <!-- Teleported to body, above dialogs (z-[100]) so messages are never hidden behind a sheet. -->
   <Teleport to="body">
-    <div class="pointer-events-none fixed inset-x-0 z-[100] flex justify-center px-4" style="bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))">
+    <div data-no-print class="pointer-events-none fixed inset-x-0 z-[100] flex justify-center px-4" style="bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))">
       <Transition
         enter-active-class="transition duration-[520ms] ease-spring" enter-from-class="translate-y-6 scale-95 opacity-0"
         leave-active-class="transition duration-[240ms] ease-emphasized-accelerate" leave-to-class="translate-y-2 opacity-0"

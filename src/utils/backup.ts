@@ -3,6 +3,7 @@ import { isKnownCategory, normalizeCategory } from '@/utils/categories'
 import type { Category, PoolIdea, Trip } from '@/types'
 import type { SettingsState } from '@/stores/settings'
 import { STORAGE_KEYS } from '@/utils/storage'
+import { safeLink } from '@/utils/links'
 
 /**
  * Export / import of all user data as one JSON file.
@@ -63,6 +64,7 @@ function parseTrip(raw: unknown, i: number): Trip {
       id: o.id as string, title: o.title as string, date: o.date as string, category: normalizeCategory(o.category),
       done: o.done as boolean, ...(o.time !== undefined ? { time: o.time as string } : {}),
       ...(o.doneAt !== undefined ? { doneAt: o.doneAt as number } : {}),
+      ...(isStr(o.link) && safeLink(o.link) ? { link: safeLink(o.link) as string } : {}), // an unusable link is dropped, not an error
     }
   })
   const ideas = (r.ideas as unknown[]).map((a, j) => {
@@ -249,6 +251,22 @@ export function deliverBackup(json: string, filename: string): 'shared' | 'downl
     )
   }
   return download(file)
+}
+
+/**
+ * Same rules as deliverBackup, for several files (booklet images): touch devices get one share sheet with all files,
+ * everything else downloads them one by one. Call synchronously from a tap.
+ */
+export function deliverFiles(files: File[], title: string): 'shared' | 'downloaded' | 'cancelled' | Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  if (coarse && typeof navigator.canShare === 'function' && typeof navigator.share === 'function' && navigator.canShare({ files })) {
+    return navigator.share({ files, title }).then(
+      () => 'shared' as const,
+      (e: unknown) => (e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' as const : (files.forEach(download), 'downloaded' as const)),
+    )
+  }
+  files.forEach(download)
+  return 'downloaded'
 }
 
 function download(file: File): 'downloaded' {

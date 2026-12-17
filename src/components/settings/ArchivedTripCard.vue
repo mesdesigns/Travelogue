@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { PhArrowCounterClockwise, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowCounterClockwise, PhBookOpen, PhTrash } from '@phosphor-icons/vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { TRIP_COLORS } from '@/types'
 import { useHold } from './useHold'
 // Figma: archived-trip-card — colour dot, destination, dates, a Restore button and a hold-to-delete bin.
 const props = defineProps<{ name: string; dates: string; colorIndex: number }>()
-const emit = defineEmits<{ restore: []; delete: [] }>()
+const emit = defineEmits<{ view: []; restore: []; delete: [] }>()
 const { t } = useI18n()
 const asking = ref(false)
 const { progress, holding, begin, stop } = useHold(() => 1000, () => { asking.value = true })
@@ -24,6 +24,14 @@ function accept() { asking.value = false; emit('delete') }
       <p class="text-xs font-medium text-muted">{{ dates }}</p>
     </div>
     <div class="ml-auto flex items-center gap-3">
+    <button
+      type="button" :aria-label="t('settings.trips.viewLabel', { name })" data-testid="view-booklet"
+      class="press flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink active:bg-card-deep"
+      @click="emit('view')"
+    >
+      <PhBookOpen :size="16" aria-hidden="true" />
+      {{ t('settings.trips.view') }}
+    </button>
     <button
       type="button" :aria-label="t('settings.trips.restoreLabel', { name })"
       class="flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink active:bg-card-deep"

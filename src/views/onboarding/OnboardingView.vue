@@ -14,6 +14,7 @@ import TextField from '@/components/ui/TextField.vue'
 import TextLinkGoBack from '@/components/ui/TextLinkGoBack.vue'
 import { backend, BackendError, mockControl } from '@/services/backend'
 import { useSettingsStore } from '@/stores/settings'
+import { cloud } from '@/services/config'
 import stampShape from '@/assets/onboarding/stamp-full.svg'
 import { validateForm, FIELD_ORDER, type FieldKey } from './onboardingForm'
 
@@ -22,7 +23,8 @@ const route = useRoute()
 const router = useRouter()
 const settings = useSettingsStore()
 
-const values = reactive({ server: '', name: '', password: '' })
+// With cloud sync built in, the server is fixed: the field is hidden and the sign-in name is an email address.
+const values = reactive({ server: cloud.enabled ? cloud.url : '', name: '', password: '' })
 /** i18n key under onboarding.errors per field; '' = invalid without its own message. */
 const errorKeys = reactive<Partial<Record<FieldKey, string>>>({})
 const formError = ref('')
@@ -45,7 +47,13 @@ function applyMockQuery() {
 const hasError = computed(() => Object.keys(errorKeys).length > 0 || !!formError.value)
 const subtitle = computed(() => connecting.value ? t('onboarding.connecting') : t('onboarding.register'))
 const subtitleVisible = computed(() => connecting.value || !hasError.value)
-const errorText = (k: FieldKey) => (errorKeys[k] ? t(`onboarding.errors.${errorKeys[k]}`) : undefined)
+const errorText = (k: FieldKey) => {
+  const key = errorKeys[k]
+  if (!key) return undefined
+  if (cloud.enabled && key === 'nameRequired') return t('onboarding.errors.emailRequired')
+  if (cloud.enabled && key === 'credentials') return t('onboarding.errors.credentialsCloud')
+  return t(`onboarding.errors.${key}`)
+}
 
 // Stamp (Figma "stamp"): rests as a lip at the top, covers the screen while connecting, lifts away on errors.
 const stampTransform = computed(() =>
@@ -112,7 +120,7 @@ async function submit() {
   }
   values.server = clean.server // show the normalised address
   values.name = clean.name
-  if (!navigator.onLine) { errorKeys.server = 'offline'; reportErrors(); return }
+  if (!navigator.onLine) { if (cloud.enabled) formError.value = t('onboarding.errors.offline'); else errorKeys.server = 'offline'; reportErrors(); return }
 
   const mine = ++attempt
   connecting.value = true
@@ -133,12 +141,14 @@ async function submit() {
     if (mine !== attempt) return
     connecting.value = false
     if (pushedEntry) { pushedEntry = false; router.back() }
-    if (err instanceof BackendError && err.code === 'unreachable') errorKeys.server = 'unreachable'
+    if (err instanceof BackendError && err.code === 'unreachable' && cloud.enabled) formError.value = t('onboarding.errors.unreachable')
+    else if (err instanceof BackendError && err.code === 'unreachable') errorKeys.server = 'unreachable'
     else if (err instanceof BackendError && err.code === 'credentials') {
       values.password = '' // never keep a rejected password around
       errorKeys.name = ''
       errorKeys.password = 'credentials'
     }
+    else if (err instanceof BackendError && err.code === 'confirm-email') formError.value = t('onboarding.errors.confirmEmail')
     else formError.value = t('onboarding.errors.unknown')
     reportErrors()
   }
@@ -182,13 +192,13 @@ onBeforeUnmount(() => { attempt++ })
       <p v-if="summary" role="alert" class="sr-only">{{ summary }}</p>
 
       <div class="flex min-h-[271px] w-full max-w-[306px] flex-col justify-center gap-5 p-[10px]">
-        <TextField v-model="values.server" tone="dark" hide-label required
+        <TextField v-if="!cloud.enabled" v-model="values.server" tone="dark" hide-label required
           :label="t('onboarding.fields.server')" :placeholder="t('onboarding.fields.server')"
           name="server" type="text" inputmode="url" autocomplete="url" autocapitalize="none" :spellcheck="false" enterkeyhint="next"
           :disabled="connecting" :invalid="errorKeys.server !== undefined" :error="errorText('server')" />
         <TextField v-model="values.name" tone="dark" hide-label required
-          :label="t('onboarding.fields.name')" :placeholder="t('onboarding.fields.name')"
-          name="username" autocomplete="username" autocapitalize="none" :spellcheck="false" enterkeyhint="next"
+          :label="t(cloud.enabled ? 'onboarding.fields.email' : 'onboarding.fields.name')" :placeholder="t(cloud.enabled ? 'onboarding.fields.email' : 'onboarding.fields.name')"
+          name="username" :type="cloud.enabled ? 'email' : 'text'" :inputmode="cloud.enabled ? 'email' : undefined" autocomplete="username" autocapitalize="none" :spellcheck="false" enterkeyhint="next"
           :disabled="connecting" :invalid="errorKeys.name !== undefined" :error="errorText('name')" />
         <TextField v-model="values.password" tone="dark" hide-label required
           :label="t('onboarding.fields.password')" :placeholder="t('onboarding.fields.password')"

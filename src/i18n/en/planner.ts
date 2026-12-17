@@ -32,6 +32,7 @@ export default {
   item: { done: 'Stamped', dragHint: 'Press and hold to drag to another day, or open for options.' },
   sheet: {
     addTitle: 'Add activity', editTitle: 'Edit activity', ideaTitle: 'Plan this idea',
+    linkLabel: 'Link (optional)', linkPlaceholder: 'Paste a Google Maps or website link', linkInvalid: 'Enter a web address, like maps.google.com/…', openLink: 'Open link',
     titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
     dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity',
     deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',

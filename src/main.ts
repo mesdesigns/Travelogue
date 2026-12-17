@@ -4,7 +4,11 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App.vue'
 import { router } from './router'
 import { i18n } from './i18n'
+import { cloud } from './services/config'
+import { startAutoSync } from './services/sync'
 import './style.css'
 
-createApp(App).use(createPinia()).use(router).use(i18n).mount('#app')
+const pinia = createPinia()
+createApp(App).use(pinia).use(router).use(i18n).mount('#app')
+if (cloud.enabled) startAutoSync()
 registerSW({ immediate: true })

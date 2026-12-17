@@ -10,6 +10,7 @@ export interface Activity {
   category: Category
   done: boolean // "stamped"
   doneAt?: number
+  link?: string // web address (for example Google Maps), http(s) only
 }
 
 export interface Idea {
@@ -49,6 +50,7 @@ export interface Trip {
   todos: Todo[]
   booklet?: Booklet // set once the trip is concluded into a booklet
   createdAt: number
+  updatedAt?: number // last edit on any device; lets sync keep the newest copy
 }
 
 export const TRIP_COLORS = [

@@ -64,11 +64,26 @@ describe('idea pool', () => {
   it('deleting a trip or restoring a booklet does not touch the pool; a restored trip comes back without the moved activities', () => {
     const { s, paris } = setup()
     s.concludeTrip(paris.id)
-    paris.booklet = undefined // restore
+    s.restoreTrip(paris.id)
     expect(paris.activities.map((a) => a.title)).toEqual(['Louvre'])
     expect(s.pool).toHaveLength(2)
     s.deleteTrip(paris.id)
     expect(s.pool).toHaveLength(2)
+  })
+
+  it('restoring makes a live trip again, selects it, and can be undone with the same booklet', () => {
+    const { s, paris } = setup()
+    s.concludeTrip(paris.id, 'cover-data')
+    expect(s.booklets.map((b) => b.id)).toEqual([paris.id])
+    const before = s.restoreTrip(paris.id)
+    expect(before).toMatchObject({ cover: 'cover-data' })
+    expect(s.booklets).toEqual([])
+    expect(s.activeTrips.map((x) => x.id)).toContain(paris.id)
+    expect(s.selected?.id).toBe(paris.id)
+    expect(paris.booklet).toBeUndefined()
+    s.setBooklet(paris.id, before)
+    expect(s.booklets.map((b) => b.id)).toEqual([paris.id])
+    expect(s.restoreTrip('missing')).toBeUndefined()
   })
 
   it('single ideas and a whole colour can be deleted, and undone', () => {

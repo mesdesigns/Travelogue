@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseLink } from '@/utils/links'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -30,23 +31,25 @@ const category = ref<Category>('other')
 const date = ref('')
 const time = ref('')
 const error = ref('')
+const link = ref('')
+const linkError = ref('')
 
 const existing = computed(() => trip.value?.activities.find((a) => a.id === props.activityId))
 const idea = computed(() => trip.value?.ideas.find((i) => i.id === props.ideaId))
 
 watch(() => props.open, (o) => {
   if (!o) return
-  error.value = ''
+  error.value = ''; linkError.value = ''
   const first = days.value[0] ?? ''
   const clamp = (d?: string) => (d && days.value.includes(d) ? d : first)
   if (props.mode === 'edit' && existing.value) {
     ({ title: title.value, category: category.value } = existing.value)
-    date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''
+    date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''; link.value = existing.value.link ?? ''
   } else if (props.mode === 'idea' && idea.value) {
-    title.value = idea.value.title; category.value = idea.value.category
+    title.value = idea.value.title; category.value = idea.value.category; link.value = ''
     date.value = clamp(props.defaultDate); time.value = idea.value.time ?? ''
   } else {
-    title.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
+    title.value = ''; link.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
   }
 }, { immediate: true })
 
@@ -58,7 +61,9 @@ const full = (iso: string) => formatWeekdayDate(iso, locale.value)
 function submit() {
   const name = title.value.trim()
   if (!name) { error.value = t('planner.sheet.titleRequired'); return }
-  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined }
+  const parsed = parseLink(link.value)
+  if (!parsed.ok) { linkError.value = t('planner.sheet.linkInvalid'); return }
+  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined, link: parsed.link }
   if (props.mode === 'edit' && existing.value) {
     store.updateActivity(props.tripId, existing.value.id, patch)
     toast.show(t('planner.sheet.saved'))
@@ -85,6 +90,10 @@ function remove() {
       <h2 class="font-display text-[28px] leading-none text-ink">{{ sheetTitle }}</h2>
       <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
       <CategoryChips v-model="category" wrap />
+      <TextField
+        v-model="link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" :spellcheck="false" enterkeyhint="done"
+        :label="t('planner.sheet.linkLabel')" :placeholder="t('planner.sheet.linkPlaceholder')" :invalid="!!linkError" :error="linkError"
+      />
       <fieldset class="flex flex-col gap-1.5">
         <legend class="mb-1.5 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
         <div class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">

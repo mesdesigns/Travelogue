@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import ArchivedTripCard from '@/components/settings/ArchivedTripCard.vue'
@@ -14,6 +15,7 @@ import { PhTrash } from '@phosphor-icons/vue'
 // Figma: manage-trips (archived-trip-card list) and manage-trips-empty. Archived = trips concluded into a booklet.
 const { t } = useI18n()
 const trips = useTripsStore()
+const router = useRouter()
 const toast = useToastStore()
 const archived = computed(() => trips.booklets)
 const nameOf = (tr: Trip) => tr.destination.trim() || t('settings.trips.noName')
@@ -34,10 +36,8 @@ function clearColor(colorIndex: number) {
 }
 
 function restore(tr: Trip) {
-  const t0 = trips.byId(tr.id); if (!t0) return
-  const booklet = t0.booklet
-  t0.booklet = undefined
-  toast.show(t('settings.trips.restored', { name: nameOf(tr) }), { undo: () => { const x = trips.byId(tr.id); if (x) x.booklet = booklet } })
+  const booklet = trips.restoreTrip(tr.id); if (!booklet) return
+  toast.show(t('settings.trips.restored', { name: nameOf(tr) }), { undo: () => trips.setBooklet(tr.id, booklet) })
 }
 function remove(tr: Trip) {
   const snapshot = JSON.parse(JSON.stringify(tr)) as Trip
@@ -52,7 +52,7 @@ function remove(tr: Trip) {
       <ul v-if="archived.length" class="flex flex-col gap-3 pt-1">
         <ArchivedTripCard
           v-for="tr in archived" :key="tr.id" :name="nameOf(tr)" :dates="formatRange(tr.start, tr.end)" :color-index="tr.colorIndex"
-          @restore="restore(tr)" @delete="remove(tr)"
+          @view="router.push({ name: 'booklet', params: { id: tr.id } })" @restore="restore(tr)" @delete="remove(tr)"
         />
       </ul>
       <CalloutCard v-else tight dashed>{{ t('settings.trips.empty') }}</CalloutCard>

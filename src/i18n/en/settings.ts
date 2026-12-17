@@ -41,7 +41,7 @@ export default {
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
 
   trips: {
-    title: 'Manage trips', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name}',
+    title: 'Manage trips', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name} as a live trip', view: 'View', viewLabel: 'View the {name} booklet, read only',
     deleteLabel: 'Hold to delete {name} for good', deleteNote: 'Hold the bin to delete a trip for good.',
     empty: 'No concluded trips yet. Trips you conclude show up here, ready to restore.',
     restored: '{name} restored', deleted: '{name} deleted', holdKeyboard: 'Hold the Space key to delete',

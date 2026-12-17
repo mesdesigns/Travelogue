@@ -31,6 +31,12 @@ export default {
     coverPlaceholder: 'No cover photo',
     empty: 'No activities were stamped on this trip.',
     stats: 'Trip summary',
+    export: {
+      heading: 'Keep or share this booklet',
+      images: 'Save as images', preparing: 'Preparing images…', pdf: 'Save as PDF',
+      pdfHint: 'In the print window, choose “Save as PDF”.',
+      imagesDone: 'Images saved', imagesShared: 'Images shared', failed: 'Couldn’t make the images. Try again.',
+    },
     notFound: 'This booklet could not be found.',
   },
 }
