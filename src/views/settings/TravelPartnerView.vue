@@ -42,6 +42,7 @@ async function unlink() {
   <SettingsPage :title="t('settings.partner.title')" back-to="/settings">
     <template v-if="ready && partner">
       <PartnerCard state="joined" :name="partner.name" />
+      <p class="text-sm text-muted" data-testid="partner-share-hint">{{ t('settings.partner.shareHint') }}</p>
       <HoldToConfirmButton tone="danger" :label="t('settings.partner.unlink')" :hint="t('settings.partner.unlinkNote')" @confirm="unlink">
         <template #icon><PhUserMinus :size="24" /></template>
       </HoldToConfirmButton>
