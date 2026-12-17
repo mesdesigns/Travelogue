@@ -121,6 +121,10 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   await hold(page, /Hold to delete Rome/, 300)
   await expect(page.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
+  await page.getByRole('button', { name: 'Cancel' }).click() // the extra confirmation: cancelling keeps the trip
+  await expect(page.getByText('Rome', { exact: true })).toBeVisible()
+  await hold(page, /Hold to delete Rome/)
+  await page.getByTestId('confirm-dialog-ok').click()
   await expect(page.getByText('No concluded trips yet.')).toBeVisible()
 })
 
@@ -132,6 +136,8 @@ test('wipe all trips: needs a hold, goes back to privacy, undo restores', async 
   await expect(page).toHaveURL(/privacy\/wipe/)
   expect((await stored(page, TRIPS)).trips).toHaveLength(2)
   await hold(page, /Hold to wipe all trips|Keep holding/)
+  expect((await stored(page, TRIPS)).trips).toHaveLength(2) // still there until the dialog is accepted
+  await page.getByTestId('confirm-dialog-ok').click()
   await expect(page).toHaveURL(/#\/settings\/privacy$/)
   await expect(page.getByText('All trips wiped')).toBeVisible()
   expect((await stored(page, TRIPS)).trips).toHaveLength(0)

@@ -13,6 +13,7 @@ export default {
   concludeTrip: 'Conclude trip',
   holdToDelete: 'Hold to delete trip',
   deleted: '{destination} was deleted',
+  deleteConfirm: { title: 'Delete this trip?', body: '{destination} and all its activities, ideas and to-dos will be deleted. This can’t be undone.', action: 'Delete trip' },
   cancel: 'Cancel',
   errors: {
     destinationRequired: 'Enter a destination.',

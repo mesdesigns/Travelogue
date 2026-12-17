@@ -43,6 +43,21 @@ describe('HoldToConfirmButton', () => {
     await sleep(200)
     expect(w.emitted('confirm')).toHaveLength(1)
   })
+  it('with a confirm dialog, a finished hold only asks; accepting confirms, cancelling does not', async () => {
+    const w = mount(HoldToConfirmButton, { props: { label: 'Hold', duration: 60, tone: 'danger', confirmTitle: 'Delete?', confirmBody: 'Sure?', confirmLabel: 'Delete it' }, attachTo: document.body, ...opts })
+    await w.get('button').trigger('pointerdown', { pointerType: 'touch' })
+    await sleep(150)
+    expect(w.emitted('confirm')).toBeUndefined()
+    expect(document.body.querySelector('[role=alertdialog]')).not.toBeNull()
+    ;(document.body.querySelector('[role=alertdialog] button') as HTMLButtonElement).click() // Cancel is first
+    await sleep(50)
+    expect(w.emitted('confirm')).toBeUndefined()
+    await w.get('button').trigger('pointerdown', { pointerType: 'touch' })
+    await sleep(150)
+    ;(document.body.querySelector('[data-testid=confirm-dialog-ok]') as HTMLButtonElement).click()
+    expect(w.emitted('confirm')).toHaveLength(1)
+    w.unmount()
+  })
   it('works from the keyboard (hold Space) and cancels on blur', async () => {
     const w = mount(HoldToConfirmButton, { props: { label: 'Hold', duration: 80 }, ...opts })
     const b = w.get('button')

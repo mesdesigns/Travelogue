@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { PhArrowCounterClockwise, PhTrash } from '@phosphor-icons/vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { TRIP_COLORS } from '@/types'
 import { useHold } from './useHold'
@@ -7,7 +9,9 @@ import { useHold } from './useHold'
 const props = defineProps<{ name: string; dates: string; colorIndex: number }>()
 const emit = defineEmits<{ restore: []; delete: [] }>()
 const { t } = useI18n()
-const { progress, holding, begin, stop } = useHold(() => 1000, () => emit('delete'))
+const asking = ref(false)
+const { progress, holding, begin, stop } = useHold(() => 1000, () => { asking.value = true })
+function accept() { asking.value = false; emit('delete') }
 </script>
 
 <template>
@@ -39,5 +43,6 @@ const { progress, holding, begin, stop } = useHold(() => 1000, () => emit('delet
       <PhTrash :size="24" class="relative" aria-hidden="true" />
     </button>
     </div>
+    <ConfirmDialog :open="asking" :title="t('trips.deleteConfirm.title')" :body="t('trips.deleteConfirm.body', { destination: name })" :confirm-label="t('trips.deleteConfirm.action')" @confirm="accept" @cancel="asking = false" />
   </li>
 </template>

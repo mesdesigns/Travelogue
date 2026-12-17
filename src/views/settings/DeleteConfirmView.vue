@@ -51,7 +51,7 @@ async function deleteAccount() {
         {{ t('settings.delete.exportFirst') }}
       </ActionButton>
       <TypeToConfirm v-model:matched="typed" :word="t('settings.delete.word')" />
-      <HoldToConfirmButton tone="danger" :label="t('settings.delete.hold')" :hint="t('settings.holdHint')" :disabled="busy || !typed" @confirm="deleteAccount">
+      <HoldToConfirmButton tone="danger" :label="t('settings.delete.hold')" :hint="t('settings.holdHint')" :disabled="busy || !typed" :confirm-title="t('settings.delete.confirmTitle')" :confirm-body="t('settings.delete.confirmBody')" :confirm-label="t('settings.delete.confirmAction')" @confirm="deleteAccount">
         <template #icon><PhUserMinus :size="24" /></template>
       </HoldToConfirmButton>
     </div>

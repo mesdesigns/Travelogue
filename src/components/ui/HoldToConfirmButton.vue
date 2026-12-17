@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHold } from '@/components/settings/useHold'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 // Figma: hold-to-confirm-button (State=Default | Holding). Deliberately hard to trigger by accident:
 // the action only fires after the button is held for `duration` ms (pointer, or Space/Enter on the keyboard).
 // Danger tone: soft red with a red outline; while holding it fills solid red from the left and reads "Keep holding…".
@@ -14,11 +15,17 @@ const props = withDefaults(defineProps<{
   /** Text shown while holding (danger tone). */
   holdingLabel?: string
   disabled?: boolean
+  /** When set, a finished hold opens this extra confirmation dialog; `confirm` only fires after the user accepts it. */
+  confirmTitle?: string
+  confirmBody?: string
+  confirmLabel?: string
 }>(), { duration: 1200, tone: 'default' })
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
 const hintId = useId()
-const { progress, holding, begin, stop } = useHold(() => props.duration, () => emit('confirm'))
+const asking = ref(false)
+const { progress, holding, begin, stop } = useHold(() => props.duration, () => { if (props.confirmTitle) asking.value = true; else emit('confirm') })
+function accept() { asking.value = false; emit('confirm') }
 const hintText = computed(() => (props.hint === undefined ? t('common.holdToConfirm') : props.hint))
 const shown = computed(() => (holding.value && props.tone === 'danger' ? (props.holdingLabel ?? t('settings.keepHolding')) : props.label))
 const filled = computed(() => `inset(0 ${(1 - progress.value) * 100}% 0 0)`)
@@ -56,6 +63,7 @@ function onPointerDown(e: PointerEvent) {
         <span>{{ shown }}</span>
       </span>
     </button>
+    <ConfirmDialog v-if="confirmTitle" :open="asking" :title="confirmTitle" :body="confirmBody ?? ''" :confirm-label="confirmLabel ?? label" @confirm="accept" @cancel="asking = false" />
     <p v-if="hintText" :id="hintId" class="px-3 pb-3 pt-1 text-xs text-muted">{{ hintText }}</p>
   </div>
 </template>

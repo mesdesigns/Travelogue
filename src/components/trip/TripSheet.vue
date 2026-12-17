@@ -132,7 +132,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
           </div>
           <p v-if="!concludeOpen" id="trip-conclude-hint" class="-mt-1 text-center text-xs text-muted">{{ t('stamps.concludeLater', { date: concludeFrom }) }}</p>
           <div data-testid="trip-delete" class="[&_button]:border [&_button]:border-danger [&_button]:bg-[#fbe6e3]">
-            <HoldToConfirmButton tone="danger" :label="t('trips.holdToDelete')" @confirm="remove" />
+            <HoldToConfirmButton tone="danger" :label="t('trips.holdToDelete')" :confirm-title="t('trips.deleteConfirm.title')" :confirm-body="t('trips.deleteConfirm.body', { destination: trip?.destination ?? '' })" :confirm-label="t('trips.deleteConfirm.action')" @confirm="remove" />
           </div>
         </template>
         <button type="button" class="min-h-12 rounded-xl text-base underline-offset-2 hover:underline" @click="emit('close')"><span class="text-muted">{{ t('trips.cancel') }}</span></button>

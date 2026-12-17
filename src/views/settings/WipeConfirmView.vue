@@ -41,7 +41,7 @@ function wipe() {
         {{ t('settings.wipe.exportFirst') }}
       </ActionButton>
       <TypeToConfirm v-model:matched="typed" :word="t('settings.wipe.word')" />
-      <HoldToConfirmButton tone="danger" :label="t('settings.wipe.hold')" :hint="t('settings.holdHint')" :disabled="!typed" @confirm="wipe">
+      <HoldToConfirmButton tone="danger" :label="t('settings.wipe.hold')" :hint="t('settings.holdHint')" :disabled="!typed" :confirm-title="t('settings.wipe.confirmTitle')" :confirm-body="t('settings.wipe.confirmBody')" :confirm-label="t('settings.wipe.confirmAction')" @confirm="wipe">
         <template #icon><PhTrash :size="24" /></template>
       </HoldToConfirmButton>
     </div>

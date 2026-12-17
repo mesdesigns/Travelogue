@@ -117,11 +117,13 @@ export default {
     title: 'Wipe all trips',
     callout: 'This removes every trip and booklet from this device. You can undo it right after.',
     exportFirst: 'Export a backup first', hold: 'Hold to wipe all trips', word: 'wipe',
+    confirmTitle: 'Wipe all trips?', confirmBody: 'Every trip and booklet on this device will be removed. You can undo it right after.', confirmAction: 'Wipe all trips',
   },
   delete: {
     title: 'Delete account',
     callout: 'This permanently deletes your account and the trips synced to it. It can’t be undone.',
     exportFirst: 'Export a backup first', hold: 'Hold to delete account', word: 'delete',
+    confirmTitle: 'Delete your account?', confirmBody: 'Your account and the trips synced to it will be permanently deleted. This can’t be undone.', confirmAction: 'Delete account',
     failed: 'Couldn’t reach the server, so your account was not deleted.',
   },
 
