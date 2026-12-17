@@ -1,0 +1,41 @@
+# Travelogue: notes for Claude Code
+
+Mobile-first trip-planning PWA: plan itineraries, stamp activities as done, keep trips as booklets.
+Rebuilt from scratch (Dec 2026) from the Figma file `hbNVSMpkYkGaVmNfZp5ZMk` ("Travelogue"). The old plain-JS app is gone
+(only in git history). No backend yet: `src/services/backend.ts` is an in-browser mock with failure modes.
+
+## Stack
+Vue 3 `<script setup lang="ts">`, Vite, Tailwind CSS v4 (tokens in `src/style.css` `@theme`), Pinia, vue-router (hash mode, works on
+GitHub Pages under any sub-path), vue-i18n (English only for now, strings per area in `src/i18n/en/`), Phosphor icons
+(`@phosphor-icons/vue`), vite-plugin-pwa, Vitest (unit), Playwright (e2e).
+
+## Commands
+    npm run dev           # dev server
+    npm run build         # typecheck + production build into dist/ (relative base)
+    npm test              # vitest unit tests
+    npm run test:e2e      # builds, serves `vite preview` and runs Playwright on desktop + several phone profiles
+    BASE_URL=http://localhost:5173 npx playwright test   # against a running dev server
+
+## Layout
+- `src/views/` screens (settings in `views/settings/`, onboarding in `views/onboarding/`); `src/components/{ui,trip,settings}/`
+- `src/stores/` trips, settings, toast (state is persisted to localStorage; keys in `src/utils/storage.ts`)
+- `src/router.ts` routes + onboarding guard; `src/types.ts` data model; `src/utils/` dates, ids, storage, backup
+- Figma tokens -> Tailwind theme colors (`bg card ink muted line stamp accent danger trip-1..8`).
+
+## Rules (from David)
+- Never call something fixed without proof: reproduce first, show the new test fails on the old code and passes on the new.
+- Fix root causes; no unrequested refactors/redesigns of working features.
+- Accessibility (semantic controls, keyboard, focus, contrast, labels, reduced motion), comfortable touch targets, concluding a trip
+  must be easy to find but hard to trigger by accident. Same behaviour on mobile and desktop. No demo/example content.
+- Never lose user data; detect full storage, never report false success. Don't filter import files by name/extension too strictly.
+- Messages can hide behind an open dialog (toasts are teleported above sheets, z-[100]).
+- iOS Safari: share/download must be triggered synchronously on tap. Inputs >=16px so iOS doesn't zoom.
+- Deployment: David uploads the built site to GitHub Pages by hand; icons live in `icons/`.
+
+## Motion & gestures (added Dec 2026)
+- Motion tokens live in `src/style.css` `@theme` (`ease-spring`, `ease-emphasized*`, M3 Expressive-style). Use `.press` on tappable surfaces; never hard-code curves.
+- Reduced motion (OS or in-app toggle) must still work: the wheel jumps instead of springing, CSS animations are neutralised globally. `haptic()` (src/utils/haptics.ts) is a no-op there.
+- Swipe-to-dismiss for sheets/drawers/toasts: `useSwipeDismiss` (window listeners, not pointer capture, so taps inside the grab zone still work). A CSS animation with a `transform` fill must not outlive its animation (`BottomSheet` drops `.sheet-in` on `animationend`).
+- Trip wheel: continuous float position, physics in `src/utils/wheelPhysics.ts` (unit tested), DOM written in rAF. Keep the wheel `isolate` so card z-indexes cannot paint above modals.
+- Tabs (Today/Planner/Stamps) switch by horizontal swipe (touch only, in `TripLayout`).
+- `tests/e2e/touch-targets.spec.ts` enforces >=44px targets at 375px; `gestures.spec.ts` covers swipe/close gestures (CDP touch needs Chromium).

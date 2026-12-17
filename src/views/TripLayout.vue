@@ -1,0 +1,73 @@
+<script setup lang="ts">
+// Shared shell for the three trip tabs (Today / Planner / Stamps). The header and bottom nav live HERE, so they
+// stay mounted while only the tab content swaps: nothing jumps, and the nav indicator can slide.
+import { computed, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import ScreenHeader from '@/components/ui/ScreenHeader.vue'
+import BottomNavbar from '@/components/trip/BottomNavbar.vue'
+import { useTripsStore } from '@/stores/trips'
+import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
+import { provideTripNav } from '@/composables/useTripNav'
+import { haptic } from '@/utils/haptics'
+
+const props = defineProps<{ id: string }>()
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const store = useTripsStore()
+const keyboardOpen = useKeyboardOpen()
+const action = provideTripNav()
+
+const trip = computed(() => store.byId(props.id))
+watchEffect(() => { if (!trip.value) router.replace('/') })
+
+type Tab = 'today' | 'planner' | 'stamps'
+const tab = computed<Tab>(() => (route.name === 'planner' || route.name === 'stamps' ? route.name : 'today'))
+const title = computed(() => t(`${tab.value}.title`))
+const badge = computed(() => trip.value?.destination ?? '')
+// Swipe sideways to move between the three tabs (touch only; ignores fields, scrollers and anything marked data-no-swipe)
+const ORDER: Tab[] = ['today', 'planner', 'stamps']
+let sx = 0, sy = 0, st = 0, tracking = false
+function swipeStart(e: PointerEvent) {
+  tracking = e.pointerType === 'touch' && !(e.target as HTMLElement).closest('input,textarea,select,[data-no-swipe],[role=slider],dialog,[role=dialog]')
+  sx = e.clientX; sy = e.clientY; st = e.timeStamp
+}
+function swipeEnd(e: PointerEvent) {
+  if (!tracking) return
+  tracking = false
+  const dx = e.clientX - sx, dy = e.clientY - sy
+  if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.8 || e.timeStamp - st > 700) return
+  const next = ORDER[ORDER.indexOf(tab.value) + (dx < 0 ? 1 : -1)]
+  if (next) { haptic('tick'); router.replace({ name: next, params: { id: props.id } }) }
+}
+const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', params: { id: props.id } }) : router.push('/'))
+</script>
+
+<template>
+  <div v-if="trip" class="flex min-h-dvh flex-col px-8 pt-16">
+    <ScreenHeader :title="title" :badge="badge" @back="goBack" />
+
+    <div class="flex flex-1 flex-col" style="touch-action: pan-y" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="tracking = false">
+    <RouterView v-slot="{ Component }">
+      <!-- Content-only swap: instant leave, short fade in. min-h on the shell means the page never collapses in between. -->
+      <Transition name="tab" mode="out-in">
+        <component :is="Component" :key="tab" class="flex-1" />
+      </Transition>
+    </RouterView>
+    </div>
+
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform duration-150"
+      :class="keyboardOpen ? 'translate-y-[200%]' : ''" :inert="keyboardOpen || undefined" style="padding-bottom: max(28px, env(safe-area-inset-bottom))">
+      <div class="pointer-events-auto">
+        <BottomNavbar :trip-id="trip.id" :active="tab" :color-index="trip.colorIndex" @action="action?.()" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.tab-leave-active { transition: none; }
+.tab-enter-active { transition: opacity 0.2s var(--ease-emphasized-decelerate); }
+.tab-enter-from { opacity: 0; }
+</style>

@@ -1,0 +1,157 @@
+// Settings strings. Texts follow the Figma frames; the few that Figma does not show are marked "extra".
+export default {
+  title: 'Settings',
+  comingSoon: 'Coming soon',
+  keepHolding: 'Keep holding…',
+  holdHint: 'Press and hold the red button until it fills.',
+  on: 'On', off: 'Off',
+
+  profile: {
+    username: 'Username', usernamePlaceholder: 'Username', server: 'Server',
+    notConnected: 'Not connected', // extra
+    notBackedUpTitle: 'Nothing here is backed up',
+    notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
+    notBackedUpAction: 'Export your data',
+    connected: 'Connected', // extra
+  },
+  sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
+  menu: {
+    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', region: 'Language',
+    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', about: 'About',
+  },
+
+  accessibility: {
+    title: 'Accessibility', textSize: 'Text size', small: 'Small', default: 'Default', large: 'Large', largest: 'Largest',
+    preview: 'Preview', previewText: 'Activities, notes and booklets use this size.',
+    textNote: 'Text follows your device’s text size too. This setting adds to it.',
+    motion: 'Motion', reduceMotion: 'Reduce motion',
+    reduceMotionDesc: 'Turns off swipe, stamp and page animations. Off follows your device setting.',
+  },
+
+  language: {
+    title: 'Language', system: 'System default', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語',
+    note: 'System default follows your device language.',
+  },
+  currency: {
+    title: 'Currency', trip: 'Match the trip destination', perTrip: 'Per trip',
+    EUR: 'Euro (EUR)', USD: 'US dollar (USD)', GBP: 'British pound (GBP)', CHF: 'Swiss franc (CHF)', JPY: 'Japanese yen (JPY)',
+    note: 'New trips start with this currency.',
+  },
+  distance: { km: 'Kilometres', mi: 'Miles' },
+  temperature: { c: 'Celsius', f: 'Fahrenheit' },
+
+  trips: {
+    title: 'Manage trips', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name}',
+    deleteLabel: 'Hold to delete {name} for good', deleteNote: 'Hold the bin to delete a trip for good.',
+    empty: 'No concluded trips yet. Trips you conclude show up here, ready to restore.',
+    restored: '{name} restored', deleted: '{name} deleted', holdKeyboard: 'Hold the Space key to delete',
+    noName: 'Untitled trip', // extra
+  },
+
+  pool: {
+    title: 'Idea drawer',
+    note: 'Colour means the same place. Activities you skipped and ideas you never planned wait here, and the idea drawer of your next trip in the same colour starts with them.',
+    empty: 'Nothing is waiting. When you conclude a trip, skipped activities and unplanned ideas wait here for the idea drawer of your next trip in that colour.',
+    group: '1 idea waiting | {n} ideas waiting', from: 'from {name}',
+    clear: 'Delete all', clearedColor: '1 idea deleted | {n} ideas deleted',
+    removed: '“{title}” deleted', removeLabel: 'Delete “{title}” from the idea drawer',
+  },
+
+  reminders: {
+    title: 'Reminders', notifications: 'Notifications', master: 'Reminders', masterDesc: 'Allow Travelogue to send reminders.',
+    masterOffNote: 'Turn on reminders to choose what you hear about and when.',
+    about: 'Remind me about', dailyStamp: 'Daily stamp reminder', dailyStampDesc: 'A nudge to stamp what you did today.',
+    tripCountdown: 'Trip countdown', tripCountdownDesc: 'Counts down the days before a trip starts.',
+    endOfDay: 'End of day wrap-up', endOfDayDesc: 'A short look back at the day’s stamps.',
+    partner: 'Partner notifications', partnerDesc: 'When your travel partner changes the plan.',
+    times: 'Times', stampTime: 'Stamp reminder', endOfDayTime: 'End of day wrap-up',
+    timesNote: 'Reminders respect your device’s notification settings.',
+  },
+
+  sync: {
+    title: 'Sync & backup', connected: 'Connected', offline: 'Not connected', syncing: 'Syncing…',
+    lastSynced: 'Last synced {when}', neverSynced: 'Not synced yet', justNow: 'just now',
+    offlineDesc: 'Changes stay on this device until you reconnect.',
+    syncNow: 'Sync now', reconnect: 'Reconnect', backUp: 'Back up',
+    syncFailed: 'Couldn’t reach the server. Your changes are safe on this device.', synced: 'Synced',
+    sync: 'Sync', auto: 'Sync automatically', autoDesc: 'Sends your changes as soon as you’re online.',
+    wifiOnly: 'Wi-Fi only', wifiOnlyDesc: 'Waits for Wi-Fi to save mobile data.',
+    backup: 'Backup', autoBackup: 'Automatic backups', autoBackupDesc: 'Keeps a copy of your trips on this device once a week.',
+    restore: 'Restore from a backup',
+    backupNote: 'A backup is a file with all your trips. You can open it on another phone.',
+  },
+
+  files: {
+    title: 'Stored files', open: 'View stored files',
+    note: 'This is everything Travelogue keeps on this device. It is only shown here: nothing can be changed and nothing is sent anywhere. Photos are hidden to keep it readable.',
+    empty: 'Nothing is stored on this device yet.',
+    kind: { trips: 'Trips and booklets', settings: 'Settings', session: 'Session', beforeImport: 'Copy from before your last import', other: 'Other data' },
+    trips: '{n} trip | {n} trips', contents: 'Contents of {name}',
+    truncated: 'Showing the first {shown} of {total} characters. Use Export data for the whole file.',
+  },
+  privacy: {
+    title: 'Privacy & data', stored: 'Stored on this device',
+    storedNote: 'Trips, stamps and sticker photos. Everything stays on this device until you remove it.',
+    yourData: 'Your data', export: 'Export data', import: 'Import data',
+    remove: 'Remove data', wipe: 'Wipe all trips', deleteAccount: 'Delete account',
+    removeNote: 'Wiping removes every trip and booklet from this device.',
+    wiped: 'All trips wiped',
+    exported: 'Backup saved', exportShared: 'Backup shared', exportFailed: 'Couldn’t create the backup file.',
+    imported: 'Imported {count} trip | Imported {count} trips',
+    importErrors: {
+      empty: 'That file is empty.',
+      'too-large': 'That file is too large to import.',
+      json: 'That file isn’t a Travelogue backup. It couldn’t be read as data.',
+      shape: 'That file isn’t a valid Travelogue backup, so nothing was changed.',
+      version: 'That backup was made by a newer version of Travelogue. Update the app and try again.',
+      storage: 'There isn’t enough space on this device to import that. Nothing was changed.',
+      read: 'That file couldn’t be opened.',
+    },
+    importDialog: 'Import data',
+    importConfirm: 'This backup has {count} trip. Importing replaces the trips on this device with it. | This backup has {count} trips. Importing replaces the trips on this device with them.',
+    importSafety: 'Your current trips are kept as a safety copy on this device first.',
+    importAction: 'Replace my trips',
+  },
+  typeToConfirm: 'To confirm, type “{word}”',
+  wipe: {
+    title: 'Wipe all trips',
+    callout: 'This removes every trip and booklet from this device. You can undo it right after.',
+    exportFirst: 'Export a backup first', hold: 'Hold to wipe all trips', word: 'wipe',
+    confirmTitle: 'Wipe all trips?', confirmBody: 'Every trip and booklet on this device will be removed. You can undo it right after.', confirmAction: 'Wipe all trips',
+  },
+  delete: {
+    title: 'Delete account',
+    callout: 'This permanently deletes your account and the trips synced to it. It can’t be undone.',
+    exportFirst: 'Export a backup first', hold: 'Hold to delete account', word: 'delete',
+    confirmTitle: 'Delete your account?', confirmBody: 'Your account and the trips synced to it will be permanently deleted. This can’t be undone.', confirmAction: 'Delete account',
+    failed: 'Couldn’t reach the server, so your account was not deleted.',
+  },
+
+  partner: {
+    title: 'Travel partner', joined: 'Joined', waiting: 'Waiting for your partner', notJoined: 'Not joined yet',
+    none: 'No travel partner yet', noneDesc: 'Invite someone to plan trips together.', // extra
+    unlink: 'Hold to unlink partner',
+    unlinkNote: 'Unlinking stops sharing changes. Trips you both have stay on each device.',
+    unlinked: 'Partner unlinked', unlinkFailed: 'Couldn’t reach the server, so your partner was not unlinked.',
+    inviteTitle: 'Invite link',
+    inviteDesc: 'Works once and needs sign-in. Not needed once your partner has joined.',
+    copyLink: 'Copy link', createLink: 'Create invite link', shareLink: 'Share link', copied: 'Link copied',
+    copyFailed: 'Couldn’t copy automatically. Select the link and copy it.', inviteFailed: 'Couldn’t create an invite link right now.',
+    linkLabel: 'Invite link',
+  },
+
+  help: {
+    title: 'Help', tour: 'Quick tour', showTour: 'Show the quick tour', how: 'How it works',
+    trips: 'Trips', tripsText: 'Add a trip with a destination and dates. Each trip gets its own colour and three-letter code, and you plan its days in the Planner.',
+    pool: 'The idea drawer', poolText: 'The idea drawer holds ideas that are not on a day yet. Drag an idea onto a day, or pick a day for it, to turn it into a plan.',
+    stamps: 'Stamps', stampsText: 'When you have done something, stamp it. Stamped activities collect in the Stamps tab as your journal of the trip.',
+    booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Concluded trips appear as booklets on Home. To make one a live trip again, use Restore under Manage trips in Settings.',
+  },
+
+  about: {
+    title: 'About', version: 'Version', designed: 'Designed and tested by', icons: 'Icons used', iconsValue: 'Phosphor',
+    designedText: 'Travelogue is designed and tested by the people who make it.', // extra
+    iconsText: 'Icons are from Phosphor Icons, used under the MIT licence.', // extra
+    wordmark: 'Travelogue',
+  },
+}

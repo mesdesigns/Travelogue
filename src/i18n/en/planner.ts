@@ -1,0 +1,48 @@
+// planner strings (also used by shared trip components: categories, time picker, activity sheet)
+export default {
+  title: 'Planner',
+  categories: {
+    food: 'Food & drink', culture: 'Sights & culture', nature: 'Nature & outdoors', activity: 'Activity & sports', shopping: 'Shopping',
+    nightlife: 'Nightlife & events', transport: 'Getting around', other: 'Other',
+  },
+  categoryLabel: 'Category',
+  ideasChip: 'Ideas',
+  ideasChipLabel: 'Ideas, {n} saved',
+  dayChipLabel: '{date}, {n} planned',
+  dayHeading: '{date}',
+  dayBadge: { first: '1st day', last: 'Last day', today: 'Today', n: 'Day {n}' },
+  daysStrip: 'Trip days',
+  period: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+  dropHere: 'Drag here to add to {period}.',
+  emptyDay: 'Nothing planned for this day yet.',
+  emptyDayHint: 'Drag an idea here from your ideas.',
+  noTime: 'No time',
+  drawer: {
+    title: 'Idea drawer',
+    hint: 'Hold and drag to plan',
+    close: 'Close idea drawer',
+    preview: 'Adds: {idea}',
+    fieldLabel: 'New idea',
+    placeholder: 'e.g. Visit the Louvre at 17:30',
+    add: 'Add idea',
+    empty: 'No ideas yet. Write one above and drag it onto a day.',
+    list: 'Saved ideas',
+    added: 'Idea added',
+  },
+  item: { done: 'Stamped', dragHint: 'Press and hold to drag to another day, or open for options.' },
+  sheet: {
+    addTitle: 'Add activity', editTitle: 'Edit activity', ideaTitle: 'Plan this idea',
+    titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
+    dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity',
+    deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
+    saved: 'Activity saved', added: 'Activity added', planned: 'Planned on {date}',
+  },
+  toast: {
+    activityDeleted: '“{title}” deleted', ideaDeleted: '“{title}” deleted', movedTo: 'Moved to {date}', movedToIdeas: 'Moved back to ideas',
+  },
+  time: {
+    label: 'Time', partOfDay: 'Part of the day', exact: 'Exact time',
+    hour: 'Hour', minutes: 'Minutes', hourEarlier: 'Hour earlier', hourLater: 'Hour later', minutesEarlier: 'Minutes earlier', minutesLater: 'Minutes later',
+  },
+  drag: { moved: 'Dragging {title}', dropOn: 'Drop on a day' },
+}

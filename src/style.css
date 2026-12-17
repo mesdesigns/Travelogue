@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource/yeseva-one/latin-400.css';
+
+/* Design tokens, taken from the Figma variables (Travelogue file). */
+@theme {
+  --color-bg: #f2efe9;
+  --color-card: #fdfcfb;
+  --color-card-deep: #e2dad3;
+  --color-line: #d6cec4;
+  --color-ink: #2b241d;
+  --color-muted: #5a5249;
+  --color-stamp: #494541;
+  --color-accent: #494541;
+  --color-on-accent: #f2efe9;
+  --color-danger: #be123c;
+  --color-on-danger: #ffffff;
+  --color-scrollbar: #9a9086;
+
+  /* Trip colour palette (trip-color-swatches component) */
+  --color-trip-1: #be123c;
+  --color-trip-2: #b4532a;
+  --color-trip-3: #4d7c3a;
+  --color-trip-4: #2a4d8f;
+  --color-trip-5: #6b4fa0;
+  --color-trip-6: #613f26;
+  --color-trip-7: #63a6a1;
+  --color-trip-8: #d17aac;
+
+  --font-display: 'Yeseva One', Georgia, serif;
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-xl: 20px;
+  --text-4xl: 36px;
+
+  /* Motion tokens (Material 3 Expressive): emphasized easing for most transitions, springs for spatial moves/press feedback. */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* spatial spring, slight overshoot (settle ~450ms) */
+  --ease-spring: linear(0, 0.031, 0.109, 0.214, 0.332, 0.451, 0.565, 0.668, 0.757, 0.832, 0.893, 0.941, 0.977, 1.003, 1.021, 1.031, 1.037, 1.038, 1.037, 1.034, 1.03, 1.026, 1.021, 1.017, 1);
+  /* effects spring, no overshoot (opacity/colour) */
+  --ease-spring-soft: linear(0, 0.06 3%, 0.23 8%, 0.52 15%, 0.77 23%, 0.92 33%, 0.98 45%, 1);
+
+  --radius-3xl: 24px;
+  --spacing-tap: 48px;
+}
+
+/* Accessibility setting: text size scales every rem-based size */
+:root { --app-font-scale: 100%; }
+html { font-size: var(--app-font-scale); -webkit-text-size-adjust: 100%; }
+
+html, body, #app { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variation-settings: 'opsz' 14, 'wdth' 100;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+@layer base {
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+}
+
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* Reduce motion: OS preference or in-app toggle (adds .reduce-motion on <html>) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+}
+
+/* Thin, quiet scrollbars like the Figma scrollbar component */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+.thin-scroll::-webkit-scrollbar { height: 4px; width: 4px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radius: 2px; }
+
+.safe-top { padding-top: max(var(--space-top, 64px), calc(env(safe-area-inset-top) + 16px)); }
+.safe-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+/* Press feedback shared by tappable surfaces: quick shrink on press, springy release. Respects reduced motion (global rule). */
+.press { transition: transform 0.4s var(--ease-spring), background-color 0.25s var(--ease-spring-soft); }
+.press:active { transform: scale(0.96); transition-duration: 0.08s; }
+
+/* Selection pop: a chip or swatch that becomes selected springs once. It uses the independent `scale` property so it never fights .press (transform).
+   Also runs when the control first appears selected, which reads as a soft arrival. Reduced motion neutralises it globally. */
+@keyframes pop { 0% { scale: 0.9; } 55% { scale: 1.07; } 100% { scale: 1; } }
+.pop-selected[aria-pressed="true"], .pop-selected[aria-checked="true"] { animation: pop 380ms var(--ease-spring); }
+/* A value that changed (time digits) slides in from below. Re-triggered by giving the element a new :key. */
+@keyframes bump { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.bump { animation: bump 180ms var(--ease-emphasized-decelerate); }
+/* A tick mark appearing. */
+@keyframes check-in { from { scale: 0.4; opacity: 0; } to { scale: 1; opacity: 1; } }
+.check-in { animation: check-in 280ms var(--ease-spring); }
+
+/* Bottom sheets rise with a springy settle (M3E spatial spring); backdrop fades separately. */
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-in { animation: sheet-in 520ms var(--ease-spring) backwards; }
