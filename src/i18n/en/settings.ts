@@ -183,6 +183,7 @@ export default {
     title: 'Travel partner', joined: 'Joined', waiting: 'Waiting for your partner', notJoined: 'Not joined yet',
     none: 'No travel partner yet', noneDesc: 'Invite someone to plan trips together.', // extra
     unlink: 'Hold to unlink partner',
+    shareHint: 'Linking doesn’t share your trips yet. To share one, open the trip, choose Edit and turn on “Share with travel partner”. Do this for each trip you want to share.',
     unlinkNote: 'Unlinking stops sharing changes. Trips you both have stay on each device.',
     unlinked: 'Partner unlinked', unlinkFailed: 'Couldn’t reach the server, so your partner was not unlinked.',
     inviteTitle: 'Invite link',
