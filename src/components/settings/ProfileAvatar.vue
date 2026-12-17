@@ -4,7 +4,7 @@ import { AVATAR_SHAPE_PATH, parseAvatar, type Avatar } from '@/utils/avatar'
 import { onColor } from '@/utils/brand'
 import { GLYPHS } from './avatarIcons'
 
-// Figma: the rounded avatar shape of the settings profile card, with a travel glyph in the colour the person chose.
+// Figma: the rounded avatar shape of the settings profile card, with an animal in the colour the person chose.
 const props = withDefaults(defineProps<{ avatar?: Partial<Avatar>; size?: number }>(), { size: 94 })
 const a = computed(() => parseAvatar(props.avatar))
 </script>

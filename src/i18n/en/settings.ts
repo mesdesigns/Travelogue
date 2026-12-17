@@ -17,8 +17,7 @@ export default {
     nameHint: 'Your name and picture follow you to your other devices.',
     serverLabel: 'Server {server}',
     glyphs: {
-      user: 'Person', umbrella: 'Umbrella', airplane: 'Aeroplane', compass: 'Compass', camera: 'Camera', mountains: 'Mountains', sailboat: 'Sailboat',
-      backpack: 'Backpack', 'map-pin': 'Map pin', globe: 'Globe', tent: 'Tent', bicycle: 'Bicycle', sun: 'Sun', binoculars: 'Binoculars', anchor: 'Anchor', train: 'Train',
+      paw: 'Paw print', dog: 'Dog', cat: 'Cat', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', rabbit: 'Rabbit', owl: 'Owl', bird: 'Bird', fish: 'Fish', horse: 'Horse', butterfly: 'Butterfly',
     },
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
