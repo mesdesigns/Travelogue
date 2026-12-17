@@ -10,13 +10,11 @@ const word = (alts: string) => new RegExp(`(?<!${L})(?:${alts})(?!${L})`, 'iu')
 
 // Listed in the order they win a tie; the keyword that comes first in the sentence decides.
 const KEYWORDS: [Category, RegExp][] = [
-  ['nightlife', word('bars?|pubs?|clubs?|nightclub|concert|show|theat(?:re|er)|party|festival|live music|cocktails?|drinks|karaoke|gig')],
-  ['transport', word('train|bus|flight|airport|taxi|ferry|transfer|metro|subway|tram|station|rental car|shuttle')],
+  ['events', word('bars?|pubs?|clubs?|nightclub|concert|show|theat(?:re|er)|party|festival|live music|cocktails?|drinks|karaoke|gig')],
   ['culture', word('mus[eé]e|museo|museum|galler(?:y|ies)|exhibition|cathedral|church|castle|palace|temple|monument|tower|old town|landmark|sights?|ruins|memorial|library|abbey|mosque')],
   ['food', word('restaurant|caf[eé]|coffee|brunch|breakfast|lunch|dinner|bakery|eat|food|pizza|ramen|tapas|ice cream|street food|snack')],
   ['nature', word('parks?|hik(?:e|ing)|beach|lake|garden|trail|mountains?|viewpoint|waterfall|forest|walk|stroll|island|sunset|sunrise')],
   ['shopping', word('shop|shopping|mall|boutique|souvenirs?|market')],
-  ['activity', word('tour|bike|biking|kayak|surf|ski|swim|climb|spa|gym|sports?|class|workshop|boat|cruise')],
 ]
 
 function detectCategory(text: string): Category | null {

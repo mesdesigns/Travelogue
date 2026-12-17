@@ -43,7 +43,7 @@ function onPointerDown(e: PointerEvent) {
       :disabled="disabled"
       :aria-describedby="hintText ? hintId : undefined"
       class="relative flex h-[66px] min-h-[48px] w-full touch-none select-none items-center justify-center gap-3 overflow-hidden rounded-xl p-3 text-base disabled:opacity-50"
-      :class="tone === 'danger' ? 'border border-danger bg-danger/10 text-danger' : 'bg-card text-black'"
+      :class="tone === 'danger' ? 'border border-danger bg-danger/10 text-danger' : 'bg-card text-ink'"
       @pointerdown.prevent="onPointerDown" @pointerup="stop" @pointerleave="stop" @pointercancel="stop" @contextmenu.prevent
       @keydown.space.prevent="!disabled && begin()" @keyup.space="stop" @keydown.enter.prevent="!disabled && begin()" @keyup.enter="stop" @blur="stop"
     >
@@ -56,7 +56,7 @@ function onPointerDown(e: PointerEvent) {
         v-if="holding"
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 p-3"
-        :class="tone === 'danger' ? 'bg-danger text-on-danger' : 'bg-card-deep text-black'"
+        :class="tone === 'danger' ? 'bg-danger text-on-danger' : 'bg-card-deep text-ink'"
         :style="{ clipPath: filled }"
       >
         <span v-if="$slots.icon" class="flex size-6 shrink-0 items-center justify-center"><slot name="icon" /></span>

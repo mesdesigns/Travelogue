@@ -9,7 +9,8 @@ import CalloutCard from '@/components/settings/CalloutCard.vue'
 import { formatRange } from '@/components/settings/formatRange'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
-import { TRIP_COLORS, type PoolIdea, type Trip } from '@/types'
+import type { PoolIdea, Trip } from '@/types'
+import { colorKey, tripColor } from '@/utils/tripColor'
 import { PhTrash } from '@phosphor-icons/vue'
 
 // Figma: manage-trips (archived-trip-card list) and manage-trips-empty. Archived = trips concluded into a booklet.
@@ -22,16 +23,16 @@ const nameOf = (tr: Trip) => tr.destination.trim() || t('settings.trips.noName')
 
 // ---- idea pool: ideas waiting for the next trip of their colour
 const poolGroups = computed(() => {
-  const map = new Map<number, PoolIdea[]>()
-  for (const i of trips.pool) map.set(i.colorIndex, [...(map.get(i.colorIndex) ?? []), i])
-  return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([colorIndex, ideas]) => ({ colorIndex, ideas, color: TRIP_COLORS[colorIndex % TRIP_COLORS.length] }))
+  const map = new Map<string, PoolIdea[]>()
+  for (const i of trips.pool) map.set(colorKey(i), [...(map.get(colorKey(i)) ?? []), i])
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, ideas]) => ({ key, ideas, color: tripColor(ideas[0]), colorIndex: ideas[0].colorIndex }))
 })
 function removeIdea(i: PoolIdea) {
   const gone = trips.removePoolIdea(i.id); if (!gone) return
   toast.show(t('settings.pool.removed', { title: gone.title }), { undo: () => trips.restorePoolIdeas([gone]) })
 }
-function clearColor(colorIndex: number) {
-  const gone = trips.clearPool(colorIndex); if (!gone.length) return
+function clearColor(key: string) {
+  const gone = trips.clearPool(key); if (!gone.length) return
   toast.show(t('settings.pool.clearedColor', gone.length), { undo: () => trips.restorePoolIdeas(gone) })
 }
 
@@ -51,7 +52,7 @@ function remove(tr: Trip) {
     <SettingsSection :label="t('settings.trips.archived')" :note="archived.length ? t('settings.trips.deleteNote') : undefined">
       <ul v-if="archived.length" class="flex flex-col gap-3 pt-1">
         <ArchivedTripCard
-          v-for="tr in archived" :key="tr.id" :name="nameOf(tr)" :dates="formatRange(tr.start, tr.end)" :color-index="tr.colorIndex"
+          v-for="tr in archived" :key="tr.id" :name="nameOf(tr)" :dates="formatRange(tr.start, tr.end)" :color-index="tr.colorIndex" :color="tr.color"
           @view="router.push({ name: 'booklet', params: { id: tr.id } })" @restore="restore(tr)" @delete="remove(tr)"
         />
       </ul>
@@ -61,11 +62,11 @@ function remove(tr: Trip) {
     <SettingsSection :label="t('settings.pool.title')" :note="t('settings.pool.note')">
       <CalloutCard v-if="!poolGroups.length" tight dashed>{{ t('settings.pool.empty') }}</CalloutCard>
       <ul v-else class="flex flex-col gap-3 pt-1" data-testid="idea-pool">
-        <li v-for="g in poolGroups" :key="g.colorIndex" class="flex flex-col gap-1 rounded-xl bg-card p-3" :data-color="g.colorIndex">
+        <li v-for="g in poolGroups" :key="g.key" class="flex flex-col gap-1 rounded-xl bg-card p-3" :data-color="g.colorIndex">
           <div class="flex items-center gap-2">
             <span class="size-3 shrink-0 rounded-full" :style="{ background: g.color }" aria-hidden="true" />
             <h3 class="min-w-0 flex-1 text-base font-medium text-ink">{{ t('settings.pool.group', g.ideas.length) }}</h3>
-            <button type="button" class="flex min-h-12 items-center rounded-lg px-3 text-sm text-danger underline underline-offset-4" @click="clearColor(g.colorIndex)">{{ t('settings.pool.clear') }}</button>
+            <button type="button" class="flex min-h-12 items-center rounded-lg px-3 text-sm text-danger underline underline-offset-4" @click="clearColor(g.key)">{{ t('settings.pool.clear') }}</button>
           </div>
           <ul class="flex flex-col">
             <li v-for="i in g.ideas" :key="i.id" class="flex items-center gap-2 border-t border-line/60">

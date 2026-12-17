@@ -194,7 +194,7 @@ test.describe('idea drawer', () => {
   const POOL = [
     { id: 'p1', title: 'Skipped picnic', category: 'nature', colorIndex: 3, from: 'Paris 2027' },
     { id: 'p2', title: 'Night market', category: 'food', colorIndex: 3, from: 'Paris 2027' },
-    { id: 'p3', title: 'Boat trip', category: 'activity', colorIndex: 1, from: 'Oslo 2026' },
+    { id: 'p3', title: 'Boat trip', category: 'events', colorIndex: 1, from: 'Oslo 2026' },
   ]
   async function seedPool(page: Page) {
     await page.clock.install({ time: new Date('2027-02-01T12:00:00') })

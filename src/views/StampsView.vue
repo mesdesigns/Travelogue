@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhBookBookmark, PhCaretDown } from '@phosphor-icons/vue'
-import { TRIP_COLORS } from '@/types'
+import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel, splitByStampDay } from '@/utils/stamps'
 import { addDays, canConclude, formatDayMonth, todayISO } from '@/utils/dates'
@@ -27,7 +27,7 @@ watchEffect(() => {
   else if (trip.value.booklet) void router.replace({ name: 'booklet', params: { id: props.id } })
 })
 
-const color = computed(() => TRIP_COLORS[(trip.value?.colorIndex ?? 0) % TRIP_COLORS.length])
+const color = computed(() => tripColor(trip.value ?? { colorIndex: 0 }))
 const badge = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
 
@@ -88,10 +88,10 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
   <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 outline-none">
 
     <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6">
-      <p class="text-base text-black">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
+      <p class="text-base text-ink">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
       <div
         role="progressbar" :aria-label="t('stamps.progressLabel')" aria-valuemin="0" :aria-valuemax="progress.total" :aria-valuenow="progress.done"
-        class="-mt-4 h-2 w-full overflow-hidden rounded-full bg-[#aaa]"
+        class="-mt-4 h-2 w-full overflow-hidden rounded-full bg-outline"
       >
         <div class="h-full rounded-full transition-[width] duration-300" :style="{ width: `${progress.ratio * 100}%`, background: color }" />
       </div>
@@ -104,7 +104,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </div>
 
     <section v-if="days.today" class="flex flex-col gap-3">
-      <TripDayHeader :title="dayTitle(days.today.date)" :badge="dayBadge(days.today.dayNumber)" :color-index="trip.colorIndex" />
+      <TripDayHeader :title="dayTitle(days.today.date)" :badge="dayBadge(days.today.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
       <ul class="flex flex-col gap-2">
         <li v-for="a in days.today.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" @stamped="onStamped" @unstamped="onUnstamped" @settled="onSettled" />
@@ -137,7 +137,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
         <p class="text-sm text-muted">{{ t('stamps.upcoming.hint') }}</p>
       </div>
       <section v-for="day in days.upcoming" :key="day.date" class="flex flex-col gap-3 opacity-60">
-        <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" />
+        <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
         <ul class="flex flex-col gap-2">
           <li v-for="a in day.activities" :key="a.id">
             <StampTicket :trip-id="trip.id" :activity="a" :color="color" disabled />
@@ -153,7 +153,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </summary>
       <p class="mb-3 text-sm text-muted">{{ t('stamps.stampedSectionHint') }}</p>
       <section v-for="day in stampedDays" :key="day.date" class="mb-6 flex flex-col gap-3">
-        <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" />
+        <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
         <ul class="flex flex-col gap-2">
           <li v-for="a in day.activities" :key="a.id">
             <StampTicket :trip-id="trip.id" :activity="a" :color="color" @unstamped="onUnstamped" @settled="onSettled" />

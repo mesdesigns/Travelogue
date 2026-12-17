@@ -16,6 +16,12 @@
   --color-danger: #be123c;
   --color-on-danger: #ffffff;
   --color-scrollbar: #9a9086;
+  --color-outline: #9a9086;          /* dashed ticket edges, placeholders on dark, progress tracks */
+  --color-surface: #e4e0db;          /* ticket and neutral raised surfaces */
+  --color-chip: #e3ddd5;             /* idle chips and the active nav pill */
+  --color-dark: #33302e;             /* dark surfaces: selected chips, splash, stamp */
+  --color-on-dark: #e4e0db;          /* text on dark surfaces */
+  --color-on-dark-muted: #cfc8bd;    /* secondary text on dark surfaces */
 
   /* Trip colour palette (trip-color-swatches component) */
   --color-trip-1: #be123c;
@@ -53,7 +59,10 @@
 :root { --app-font-scale: 100%; }
 html { font-size: var(--app-font-scale); -webkit-text-size-adjust: 100%; }
 
+/* The page colour is also on <html>, so overscroll, rubber-banding and the gap behind browser bars never show a different colour. */
+html { background: var(--color-bg); color-scheme: light; }
 html, body, #app { min-height: 100%; }
+body { min-height: 100dvh; }
 body {
   margin: 0;
   background: var(--color-bg);
@@ -114,3 +123,29 @@ body {
   [data-stamp-ticket], [data-print-keep] { break-inside: avoid; }
   main { min-height: 0 !important; padding-bottom: 0 !important; }
 }
+
+/* Colour mixer sliders (trip colour picker). The track shows what the slider changes; the thumb is a 28px ring inside a 44px touch area. */
+.color-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; touch-action: pan-y; }
+.color-slider::-webkit-slider-runnable-track { height: 16px; border-radius: 9999px; background: var(--track); box-shadow: inset 0 0 0 1px #0000001f; }
+.color-slider::-moz-range-track { height: 16px; border-radius: 9999px; background: var(--track); box-shadow: inset 0 0 0 1px #0000001f; }
+.color-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -6px; border-radius: 9999px; background: var(--thumb, #fff); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--color-ink), 0 2px 6px #0003; transition: transform 0.3s var(--ease-spring); }
+.color-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 9999px; background: var(--thumb, #fff); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--color-ink), 0 2px 6px #0003; transition: transform 0.3s var(--ease-spring); }
+.color-slider:active::-webkit-slider-thumb { transform: scale(1.18); }
+.color-slider:active::-moz-range-thumb { transform: scale(1.18); }
+.color-slider:focus-visible { outline: none; }
+.color-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.color-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+
+/* Content that opens and closes in place without a jump: animates the row height of a one-row grid. */
+.expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s var(--ease-emphasized), opacity 0.3s var(--ease-spring-soft); }
+.expand[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.expand > .expand-inner { overflow: hidden; min-height: 0; }
+
+/* Travel map dots arrive one after another with a soft spring, like stamps landing on a passport. */
+@keyframes dot-in { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+.map-dot > span { animation: dot-in 420ms var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+.map-pin { animation: dot-in 320ms var(--ease-spring) backwards; }
+
+/* Dragged card: lifts with a spring (independent `scale`, so the inline `rotate` and position are never fought). */
+.drag-ghost { scale: 1.04; box-shadow: 0 18px 40px #2b241d40; animation: drag-lift 320ms var(--ease-spring) backwards; }
+@keyframes drag-lift { from { scale: 1; box-shadow: 0 1px 2px #2b241d20; } }

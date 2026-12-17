@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import {
-  PhForkKnife, PhPersonSimpleRun, PhBank, PhTree, PhShoppingBag, PhSparkle, PhMartini, PhTrain,
+  PhForkKnife, PhBank, PhTree, PhShoppingBag, PhSparkle, PhTicket,
 } from '@phosphor-icons/vue'
 import { CATEGORIES, type Category, type Trip } from '@/types'
 
@@ -9,10 +9,8 @@ export const CATEGORY_ICONS: Record<Category, Component> = {
   food: PhForkKnife,
   culture: PhBank,
   nature: PhTree,
-  activity: PhPersonSimpleRun,
   shopping: PhShoppingBag,
-  nightlife: PhMartini,
-  transport: PhTrain,
+  events: PhTicket,
   other: PhSparkle,
 }
 
@@ -23,15 +21,13 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   food: '#d4637f',
   culture: '#5f88c8',
   nature: '#5f9f52',
-  activity: '#d9a520',
   shopping: '#9277cc',
-  nightlife: '#c9853c',
-  transport: '#37a19d',
+  events: '#c9853c',
   other: '#9a907f',
 }
 
 /** Tags that existed before the merge, and where they went. */
-const LEGACY: Record<string, Category> = { sight: 'culture', museum: 'culture', walk: 'nature' }
+const LEGACY: Record<string, Category> = { sight: 'culture', museum: 'culture', walk: 'nature', nightlife: 'events', activity: 'other', transport: 'other' }
 
 /** Any stored value -> a current tag (old tags are merged, unknown ones become "other"). */
 export function normalizeCategory(raw: unknown): Category {
@@ -43,6 +39,12 @@ export function normalizeCategory(raw: unknown): Category {
 }
 export const isKnownCategory = (raw: unknown): boolean =>
   typeof raw === 'string' && ((CATEGORIES as readonly string[]).includes(raw) || raw in LEGACY)
+
+/** Converts the tags of a pool idea list (returns the same objects, tags fixed in place). */
+export function migratePoolCategories<T extends { category: unknown }>(items: T[]): T[] {
+  for (const i of items) i.category = normalizeCategory(i.category) as T['category']
+  return items
+}
 
 /** Converts the tags of a saved trip in place. */
 export function migrateTripCategories(trip: Trip): Trip {

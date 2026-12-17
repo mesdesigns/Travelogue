@@ -1,10 +1,14 @@
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { cloud } from './config'
 import { parseSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
+import type { Trip } from '@/types'
 
 /** Thin fetch client for Supabase Auth + one table (no SDK: keeps the bundle small). */
 export class CloudError extends Error {
-  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email' | 'conflict' | 'unknown', message?: string) { super(message ?? code) }
+  constructor(
+    public code: 'unreachable' | 'credentials' | 'confirm-email' | 'conflict' | 'invite-invalid' | 'own-invite' | 'already-linked' | 'unknown',
+    message?: string,
+  ) { super(message ?? code) }
 }
 
 interface Session { access_token: string; refresh_token: string; expires_at: number; user_id: string; email: string }
@@ -74,6 +78,9 @@ const TABLE = '/rest/v1/travelogue_data'
 
 export interface Remote { snapshot: SyncSnapshot; rev: number }
 
+/** Size cap of one account's synced data (the database refuses more, see supabase/schema.sql). */
+export const CLOUD_LIMIT_BYTES = 8_000_000
+
 export async function fetchRemote(): Promise<Remote | null> {
   const s = await freshSession()
   const res = await call(`${TABLE}?select=data,rev&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
@@ -81,6 +88,43 @@ export async function fetchRemote(): Promise<Remote | null> {
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
   const rows = (await res.json()) as { data: unknown; rev: number }[]
   return rows[0] ? { snapshot: parseSnapshot(rows[0].data), rev: rows[0].rev } : null
+}
+
+/** What the server holds for this account, for the Cloud data screen. Counts are read from the synced copy itself. */
+export interface CloudSummary {
+  hasData: boolean
+  rev: number
+  updatedAt: string | null
+  bytes: number
+  trips: number
+  booklets: number
+  poolIdeas: number
+  settings: number
+  sharedTrips: number
+}
+export async function fetchCloudSummary(): Promise<CloudSummary> {
+  const s = await freshSession()
+  const res = await call(`${TABLE}?select=data,rev,updated_at&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+  const rows = (await res.json()) as { data: unknown; rev: number; updated_at?: string }[]
+  const shared = await fetchSharedTrips().catch(() => [])
+  const sharedTrips = shared.filter((r) => !r.deleted).length
+  if (!rows[0]) return { hasData: false, rev: 0, updatedAt: null, bytes: 0, trips: 0, booklets: 0, poolIdeas: 0, settings: 0, sharedTrips }
+  const snap = parseSnapshot(rows[0].data)
+  return {
+    hasData: true, rev: rows[0].rev, updatedAt: rows[0].updated_at ?? null, bytes: new Blob([JSON.stringify(rows[0].data)]).size,
+    trips: snap.trips.length, booklets: snap.trips.filter((t) => t.booklet).length, poolIdeas: snap.pool.length,
+    settings: Object.keys(snap.settings.values).length, sharedTrips,
+  }
+}
+
+/** Removes this account's synced copy. The account, this device's data and other devices' data stay. */
+export async function deleteCloudData(): Promise<void> {
+  const s = await freshSession()
+  const res = await call(`${TABLE}?user_id=eq.${s.user_id}`, { method: 'DELETE', headers: { ...headers(s.access_token), Prefer: 'return=minimal' } })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
 }
 
 /** Writes only if nobody else wrote since `rev` was read (compare-and-swap). Throws 'conflict' otherwise. */
@@ -97,8 +141,89 @@ export async function pushRemote(snapshot: SyncSnapshot, rev: number | null): Pr
   if (rev !== null && ((await res.json()) as unknown[]).length === 0) throw new CloudError('conflict')
 }
 
-export async function deleteRemote(): Promise<void> {
+/** Calls a Postgres function from supabase/schema.sql. Its `raise exception 'code'` arrives as the error message. */
+async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   const s = await freshSession()
-  const res = await call(`${TABLE}?user_id=eq.${s.user_id}`, { method: 'DELETE', headers: headers(s.access_token) })
+  const res = await call(`/rest/v1/rpc/${name}`, { method: 'POST', headers: headers(s.access_token), body: JSON.stringify(args) })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (res.status >= 500) throw new CloudError('unreachable')
+  const body = await res.json().catch(() => null)
+  if (res.ok) return body as T
+  const msg = String((body as { message?: string } | null)?.message ?? '')
+  if (msg === 'invite-invalid' || msg === 'own-invite' || msg === 'already-linked') throw new CloudError(msg)
+  if (msg === 'not-signed-in') throw new CloudError('credentials')
+  throw new CloudError('unknown', msg || String(res.status))
+}
+
+export interface RemotePartner { status: 'joined' | 'waiting' | 'none'; name?: string }
+export const createPartnerInvite = () => rpc<string>('create_partner_invite')
+export const acceptPartnerInvite = (code: string) => rpc<string>('accept_partner_invite', { invite_code: code })
+export const getPartnerRemote = () => rpc<RemotePartner>('get_partner')
+export const removePartnerRemote = () => rpc<null>('remove_partner')
+
+/** Deletes the account on the server (and with it the synced data, invites and partner link), then forgets the session. */
+export async function deleteAccountRemote(): Promise<void> {
+  await rpc<null>('delete_my_account')
+  clearSession()
+}
+
+/** Stores the display name on the account (user metadata), where the partner lookup reads it. Throws on any failure. */
+export async function setDisplayNameRemote(name: string): Promise<void> {
+  const s = await freshSession()
+  const res = await call('/auth/v1/user', { method: 'PUT', headers: headers(s.access_token), body: JSON.stringify({ data: { display_name: name } }) })
+  if (res.status === 401) throw new CloudError('credentials')
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+}
+
+/**
+ * Ends every session of this account on the server (all devices), then forgets the session here.
+ * Unlike a normal sign-out this needs the server: it throws when the request did not work, and this device stays signed in.
+ */
+export async function signOutEverywhereRemote(): Promise<void> {
+  const s = await freshSession()
+  const res = await call('/auth/v1/logout?scope=global', { method: 'POST', headers: headers(s.access_token) })
+  if (res.status >= 500) throw new CloudError('unreachable')
+  if (!res.ok && res.status !== 401) throw new CloudError('unknown', String(res.status)) // 401: already ended
+  clearSession()
+}
+
+/** Ends the session on the server where possible; this device always forgets it, so signing out never fails. */
+export async function signOutRemote(): Promise<void> {
+  const s = readSession()
+  clearSession()
+  if (!s) return
+  try { await fetch(`${cloud.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: headers(s.access_token) }) } catch { /* offline: the token simply expires */ }
+}
+
+// ---- Shared trips (table shared_trips, see supabase/schema.sql) ----
+const SHARED = '/rest/v1/shared_trips'
+export interface SharedRow { trip_id: string; data: unknown; rev: number; deleted: boolean }
+
+export async function fetchSharedTrips(): Promise<SharedRow[]> {
+  const s = await freshSession()
+  const res = await call(`${SHARED}?select=trip_id,data,rev,deleted`, { headers: headers(s.access_token) })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows : []
+}
+
+/** First upload of a trip. Throws 'conflict' when a row with this id already exists. */
+export async function insertSharedTrip(trip: Trip): Promise<void> {
+  const s = await freshSession()
+  const res = await call(SHARED, { method: 'POST', headers: { ...headers(s.access_token), Prefer: 'return=minimal' }, body: JSON.stringify({ trip_id: trip.id, data: trip, rev: 1 }) })
+  if (res.status === 409) throw new CloudError('conflict')
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+}
+
+/** Compare-and-swap write on `rev`: throws 'conflict' when the partner wrote first (or the row is gone). */
+export async function updateSharedTrip(id: string, rev: number, patch: { data?: Trip; deleted: boolean }): Promise<void> {
+  const s = await freshSession()
+  const res = await call(`${SHARED}?trip_id=eq.${encodeURIComponent(id)}&rev=eq.${rev}`, {
+    method: 'PATCH', headers: { ...headers(s.access_token), Prefer: 'return=representation' }, body: JSON.stringify({ ...patch, rev: rev + 1 }),
+  })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+  if (((await res.json()) as unknown[]).length === 0) throw new CloudError('conflict')
 }

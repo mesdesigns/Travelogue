@@ -7,10 +7,10 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <main class="flex min-h-dvh flex-col items-center justify-center gap-6 bg-[#33302e] px-8 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
+  <main class="flex min-h-dvh flex-col items-center justify-center gap-6 bg-dark px-8 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
     <AppLogo :size="128" />
     <div class="flex flex-col items-center gap-[17px]">
-      <h1 class="font-display text-[clamp(40px,12vw,50px)] font-normal leading-[normal] text-[#e4e0db]">{{ title }}</h1>
+      <h1 class="font-display text-[clamp(40px,12vw,50px)] font-normal leading-[normal] text-on-dark">{{ title }}</h1>
       <!-- Figma keeps an invisible subtitle here; it only reserves the space so the title sits at the same height. -->
       <p aria-hidden="true" class="invisible text-[22px] leading-[normal]">{{ t('onboarding.register') }}</p>
     </div>

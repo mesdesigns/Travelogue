@@ -44,9 +44,9 @@ describe('trips store: updateActivity (used by planner edit / drag)', () => {
   it('idea -> activity -> idea round trip through the store', () => {
     const s = useTripsStore()
     const t = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-06', colorIndex: 0 })
-    const idea = s.addIdea(t.id, 'Cruise', 'activity')!
+    const idea = s.addIdea(t.id, 'Cruise', 'events')!
     s.scheduleIdea(t.id, idea.id, '2027-01-04')
     expect(s.byId(t.id)!.ideas).toHaveLength(0)
-    expect(s.byId(t.id)!.activities[0]).toMatchObject({ title: 'Cruise', date: '2027-01-04', category: 'activity' })
+    expect(s.byId(t.id)!.activities[0]).toMatchObject({ title: 'Cruise', date: '2027-01-04', category: 'events' })
   })
 })

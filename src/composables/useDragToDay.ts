@@ -1,3 +1,4 @@
+import { haptic } from '@/utils/haptics'
 import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue'
 
 export type DragKind = 'idea' | 'activity'
@@ -45,7 +46,7 @@ export function useDragToDay(opts: Options) {
       kind: pending.el.dataset.draggable as DragKind, id: pending.el.dataset.id ?? '',
       x: pending.x, y: pending.y, w: r.width, h: r.height, offX: pending.x - r.left, offY: pending.y - r.top,
     }
-    navigator.vibrate?.(12)
+    haptic('select') // lift
     window.getSelection()?.removeAllRanges()
     over.value = targetAt(pending.x, pending.y)
     loop()
@@ -67,7 +68,8 @@ export function useDragToDay(opts: Options) {
           else if (d.x > r.right - 40) strip.scrollLeft += 8
         }
       }
-      over.value = sameTarget(over.value, targetAt(d.x, d.y))
+      const next = sameTarget(over.value, targetAt(d.x, d.y))
+      if (next !== over.value) { over.value = next; if (next) haptic('tick') } // a light tick each time a new drop spot is entered
       raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
@@ -102,7 +104,7 @@ export function useDragToDay(opts: Options) {
     const swallow = (ev: Event) => { if (source?.contains(ev.target as Node)) { ev.stopPropagation(); ev.preventDefault() } }
     window.addEventListener('click', swallow, { capture: true, once: true })
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 80)
-    if (t) opts.onDrop(d.kind, d.id, t)
+    if (t) { haptic('success'); opts.onDrop(d.kind, d.id, t) }
   }
   const onUp = (e: PointerEvent) => finish(e, false)
   const onCancel = (e: PointerEvent) => finish(e, true)

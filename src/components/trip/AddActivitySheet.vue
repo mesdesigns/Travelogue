@@ -86,28 +86,40 @@ function remove() {
 
 <template>
   <BottomSheet :open="open" :title="sheetTitle" @close="emit('close')">
-    <form class="flex flex-col gap-5 pb-2" novalidate @submit.prevent="submit">
+    <form class="flex flex-col gap-6 pb-2" novalidate @submit.prevent="submit">
       <h2 class="font-display text-[28px] leading-none text-ink">{{ sheetTitle }}</h2>
+
       <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
-      <CategoryChips v-model="category" wrap />
-      <TextField
-        v-model="link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" :spellcheck="false" enterkeyhint="done"
-        :label="t('planner.sheet.linkLabel')" :placeholder="t('planner.sheet.linkPlaceholder')" :invalid="!!linkError" :error="linkError"
-      />
-      <fieldset class="flex flex-col gap-1.5">
+
+      <!-- Every section is a label above its control, spaced the same: the sheet reads top to bottom as one column. -->
+      <div class="flex flex-col gap-1.5">
+        <span id="sheet-category" class="text-sm text-muted">{{ t('planner.categoryLabel') }}</span>
+        <CategoryChips v-model="category" wrap />
+      </div>
+
+      <fieldset class="flex min-w-0 flex-col gap-1.5">
         <legend class="mb-1.5 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
         <div class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
           <PlannerDayChip v-for="d in days" :key="d" :top="weekday(d)" :value="fromISO(d).getDate()" :selected="d === date" :label="full(d)" @click="date = d" />
         </div>
       </fieldset>
+
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-muted">{{ t('planner.sheet.timeLabel') }}</span>
-        <TimePicker v-model="time" />
+        <div class="rounded-2xl bg-card p-3 shadow-[inset_0_0_0_1px_var(--color-line)]"><TimePicker v-model="time" /></div>
       </div>
-      <ActionButton type="submit">{{ submitLabel }}</ActionButton>
-      <button v-if="mode !== 'add'" type="button" class="min-h-12 self-center px-3 text-base text-danger underline underline-offset-4" @click="remove">
-        {{ mode === 'idea' ? t('planner.sheet.deleteIdea') : t('planner.sheet.deleteActivity') }}
-      </button>
+
+      <TextField
+        v-model="link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" :spellcheck="false" enterkeyhint="done"
+        :label="t('planner.sheet.linkLabel')" :placeholder="t('planner.sheet.linkPlaceholder')" :invalid="!!linkError" :error="linkError"
+      />
+
+      <div class="flex flex-col gap-2">
+        <ActionButton type="submit">{{ submitLabel }}</ActionButton>
+        <button v-if="mode !== 'add'" type="button" class="min-h-12 self-center px-3 text-base text-danger underline underline-offset-4" @click="remove">
+          {{ mode === 'idea' ? t('planner.sheet.deleteIdea') : t('planner.sheet.deleteActivity') }}
+        </button>
+      </div>
     </form>
   </BottomSheet>
 </template>

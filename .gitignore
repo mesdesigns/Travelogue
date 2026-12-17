@@ -4,3 +4,16 @@ dist
 test-results
 playwright-report
 *.local
+
+# Anything that could hold a secret stays out of the repository. The server address and its public key are
+# GitHub repository variables (SUPABASE_URL, SUPABASE_ANON_KEY) or live in .env.local; see .env.example.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json

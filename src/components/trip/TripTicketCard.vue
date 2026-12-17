@@ -3,7 +3,7 @@ import type { Trip } from '@/types'
 import TripTicket from './TripTicket.vue'
 
 // Today's ticket: status line and the trip dates (with the year). Tap opens trip editing.
-defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex'>; title: string; subtitle: string; label: string }>()
+defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex' | 'color'>; title: string; subtitle: string; label: string }>()
 defineEmits<{ open: [] }>()
 </script>
 

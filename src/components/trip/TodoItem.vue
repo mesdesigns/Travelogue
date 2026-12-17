@@ -44,7 +44,7 @@ const path = computed(() => {
       @keydown.delete.prevent="$emit('remove')"
     >
       <svg viewBox="0 0 42 42" class="size-[42px] transition-transform duration-300 ease-spring group-active:scale-90" :class="todo.done ? 'scale-105' : ''" aria-hidden="true">
-        <path :d="path" :fill="todo.done ? '#3f6a2e' : '#e4e0db'" class="transition-colors duration-300" />
+        <path :d="path" :fill="todo.done ? '#3f6a2e' : 'var(--color-surface)'" class="transition-colors duration-300" />
         <g v-if="todo.done" class="origin-center animate-[todo-pop_260ms_ease-out]">
           <circle cx="21" cy="21" r="9" fill="none" stroke="#f2efe9" stroke-width="1.5" />
           <path d="M16.8 21.3l3 3 5.4-5.8" fill="none" stroke="#f2efe9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -53,7 +53,7 @@ const path = computed(() => {
     </button>
     <span
       class="min-w-0 flex-1 rounded-lg px-3 py-3 text-base transition-colors duration-300"
-      :class="todo.done ? 'bg-[#3f6a2e] text-[#f2efe9]' : 'bg-[#e4e0db] text-ink'"
+      :class="todo.done ? 'bg-[#3f6a2e] text-[#f2efe9]' : 'bg-surface text-ink'"
     >{{ todo.title }}</span>
     <span :id="hintId" class="sr-only">{{ t('today.todo.removeHint') }}</span>
     </div>

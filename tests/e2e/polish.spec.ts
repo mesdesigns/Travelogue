@@ -52,12 +52,12 @@ test.describe('natural language ideas and tags', () => {
     await drawer.getByRole('button', { name: 'Add idea' }).click()
     await drawer.getByLabel('New idea').fill('Dinner at 8:30pm')
     await expect(drawer.getByRole('radio', { name: 'Food & drink' })).toHaveAttribute('aria-checked', 'true')
-    await drawer.getByRole('radio', { name: 'Nightlife & events' }).click()
+    await drawer.getByRole('radio', { name: 'Events' }).click()
     await drawer.getByRole('button', { name: 'Add idea' }).click()
     const ideas = (await stored(page)).ideas
     expect(ideas[0]).toMatchObject({ title: 'Louvre', category: 'other' })
     expect(ideas[0].time).toBeUndefined()
-    expect(ideas[1]).toMatchObject({ title: 'Dinner', category: 'nightlife', time: '20:30' })
+    expect(ideas[1]).toMatchObject({ title: 'Dinner', category: 'events', time: '20:30' })
   })
 
   test('the tag list is the merged set', async ({ page }) => {
@@ -65,7 +65,7 @@ test.describe('natural language ideas and tags', () => {
     await page.goto('/#/trip/t1/planner')
     await page.getByRole('button', { name: 'Open idea drawer' }).click()
     const labels = await page.getByRole('region', { name: 'Idea drawer' }).getByRole('radio').allInnerTexts()
-    expect(labels.map((l) => l.trim())).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Activity & sports', 'Shopping', 'Nightlife & events', 'Getting around', 'Other'])
+    expect(labels.map((l) => l.trim())).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
   })
 })
 

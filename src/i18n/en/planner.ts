@@ -2,8 +2,8 @@
 export default {
   title: 'Planner',
   categories: {
-    food: 'Food & drink', culture: 'Sights & culture', nature: 'Nature & outdoors', activity: 'Activity & sports', shopping: 'Shopping',
-    nightlife: 'Nightlife & events', transport: 'Getting around', other: 'Other',
+    food: 'Food & drink', culture: 'Sights & culture', nature: 'Nature & outdoors', shopping: 'Shopping',
+    events: 'Events', other: 'Other',
   },
   categoryLabel: 'Category',
   ideasChip: 'Ideas',

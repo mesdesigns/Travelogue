@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import { PhArrowCounterClockwise, PhBookOpen, PhTrash } from '@phosphor-icons/vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useI18n } from 'vue-i18n'
-import { TRIP_COLORS } from '@/types'
+import { tripColor } from '@/utils/tripColor'
 import { useHold } from './useHold'
 // Figma: archived-trip-card — colour dot, destination, dates, a Restore button and a hold-to-delete bin.
-const props = defineProps<{ name: string; dates: string; colorIndex: number }>()
+const props = defineProps<{ name: string; dates: string; colorIndex: number; color?: string }>()
 const emit = defineEmits<{ view: []; restore: []; delete: [] }>()
 const { t } = useI18n()
 const asking = ref(false)
@@ -18,7 +18,7 @@ function accept() { asking.value = false; emit('delete') }
   <li class="flex min-h-[72px] w-full flex-wrap items-center gap-3 rounded-xl bg-card p-3">
     <div class="flex min-w-[140px] flex-1 flex-col gap-1">
       <div class="flex items-center gap-2">
-        <span class="size-3 shrink-0 rounded-full" :style="{ background: TRIP_COLORS[colorIndex % TRIP_COLORS.length] }" aria-hidden="true" />
+        <span class="size-3 shrink-0 rounded-full" :style="{ background: tripColor(props) }" aria-hidden="true" />
         <p class="min-w-0 text-base font-medium text-ink">{{ name }}</p>
       </div>
       <p class="text-xs font-medium text-muted">{{ dates }}</p>

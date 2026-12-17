@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
 import { useTripsStore } from '@/stores/trips'
 import { faviconHref } from '@/utils/brand'
 import { useSettingsStore, TEXT_SCALE } from '@/stores/settings'
@@ -9,6 +10,16 @@ import { useKeyboardInset } from '@/composables/useKeyboardInset'
 const settings = useSettingsStore()
 useKeyboardInset()
 const trips = useTripsStore()
+const route = useRoute()
+
+// Browser/status bar colour follows the screen: the dark intro screens would otherwise sit under a light bar (a visible band at the top).
+const DARK_SCREENS = new Set(['splash', 'welcome', 'onboarding'])
+watchEffect(() => {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  const token = DARK_SCREENS.has(String(route.name)) ? '--color-dark' : '--color-bg'
+  const colour = getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+  if (colour) meta?.setAttribute('content', colour)
+})
 
 // The tab icon wears the colour of the soonest trip.
 watchEffect(() => {

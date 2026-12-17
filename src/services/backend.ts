@@ -1,7 +1,11 @@
 import { reactive } from 'vue'
 import { loadJSON, saveJSON } from '@/utils/storage'
 import { cloud } from './config'
-import { CloudError, clearSession, deleteRemote, signInOrUp } from './supabase'
+import {
+  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, deleteCloudData, fetchCloudSummary, fetchRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutEverywhereRemote, signOutRemote,
+  type CloudSummary,
+} from './supabase'
+import type { SyncSnapshot } from '@/utils/syncMerge'
 import { syncOnce } from './sync'
 
 /**
@@ -14,7 +18,7 @@ import { syncOnce } from './sync'
  */
 export type MockMode = 'ok' | 'offline' | 'wrong-credentials'
 export class BackendError extends Error {
-  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email', message?: string) { super(message ?? code) }
+  constructor(public code: 'unreachable' | 'credentials' | 'confirm-email' | 'invite-invalid' | 'own-invite' | 'already-linked', message?: string) { super(message ?? code) }
 }
 
 export interface Partner { name: string; status: 'joined' | 'waiting' }
@@ -25,7 +29,19 @@ export interface Backend {
   getPartner(): Promise<Partner | null>
   createInvite(): Promise<{ link: string }>
   removePartner(): Promise<void>
+  /** Joins the person who made the invite link with this code. */
+  acceptInvite(code: string): Promise<{ name: string }>
+  /** Ends the session. Trips stay on this device. */
+  signOut(): Promise<void>
   deleteAccount(): Promise<void>
+  /** What the server holds for this account (Cloud data screen). */
+  getCloudSummary(): Promise<CloudSummary>
+  /** The server's copy, to save as a file. Null when the server has nothing yet. */
+  getCloudSnapshot(): Promise<SyncSnapshot | null>
+  /** Removes the server's copy of the data; the account and every device's own data stay. */
+  deleteCloudData(): Promise<void>
+  /** Ends the session on every device (this one included). */
+  signOutEverywhere(): Promise<void>
 }
 
 export const mockControl = reactive<{ mode: MockMode; latency: number }>({ mode: 'ok', latency: 900 })
@@ -55,25 +71,50 @@ const mockBackend: Backend = {
     return { link: `${location.origin}${location.pathname}#/join/${Math.random().toString(36).slice(2, 10)}` }
   },
   async removePartner() { await guard(); localStorage.removeItem(PARTNER_KEY) },
+  async acceptInvite() { await guard(); throw new BackendError('invite-invalid') },
+  async signOut() { /* nothing to end without a server */ },
   async deleteAccount() { await guard(); localStorage.removeItem(PARTNER_KEY) },
+  // Without a server there is no cloud copy: these screens are only offered when cloud sync is built in.
+  async getCloudSummary() { throw new BackendError('unreachable', 'no-cloud') },
+  async getCloudSnapshot() { throw new BackendError('unreachable', 'no-cloud') },
+  async deleteCloudData() { throw new BackendError('unreachable', 'no-cloud') },
+  async signOutEverywhere() { throw new BackendError('unreachable', 'no-cloud') },
 }
 
-/** Real sync through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). Partner features stay mocked. */
+/** Real accounts, sync and travel partners through Supabase (only when built with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). */
+const MAPPED = ['unreachable', 'credentials', 'confirm-email', 'invite-invalid', 'own-invite', 'already-linked'] as const
 function mapError(e: unknown): never {
-  if (e instanceof CloudError && (e.code === 'unreachable' || e.code === 'credentials' || e.code === 'confirm-email')) throw new BackendError(e.code)
+  if (e instanceof CloudError && (MAPPED as readonly string[]).includes(e.code)) throw new BackendError(e.code as (typeof MAPPED)[number])
   if (e instanceof CloudError && e.code === 'conflict') throw new BackendError('unreachable', 'conflict')
   throw e
 }
 const cloudBackend: Backend = {
-  ...mockBackend,
   async connect({ name, password }) {
     try { return { name: await signInOrUp(name, password) } } catch (e) { mapError(e) }
   },
   async syncNow() { try { return await syncOnce() } catch (e) { mapError(e) } },
-  async deleteAccount() {
-    try { await deleteRemote() } catch (e) { mapError(e) }
-    clearSession()
+  async getPartner() {
+    try {
+      const p = await getPartnerRemote()
+      return p.status === 'none' ? null : { name: p.name ?? '', status: p.status }
+    } catch (e) { mapError(e) }
   },
+  async createInvite() {
+    try {
+      const code = await createPartnerInvite()
+      return { link: `${location.origin}${location.pathname}#/join/${code}` }
+    } catch (e) { mapError(e) }
+  },
+  async acceptInvite(code) {
+    try { return { name: await acceptPartnerInvite(code) } } catch (e) { mapError(e) }
+  },
+  async removePartner() { try { await removePartnerRemote() } catch (e) { mapError(e) } },
+  async signOut() { await signOutRemote() },
+  async deleteAccount() { try { await deleteAccountRemote() } catch (e) { mapError(e) } },
+  async getCloudSummary() { try { return await fetchCloudSummary() } catch (e) { mapError(e) } },
+  async getCloudSnapshot() { try { return (await fetchRemote())?.snapshot ?? null } catch (e) { mapError(e) } },
+  async deleteCloudData() { try { await deleteCloudData() } catch (e) { mapError(e) } },
+  async signOutEverywhere() { try { await signOutEverywhereRemote() } catch (e) { mapError(e) } },
 }
 
 export const backend: Backend = cloud.enabled ? cloudBackend : mockBackend

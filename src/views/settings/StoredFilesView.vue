@@ -16,7 +16,7 @@ onMounted(() => { files.value = listStoredFiles() })
 function toggle(f: StoredFile) {
   if (open.value === f.key) { open.value = null; shown.value = null; return }
   open.value = f.key
-  shown.value = previewStored(localStorage.getItem(f.key) ?? '')
+  shown.value = previewStored(localStorage.getItem(f.key) ?? '', undefined, f.key)
 }
 const label = (f: StoredFile) => t(`settings.files.kind.${f.kind}`)
 </script>
@@ -24,7 +24,7 @@ const label = (f: StoredFile) => t(`settings.files.kind.${f.kind}`)
 <template>
   <SettingsPage :title="t('settings.files.title')" back-to="/settings/privacy">
     <SettingsSection :note="t('settings.files.note')">
-      <p v-if="!files.length" class="rounded-xl border border-dashed border-[#9a9086] p-4 text-base text-ink" data-testid="files-empty">{{ t('settings.files.empty') }}</p>
+      <p v-if="!files.length" class="rounded-xl border border-dashed border-outline p-4 text-base text-ink" data-testid="files-empty">{{ t('settings.files.empty') }}</p>
       <ul v-else class="flex flex-col" data-testid="stored-files">
         <li v-for="f in files" :key="f.key" class="border-b border-accent">
           <button

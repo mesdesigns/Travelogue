@@ -87,10 +87,10 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
   <main v-if="trip" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16">
     <header class="flex items-center gap-2">
       <BackButton @click="goBack" />
-      <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-black">{{ t('booklets.create.title') }}</h1>
+      <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-ink">{{ t('booklets.create.title') }}</h1>
     </header>
 
-    <BookletCover :src="cover" :alt="t('booklets.create.coverAlt')" :label="trip.destination" :color-index="trip.colorIndex">
+    <BookletCover :src="cover" :alt="t('booklets.create.coverAlt')" :label="trip.destination" :color-index="trip.colorIndex" :color="trip.color">
       <input ref="fileInput" type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="onFile" />
       <button
         type="button"
@@ -116,7 +116,7 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
     <p v-if="error" ref="errorEl" tabindex="-1" role="alert" class="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger outline-none">{{ error }}</p>
 
     <div class="flex flex-col">
-      <div class="flex flex-col gap-2 rounded-t-2xl bg-[#33302e] p-4">
+      <div class="flex flex-col gap-2 rounded-t-2xl bg-dark p-4">
         <span class="text-xs text-[#b5aca2]">{{ t('booklets.create.titleLabel') }}</span>
         <span class="break-words text-base text-on-accent">{{ title }}</span>
       </div>

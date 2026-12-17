@@ -1,5 +1,6 @@
 import type { Trip } from '@/types'
 import { todayISO } from '@/utils/dates'
+import { colorKey } from '@/utils/tripColor'
 
 export type WheelSort = 'date' | 'color'
 
@@ -14,8 +15,8 @@ const byStart = (a: Trip, b: Trip) => a.start.localeCompare(b.start) || a.create
 export function orderTrips(trips: readonly Trip[], mode: WheelSort, today: string = todayISO()): Trip[] {
   const sorted = [...trips].sort(byStart)
   if (mode === 'date') return sorted
-  const groups = new Map<number, Trip[]>()
-  for (const tr of sorted) groups.set(tr.colorIndex, [...(groups.get(tr.colorIndex) ?? []), tr])
+  const groups = new Map<string, Trip[]>()
+  for (const tr of sorted) groups.set(colorKey(tr), [...(groups.get(colorKey(tr)) ?? []), tr])
   const rank = (g: Trip[]) => {
     const upcoming = g.find((x) => x.end >= today)
     return upcoming ? { late: 0, start: upcoming.start } : { late: 1, start: g[0].start }
