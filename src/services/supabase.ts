@@ -6,7 +6,7 @@ import type { Trip } from '@/types'
 /** Thin fetch client for Supabase Auth + one table (no SDK: keeps the bundle small). */
 export class CloudError extends Error {
   constructor(
-    public code: 'unreachable' | 'credentials' | 'confirm-email' | 'conflict' | 'invite-invalid' | 'own-invite' | 'already-linked' | 'unknown',
+    public code: 'unreachable' | 'credentials' | 'confirm-email' | 'conflict' | 'invite-invalid' | 'own-invite' | 'already-linked' | 'unavailable' | 'unknown',
     message?: string,
   ) { super(message ?? code) }
 }
@@ -147,6 +147,7 @@ async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise
   const res = await call(`/rest/v1/rpc/${name}`, { method: 'POST', headers: headers(s.access_token), body: JSON.stringify(args) })
   if (res.status === 401) throw new CloudError('credentials')
   if (res.status >= 500) throw new CloudError('unreachable')
+  if (res.status === 404) throw new CloudError('unavailable', name) // the function is not in the project's database: schema.sql was not (fully) run
   const body = await res.json().catch(() => null)
   if (res.ok) return body as T
   const msg = String((body as { message?: string } | null)?.message ?? '')
@@ -203,6 +204,7 @@ export async function fetchSharedTrips(): Promise<SharedRow[]> {
   const s = await freshSession()
   const res = await call(`${SHARED}?select=trip_id,data,rev,deleted`, { headers: headers(s.access_token) })
   if (res.status === 401) throw new CloudError('credentials')
+  if (res.status === 404) throw new CloudError('unavailable', 'shared_trips')
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
   const rows = await res.json()
   return Array.isArray(rows) ? rows : []

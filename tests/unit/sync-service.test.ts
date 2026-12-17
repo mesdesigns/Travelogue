@@ -9,6 +9,7 @@ import { useTripsStore } from '@/stores/trips'
 // A tiny fake of the Supabase pieces we use: password auth + one table with the rev compare-and-swap.
 let row: { data: unknown; rev: number } | null
 let users: Record<string, string>
+let partnerSchema = true // false: the Supabase project never got the partner part of supabase/schema.sql
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   const url = new URL(String(input))
@@ -22,6 +23,9 @@ function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
     if (users[body.email]) return Promise.resolve(json({ error_code: 'user_already_exists' }, 422))
     users[body.email] = body.password
     return Promise.resolve(json({ access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: body.email } }))
+  }
+  if (!partnerSchema && (url.pathname.includes('/rpc/') || url.pathname.includes('shared_trips'))) {
+    return Promise.resolve(json({ code: 'PGRST202', message: 'Could not find the function in the schema cache' }, 404))
   }
   if (url.pathname === '/rest/v1/rpc/get_partner') return Promise.resolve(json({ status: 'none' }))
   if (init.method === 'POST') { if (row) return Promise.resolve(json({}, 409)); row = { data: body.data, rev: 1 }; return Promise.resolve(json(null, 201)) }
@@ -37,9 +41,18 @@ function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
 /** Pretend to be another phone: empty storage, fresh stores. */
 function newDevice() { localStorage.clear(); setActivePinia(createPinia()); return useTripsStore() }
 
-beforeEach(() => { row = null; users = {}; vi.stubGlobal('fetch', vi.fn(fakeFetch)) })
+beforeEach(() => { row = null; users = {}; partnerSchema = true; vi.stubGlobal('fetch', vi.fn(fakeFetch)) })
 
 describe('sync between two devices', () => {
+  it('still syncs personal data when the partner tables are missing on the server', async () => {
+    partnerSchema = false
+    const a = newDevice()
+    await signInOrUp('me@x.de', 'pw')
+    a.addTrip({ destination: 'Paris', start: '2027-01-01', end: '2027-01-03', colorIndex: 1 })
+    await expect(syncOnce()).resolves.toBeGreaterThan(0)
+    expect((row!.data as { trips: unknown[] }).trips).toHaveLength(1)
+  })
+
   it('a trip made on one device appears on the other, and edits go both ways', async () => {
     const a = newDevice()
     await signInOrUp('me@x.de', 'pw')

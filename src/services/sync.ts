@@ -89,7 +89,11 @@ export function syncOnce(): Promise<number> {
     const trips = useTripsStore()
     const settings = useSettingsStore()
     const local = (): SyncSnapshot => ({ ...trips.snapshot(), settings: settings.synced() })
-    const finish = async () => { await syncShared(); await pushName(); return Date.now() }
+    // Travel-partner sharing is optional: when its tables are missing on the server the personal sync still counts as done.
+    const finish = async () => {
+      try { await syncShared() } catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
+      await pushName(); return Date.now()
+    }
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await fetchRemote()
       const mine = local()
