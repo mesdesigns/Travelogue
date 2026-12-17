@@ -1,14 +1,14 @@
 import { TRIP_COLORS } from '@/types'
 import { normalizeHex } from '@/utils/tripColor'
 
-/** The profile picture: one of a few travel glyphs on a colour. Small enough to sync inside the settings. */
-export const AVATAR_GLYPHS = ['user', 'umbrella', 'airplane', 'compass', 'camera', 'mountains', 'sailboat', 'backpack', 'map-pin', 'globe', 'tent', 'bicycle', 'sun', 'binoculars', 'anchor', 'train'] as const
+/** The profile picture: one of a few animals on a colour. Small enough to sync inside the settings. */
+export const AVATAR_GLYPHS = ['paw', 'dog', 'cat', 'fox', 'wolf', 'bear', 'rabbit', 'owl', 'bird', 'fish', 'horse', 'butterfly'] as const
 export type AvatarGlyph = (typeof AVATAR_GLYPHS)[number]
 export interface Avatar { glyph: AvatarGlyph; color: string }
 
 /** Colours offered for the picture: the trip colours plus the app's own brown. */
 export const AVATAR_COLORS: readonly string[] = ['#494541', ...TRIP_COLORS]
-export const DEFAULT_AVATAR: Avatar = { glyph: 'user', color: '#494541' }
+export const DEFAULT_AVATAR: Avatar = { glyph: 'paw', color: '#494541' }
 
 /** Any stored value -> a valid avatar (unknown glyphs or colours fall back to the defaults, never throw). */
 export function parseAvatar(raw: unknown): Avatar {

@@ -1,11 +1,9 @@
 import type { Component } from 'vue'
-import {
-  PhUser, PhUmbrella, PhAirplaneTilt, PhCompass, PhCamera, PhMountains, PhSailboat, PhBackpack, PhMapPin, PhGlobeHemisphereWest,
-  PhTent, PhBicycle, PhSun, PhBinoculars, PhAnchor, PhTrain,
-} from '@phosphor-icons/vue'
+import { PhDog, PhCat, PhRabbit, PhBird, PhFish, PhHorse, PhButterfly, PhPawPrint } from '@phosphor-icons/vue'
 import type { AvatarGlyph } from '@/utils/avatar'
+import { PhFoxIcon, PhWolfIcon, PhBearIcon, PhOwlIcon } from './animalIcons'
 
 export const GLYPHS: Record<AvatarGlyph, Component> = {
-  user: PhUser, umbrella: PhUmbrella, airplane: PhAirplaneTilt, compass: PhCompass, camera: PhCamera, mountains: PhMountains, sailboat: PhSailboat,
-  backpack: PhBackpack, 'map-pin': PhMapPin, globe: PhGlobeHemisphereWest, tent: PhTent, bicycle: PhBicycle, sun: PhSun, binoculars: PhBinoculars, anchor: PhAnchor, train: PhTrain,
+  paw: PhPawPrint, dog: PhDog, cat: PhCat, fox: PhFoxIcon, wolf: PhWolfIcon, bear: PhBearIcon, rabbit: PhRabbit,
+  owl: PhOwlIcon, bird: PhBird, fish: PhFish, horse: PhHorse, butterfly: PhButterfly,
 }
