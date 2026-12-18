@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dockShortcut } from '../helpers/dock'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -30,6 +31,7 @@ async function holdTab(page: Page) {
 }
 
 test.describe('drawers slide', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test.skip(({ isMobile }) => isMobile, 'mouse gesture')
 
   test('the add sheet follows the finger while swiping up from the dock, and slides back when let go early', async ({ page }) => {

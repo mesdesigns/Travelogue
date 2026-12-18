@@ -7,12 +7,14 @@ import PlannerDayChip from '@/components/trip/PlannerDayChip.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import ActivityPill from '@/components/trip/ActivityPill.vue'
 import IdeasDrawer from '@/components/trip/IdeasDrawer.vue'
+import IdeasPanel from '@/components/trip/IdeasPanel.vue'
 import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useDragToDay'
 import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useHideDock } from '@/composables/useDockHidden'
+import { useWideScreen } from '@/composables/useWideScreen'
 import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { pullOf } from '@/composables/useDockPull'
@@ -27,6 +29,9 @@ const route = useRoute()
 const store = useTripsStore()
 const actions = usePlannerActions(() => props.id)
 const keyboardOpen = useKeyboardOpen()
+// Wide screens: the ideas live in a permanent pane next to the days, so there is no drawer, no Ideas chip and no ideas tray.
+const wide = useWideScreen()
+const panel = ref<InstanceType<typeof IdeasPanel> | null>(null)
 
 const trip = computed(() => store.byId(props.id))
 watchEffect(() => { if (trip.value) store.select(trip.value.id) })
@@ -62,7 +67,7 @@ const countOn = (d: string) => trip.value?.activities.filter((a) => a.date === d
 // ---- sheets
 // The Planner is for rough ideas and time slots: activities are edited here, but only added from Today.
 const sheet = reactive<{ open: boolean; mode: 'edit' | 'idea'; activityId?: string; ideaId?: string }>({ open: false, mode: 'idea' })
-useTripNavAction(() => { ideasOpen.value = !ideasOpen.value })
+useTripNavAction(() => { if (wide.value) panel.value?.focus(); else ideasOpen.value = !ideasOpen.value })
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 
@@ -83,10 +88,17 @@ const { drag, over, attach } = useDragToDay({
     }
   },
 })
-onMounted(() => { attach(); nextTick(() => strip.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })) })
+onMounted(() => {
+  attach()
+  nextTick(() => {
+    strip.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    if (wide.value && route.query.ideas === '1') panel.value?.focus() // "Add ideas" on Today lands in the field
+  })
+})
 // While an activity is being dragged, a small ideas tray takes the dock's place: drop it there to turn it back into an idea.
 const draggingActivity = computed(() => drag.value?.kind === 'activity')
-useHideDock(draggingActivity)
+const trayShown = computed(() => draggingActivity.value && !wide.value)
+useHideDock(trayShown)
 const dragged = computed(() => {
   if (!drag.value || !trip.value) return null
   return drag.value.kind === 'idea' ? trip.value.ideas.find((i) => i.id === drag.value!.id) : trip.value.activities.find((a) => a.id === drag.value!.id)
@@ -95,11 +107,11 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 </script>
 
 <template>
-  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10" :class="drag ? 'select-none' : ''">
+  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14" :class="drag ? 'select-none' : ''">
 
-    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
+    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll lg:mx-0 lg:px-0" role="group" :aria-label="t('planner.daysStrip')">
       <PlannerDayChip
-        :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+        v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
         drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
       />
       <PlannerDayChip
@@ -109,7 +121,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
       />
     </div>
 
-    <section class="flex flex-col gap-6" :aria-label="heading">
+    <section class="flex flex-col gap-6 lg:col-start-1" :aria-label="heading">
       <TripDayHeader :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
@@ -135,7 +147,13 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
       </div>
     </section>
 
+    <IdeasPanel
+      v-if="wide" ref="panel" class="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+      :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
+      @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
+    />
     <IdeasDrawer
+      v-else
       :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('planner')"
       @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />
@@ -145,7 +163,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 
     <Teleport to="body">
       <Transition enter-active-class="transition duration-[260ms] ease-emphasized-decelerate" enter-from-class="translate-y-6 opacity-0" leave-active-class="transition duration-150" leave-to-class="translate-y-6 opacity-0">
-        <div v-if="draggingActivity" class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto w-full max-w-[480px] px-8" style="padding-bottom: max(20px, env(safe-area-inset-bottom))">
+        <div v-if="trayShown" class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto w-full max-w-[480px] px-8" style="padding-bottom: max(20px, env(safe-area-inset-bottom))">
           <div
             data-drop-ideas data-testid="ideas-tray" aria-hidden="true"
             class="dashed-frame pointer-events-auto flex h-[76px] items-center justify-center gap-3 rounded-2xl bg-card px-4 text-base text-ink shadow-lg transition-[transform,background-color,color,box-shadow] duration-200 ease-spring-soft [--frame-inset:6px] [--frame-radius:12px]"

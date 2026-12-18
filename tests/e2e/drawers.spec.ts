@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openIdeas } from '../helpers/dock'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -18,6 +19,7 @@ async function seed(page: Page, extra: Record<string, unknown> = {}) {
 // Every drawer, sheet and dialog closes when the area outside it is tapped. Closing must be deliberate, though:
 // pressing inside a sheet and letting go outside (selecting text, a slipped thumb) must not throw the sheet away.
 test.describe('closing drawers by tapping outside', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test('the idea drawer closes when the page outside it is tapped, and stays open for taps inside', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')

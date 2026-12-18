@@ -86,9 +86,10 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
 </script>
 
 <template>
-  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 outline-none">
+  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 outline-none lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:items-start lg:gap-x-14 lg:gap-y-8">
 
-    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6">
+    <!-- wide (Figma desktop/stamps): progress on the left, "conclude" on the right, the days below in one panel with three columns -->
+    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
       <p class="text-base text-ink">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
       <div
         role="progressbar" :aria-label="t('stamps.progressLabel')" aria-valuemin="0" :aria-valuemax="progress.total" :aria-valuenow="progress.done"
@@ -98,13 +99,14 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </div>
     </section>
 
+    <div class="contents lg:col-span-2 lg:row-start-2 lg:block lg:columns-3 lg:gap-x-6 lg:rounded-3xl lg:bg-line lg:p-6 lg:[&>*]:mb-8 lg:[&>*:last-child]:mb-0">
     <EmptyStateCallout v-if="!hasPlanned" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
     <div v-else-if="!pendingDays.length" class="rounded-2xl bg-card px-6 py-8 text-center">
       <h2 class="text-xl">{{ t('stamps.allDone.title') }}</h2>
       <p class="mt-2 text-sm text-muted">{{ t('stamps.allDone.body') }}</p>
     </div>
 
-    <section v-if="days.today" class="flex flex-col gap-3">
+    <section v-if="days.today" class="flex flex-col gap-3 lg:break-inside-avoid">
       <TripDayHeader :title="dayTitle(days.today.date)" :badge="dayBadge(days.today.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
       <ul class="flex flex-col gap-2">
         <li v-for="a in days.today.activities" :key="a.id">
@@ -114,11 +116,11 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </section>
 
     <div v-if="days.earlier.length" role="group" aria-labelledby="earlier-h" class="flex flex-col gap-2">
-      <div>
+      <div class="lg:break-after-avoid-column">
         <h2 id="earlier-h" class="text-base text-ink">{{ t('stamps.earlier.title') }}</h2>
         <p class="text-sm text-muted">{{ t('stamps.earlier.hint') }}</p>
       </div>
-      <details v-for="day in days.earlier" :key="day.date" class="group rounded-2xl bg-card">
+      <details v-for="day in days.earlier" :key="day.date" class="group rounded-2xl bg-card lg:break-inside-avoid">
         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2 text-base marker:hidden [&::-webkit-details-marker]:hidden">
           <span class="min-w-0 flex-1">{{ dayTitle(day.date) }}</span>
           <span class="shrink-0 whitespace-nowrap text-sm text-muted">{{ t('stamps.earlier.toStamp', { n: toStamp(day.activities) }) }}</span>
@@ -133,11 +135,11 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </div>
 
     <div v-if="days.upcoming.length" role="group" aria-labelledby="upcoming-h" class="flex flex-col gap-4">
-      <div>
+      <div class="lg:break-after-avoid-column">
         <h2 id="upcoming-h" class="text-base text-ink">{{ t('stamps.upcoming.title') }}</h2>
         <p class="text-sm text-muted">{{ t('stamps.upcoming.hint') }}</p>
       </div>
-      <section v-for="day in days.upcoming" :key="day.date" class="flex flex-col gap-3 opacity-60">
+      <section v-for="day in days.upcoming" :key="day.date" class="flex flex-col gap-3 opacity-60 lg:break-inside-avoid">
         <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
         <ul class="flex flex-col gap-2">
           <li v-for="a in day.activities" :key="a.id">
@@ -146,8 +148,9 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
         </ul>
       </section>
     </div>
+    </div>
 
-    <details v-if="stampedCount" class="group rounded-2xl">
+    <details v-if="stampedCount" class="group rounded-2xl lg:col-span-2 lg:row-start-3">
       <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl text-base marker:hidden [&::-webkit-details-marker]:hidden">
         <span>{{ t('stamps.stampedSection', { n: stampedCount }) }}</span>
         <PhCaretDown :size="16" aria-hidden="true" class="shrink-0 text-muted transition-transform duration-300 ease-emphasized group-open:rotate-180" />
@@ -163,7 +166,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </section>
     </details>
 
-    <section v-if="hasPlanned" class="flex flex-col gap-2">
+    <section v-if="hasPlanned" class="flex flex-col gap-2 lg:col-start-2 lg:row-start-1 lg:w-[500px] lg:justify-self-end">
       <ActionButton :disabled="!concludeOpen" aria-describedby="conclude-hint" @click="conclude">
         <template #icon><PhBookBookmark :size="24" /></template>
         {{ t('stamps.conclude') }}

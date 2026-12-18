@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dockShortcut, dockSwipeUp, openIdeas } from '../helpers/dock'
 import { mixColor } from '../helpers/color'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -22,6 +23,7 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 const dock = (page: Page) => page.getByRole('navigation', { name: 'Trip navigation' })
 
 test.describe('dock shortcut: hold the current tab and swipe up', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test('there is no round action button any more', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
@@ -82,6 +84,7 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
 })
 
 test.describe('the dock steps aside', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // drawer layout; wide-layout.spec.ts covers the panes
   test('while a sheet is open, and returns when it closes', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
@@ -117,6 +120,7 @@ test.describe('the dock steps aside', () => {
 })
 
 test.describe('turning an activity back into an idea', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // drawer layout; wide-layout.spec.ts covers the panes
   test('the edit sheet has a button for it, with undo', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')

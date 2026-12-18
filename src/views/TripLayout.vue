@@ -48,7 +48,7 @@ const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', para
 </script>
 
 <template>
-  <div v-if="trip" class="flex min-h-dvh flex-col px-8 pt-16">
+  <div v-if="trip" class="flex min-h-dvh flex-col px-8 pt-16 lg:px-14">
     <ScreenHeader :title="title" :badge="badge" @back="goBack" />
 
     <div class="flex flex-1 flex-col" style="touch-action: pan-y" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="tracking = false">
@@ -60,9 +60,10 @@ const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', para
     </RouterView>
     </div>
 
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform duration-[260ms] ease-emphasized"
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform lg:max-w-[1440px] lg:bg-none lg:px-14 duration-[260ms] ease-emphasized"
       :class="dockHidden ? 'translate-y-[200%]' : ''" :inert="dockHidden || undefined" :aria-hidden="dockHidden || undefined" data-testid="dock" style="padding-bottom: max(28px, env(safe-area-inset-bottom))">
-      <div class="pointer-events-auto">
+      <!-- wide: the dock stays under the tab (left column), with its own fade, instead of spanning both panes -->
+      <div class="pointer-events-auto lg:-mx-14 lg:-mt-6 lg:w-[556px] lg:bg-gradient-to-t lg:from-bg lg:from-60% lg:to-transparent lg:px-14 lg:pt-6">
         <BottomNavbar :trip-id="trip.id" :active="tab" :color-index="trip.colorIndex" :color="trip.color" @action="action?.()" />
       </div>
     </div>

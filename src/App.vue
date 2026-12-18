@@ -30,7 +30,8 @@ watchEffect(() => {
 
 <template>
   <!-- One centered "phone" column on every screen size: same behavior on mobile and desktop. -->
-  <div class="mx-auto min-h-dvh w-full max-w-[480px]">
+  <!-- Trip screens get a second pane on wide screens (see TripLayout), so their column may grow there. -->
+  <div class="mx-auto min-h-dvh w-full max-w-[480px]" :class="route.matched[0]?.path === '/trip/:id' ? 'lg:max-w-[1440px]' : ''">
     <RouterView v-slot="{ Component, route }">
       <Transition name="page" mode="out-in">
         <!-- trip tabs share one layout instance: key by trip, not by tab, so switching tabs does not remount it -->

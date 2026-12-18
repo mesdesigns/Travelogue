@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dockShortcut } from '../helpers/dock'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -21,6 +22,7 @@ async function seed(page: Page, trip: ReturnType<typeof makeTrip>) {
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
 test.describe('today', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test('the dock shortcut on Today (focus the tab, press Up) adds an activity; settings are reached from Home only', async ({ page }) => {
     await seed(page, makeTrip())
     await page.clock.install({ time: new Date(new Date().setHours(20, 30, 0, 0)) })

@@ -18,6 +18,7 @@ export default {
   emptyDay: 'Nothing planned for this day yet.',
   emptyDayHint: 'Drag an idea here from your ideas.',
   noTime: 'No time',
+  panel: { title: 'Ideas', hint: 'Drag onto a day to plan' },
   drawer: {
     title: 'Idea drawer',
     hint: 'Hold and drag to plan',

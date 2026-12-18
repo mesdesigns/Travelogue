@@ -110,7 +110,7 @@ function toggleTodo(id: string) {
 </script>
 
 <template>
-  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6">
+  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14">
 
     <div class="flex flex-col gap-3">
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
@@ -123,7 +123,7 @@ function toggleTodo(id: string) {
       </ActionButton>
     </div>
 
-    <section class="flex flex-col gap-6" :aria-labelledby="'today-heading'">
+    <section class="flex flex-col gap-6 lg:col-start-1" :aria-labelledby="'today-heading'">
       <div class="flex flex-col">
         <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
         <p class="text-sm text-muted">{{ dateLabel }}</p>
@@ -147,7 +147,8 @@ function toggleTodo(id: string) {
       </div>
     </section>
 
-    <section class="flex flex-col gap-3" aria-labelledby="todo-heading">
+    <!-- wide: the to-dos sit in the right pane, next to the day -->
+    <section class="flex flex-col gap-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-labelledby="todo-heading">
       <div class="mb-1 flex items-baseline justify-between gap-3">
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
         <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const d = new Date()
 const iso = (n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
@@ -44,6 +45,7 @@ test.describe('toast', () => {
 })
 
 test.describe('ideas drawer', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   const drawer = (p: Page) => p.getByRole('region', { name: 'Idea drawer' })
   test('drag the handle down to close it', async ({ page }) => {
     await seed(page)

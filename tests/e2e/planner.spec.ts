@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openIdeas } from '../helpers/dock'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -23,6 +24,7 @@ async function seed(page: Page, trip: ReturnType<typeof makeTrip>) {
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
 test.describe('planner', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test('shows the day strip, periods and activities', async ({ page }) => {
     await seed(page, makeTrip({ activities: [
       { id: 'a1', title: 'Coffee in Le Marais', date: plus(0), time: '09:00', category: 'food', done: false },

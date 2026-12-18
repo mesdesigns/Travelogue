@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
@@ -8,8 +8,7 @@ import CategoryChips from './CategoryChips.vue'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
 import { useHideDock } from '@/composables/useDockHidden'
 import { useOutsideTap } from '@/composables/useOutsideTap'
-import { parseIdeaText } from '@/utils/ideaText'
-import { periodOf } from '@/utils/planner'
+import { useIdeaForm } from '@/composables/useIdeaForm'
 
 // Figma: ideas-drawer (expanded). Dark sheet above the bottom bar: add-idea field + category chips + a
 // 2-row horizontally scrolling grid of idea cards. Opens from the lightbulb / the "Ideas" chip; while a drag is active
@@ -31,32 +30,7 @@ const swipe = useSwipeDismiss(() => emit('close'))
 const drawer = ref<HTMLElement | null>(null)
 // Tapping anywhere outside closes it (not while a drag is in progress, and not on the buttons that toggle it).
 useOutsideTap(drawer, computed(() => props.open && !props.dimmed), () => emit('close'))
-const text = ref('')
-const category = ref<Category>('other')
-const input = ref<HTMLInputElement | null>(null)
-
-// What the sentence turns into: "Go to "Musée d'Orsay" at 17:30" -> Musée d'Orsay, Sights & culture, evening 17:30.
-// A tag picked by hand always wins over the guess.
-const chosen = ref(false)
-const parsed = computed(() => parseIdeaText(text.value))
-const finalCategory = computed<Category>(() => (chosen.value ? category.value : (parsed.value.category ?? category.value)))
-const changed = computed(() => !!text.value.trim() && (parsed.value.title !== text.value.trim() || parsed.value.category !== null || !!parsed.value.time))
-const preview = computed(() => {
-  const p = parsed.value
-  const part = p.time ? `${t(`planner.period.${periodOf(p.time)}`)} ${p.time}` : ''
-  return [p.title, t(`planner.categories.${finalCategory.value}`), part].filter(Boolean).join(' · ')
-})
-function pick(c: Category) { category.value = c; chosen.value = true }
-
-function submit() {
-  const v = text.value.trim()
-  if (!v) { input.value?.focus(); return }
-  emit('add', parsed.value.title || v, finalCategory.value, parsed.value.time)
-  text.value = ''
-  chosen.value = false
-  category.value = 'other'
-  nextTick(() => input.value?.focus())
-}
+const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
 watch(() => props.open, (o) => { if (!o) text.value = '' })
 </script>
 
