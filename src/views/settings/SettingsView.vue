@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhCloud } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhCloud, PhSparkle } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import BackButton from '@/components/ui/BackButton.vue'
@@ -53,6 +53,7 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.support'), items: [
     { to: '/settings/help', icon: PhQuestion, text: t('settings.menu.help') },
+    { to: '/settings/whats-new', icon: PhSparkle, text: t('settings.menu.whatsNew') },
     { to: '/settings/about', icon: PhInfo, text: t('settings.menu.about') },
   ] },
 ])

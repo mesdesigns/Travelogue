@@ -23,7 +23,7 @@ export default {
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
     partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', region: 'Language',
-    reminders: 'Reminders', cloud: 'Cloud data', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', about: 'About',
+    reminders: 'Reminders', cloud: 'Cloud data', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
   },
 
   accessibility: {
@@ -199,6 +199,8 @@ export default {
     stamps: 'Stamps', stampsText: 'When you have done something, stamp it. Stamped activities collect in the Stamps tab as your journal of the trip.',
     booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Concluded trips appear as booklets on Home. To make one a live trip again, use Restore under Manage trips in Settings.',
   },
+
+  whatsNew: { title: 'What’s new', version: 'Version {version}', current: 'Current' },
 
   about: {
     title: 'About', version: 'Version', designed: 'Designed and tested by', icons: 'Icons used', iconsValue: 'Phosphor',
