@@ -2,12 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhArrowsClockwise, PhDownloadSimple, PhSignOut, PhCloudSlash, PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
-import SettingsPage from '@/components/settings/SettingsPage.vue'
+import { PhDownloadSimple, PhSignOut, PhCloudSlash, PhWarningCircle } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import CalloutCard from '@/components/settings/CalloutCard.vue'
-import ActionButton from '@/components/ui/ActionButton.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { backend } from '@/services/backend'
@@ -28,7 +26,6 @@ const router = useRouter()
 const summary = ref<CloudSummary | null>(null)
 const loading = ref(true)
 const failed = ref(false)
-const syncing = ref(false)
 const preparing = ref(false)
 const prepared = ref<{ json: string; trips: number } | null>(null)
 const signOutAsk = ref(false)
@@ -38,21 +35,12 @@ async function load() {
   try { summary.value = await backend.getCloudSummary() } catch (e) { failed.value = true; noteSyncError(e) } finally { loading.value = false }
 }
 onMounted(load)
+defineExpose({ load })
 
 const pct = computed(() => (summary.value ? Math.min(100, Math.max(summary.value.bytes > 0 ? 2 : 0, Math.round((summary.value.bytes / CLOUD_LIMIT_BYTES) * 100))) : 0))
 const when = (ms: number | string | null | undefined) => (ms ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)) : '')
 const lastError = computed(() => settings.state.sync.lastError)
 const errText = computed(() => (lastError.value ? t(`settings.cloud.err.${['unreachable', 'credentials', 'conflict'].includes(lastError.value.code) ? lastError.value.code : 'unknown'}`) : ''))
-
-async function syncNow() {
-  if (syncing.value) return
-  syncing.value = true
-  try {
-    settings.state.sync.lastSyncedAt = await backend.syncNow(); settings.state.sync.lastError = undefined
-    toast.show(t('settings.cloud.synced'))
-    await load()
-  } catch (e) { noteSyncError(e); toast.show(t('settings.sync.syncFailed'), { duration: 6000 }) } finally { syncing.value = false }
-}
 
 /** Two steps because iOS only lets a file be saved as the direct result of a tap: fetch first, then a second tap saves. */
 async function prepare() {
@@ -96,7 +84,7 @@ async function signOutAll() {
 </script>
 
 <template>
-  <SettingsPage :title="t('settings.cloud.title')" back-to="/settings">
+  <div class="flex flex-col gap-6">
     <p class="text-sm text-muted">{{ t('settings.cloud.intro') }}</p>
 
     <CalloutCard v-if="lastError" role="status">
@@ -142,14 +130,6 @@ async function signOutAll() {
           </div>
         </template>
       </template>
-      <p class="flex items-center gap-2 text-xs text-muted" data-testid="cloud-last-sync">
-        <PhCheckCircle :size="16" aria-hidden="true" />
-        {{ t('settings.cloud.lastSync') }}: {{ settings.state.sync.lastSyncedAt ? when(settings.state.sync.lastSyncedAt) : t('settings.cloud.never') }}
-      </p>
-      <ActionButton :busy="syncing" @click="syncNow">
-        <template #icon><PhArrowsClockwise :size="24" /></template>
-        {{ syncing ? t('settings.sync.syncing') : t('settings.cloud.syncNow') }}
-      </ActionButton>
     </section>
 
     <SettingsSection :label="t('settings.cloud.manage')">
@@ -177,5 +157,5 @@ async function signOutAll() {
     <SettingsSection :label="t('settings.cloud.stays')" :note="t('settings.cloud.staysBody')" />
 
     <ConfirmDialog :open="signOutAsk" :title="t('settings.cloud.signOutAllTitle')" :body="t('settings.cloud.signOutAllBody')" :confirm-label="t('settings.cloud.signOutAllAction')" @confirm="signOutAll" @cancel="signOutAsk = false" />
-  </SettingsPage>
+  </div>
 </template>

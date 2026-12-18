@@ -50,7 +50,7 @@ test.describe('install & edges', () => {
     await page.goto('/')
     const hasCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').count()
     test.skip(!hasCsp, 'CSP is injected in production builds only')
-    for (const hash of ['/', '/settings', '/settings/cloud', '/settings/privacy']) { await page.goto('/#' + hash); await page.waitForTimeout(250) }
+    for (const hash of ['/', '/settings', '/settings/sync', '/settings/privacy']) { await page.goto('/#' + hash); await page.waitForTimeout(250) }
     violations.push(...((await page.evaluate(() => (window as any).__csp ?? [])) as string[]))
     expect(violations).toEqual([])
     expect(baseURL).toBeTruthy()
