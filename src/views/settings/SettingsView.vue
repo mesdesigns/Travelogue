@@ -42,9 +42,8 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
-    // Not built yet (needs the server): shown, but not a link.
-    { to: '', icon: PhBell, text: t('settings.menu.reminders'), soon: true },
+    { to: '/settings/language-units', icon: PhGlobe, text: t('settings.menu.region') },
+    { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders') },
   ] },
   { label: t('settings.sections.data'), items: [
     ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
@@ -87,7 +86,7 @@ const groups = computed(() => [
     <TravelStatsCard />
 
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
-      <SettingsRow v-for="i in g.items" :key="i.text" :to="i.soon ? undefined : i.to" :tag="i.soon ? 'div' : 'button'" :value="i.soon ? t('settings.comingSoon') : undefined" :caret="false">
+      <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false">
         <template #icon><component :is="i.icon" :size="24" /></template>
         {{ i.text }}
       </SettingsRow>

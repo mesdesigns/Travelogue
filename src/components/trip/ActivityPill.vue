@@ -12,7 +12,7 @@ const props = defineProps<{ activity: Activity; number?: number; dragging?: bool
 defineEmits<{ open: [] }>()
 const { t, locale } = useI18n()
 const settings = useSettingsStore()
-const time = computed(() => formatTime(props.activity.time, true, locale.value))
+const time = computed(() => formatTime(props.activity.time, settings.state.hour24, locale.value))
 </script>
 
 <template>

@@ -15,6 +15,7 @@ export interface SettingsState {
   currency: Currency
   distance: DistanceUnit
   temperature: TemperatureUnit
+  hour24: boolean // times as 18:00 (true) or 6:00 pm (false)
   wheelSort: WheelSort // Home wheel: by date, or grouped by color
   reminders: { enabled: boolean; dailyStamp: boolean; tripCountdown: boolean; endOfDay: boolean; partner: boolean; stampTime: string; endOfDayTime: string }
   /** Per device: automatic sync, Wi-Fi only, last sync time, and the name last sent to the server. `autoBackup` follows the person. */
@@ -37,6 +38,7 @@ const defaults = (): SettingsState => ({
   currency: 'trip',
   distance: 'km',
   temperature: 'c',
+  hour24: true,
   wheelSort: 'date',
   reminders: { enabled: true, dailyStamp: true, tripCountdown: true, endOfDay: false, partner: true, stampTime: '18:00', endOfDayTime: '21:00' },
   sync: { auto: true, wifiOnly: false, autoBackup: true, lastSyncedAt: null },

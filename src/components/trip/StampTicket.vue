@@ -14,6 +14,7 @@ import {
 } from '@/utils/stamps'
 import { PhMapPin } from '@phosphor-icons/vue'
 import { safeLink } from '@/utils/links'
+import { formatTime } from '@/utils/planner'
 import CategoryIcon from './CategoryIcon.vue'
 import StampMark from './StampMark.vue'
 
@@ -25,7 +26,7 @@ import StampMark from './StampMark.vue'
 const props = defineProps<{ tripId: string; activity: Activity; color: string; readonly?: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ stamped: [activity: Activity]; unstamped: [activity: Activity]; settled: [id: string] }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const store = useTripsStore()
 const settings = useSettingsStore()
 const toast = useToastStore()
@@ -47,7 +48,7 @@ const finished = computed(() => phase.value === 'cut' || phase.value === 'gone' 
 
 const subtitle = computed(() => {
   const cat = te(categoryLabelKey(props.activity.category)) ? t(categoryLabelKey(props.activity.category)) : props.activity.category
-  return [props.activity.time, cat].filter(Boolean).join(' · ')
+  return [formatTime(props.activity.time, settings.state.hour24, locale.value) || undefined, cat].filter(Boolean).join(' · ')
 })
 
 function schedule() {

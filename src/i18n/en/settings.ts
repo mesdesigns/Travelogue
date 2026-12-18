@@ -44,6 +44,10 @@ export default {
     EUR: 'Euro (EUR)', USD: 'US dollar (USD)', GBP: 'British pound (GBP)', CHF: 'Swiss franc (CHF)', JPY: 'Japanese yen (JPY)',
     note: 'New trips start with this currency.',
   },
+  region: {
+    title: 'Region & units', languageRegion: 'Language & region', language: 'Language', currency: 'Currency',
+    timeDates: 'Time & dates', hour24: '24-hour time', hour24Desc: 'Shows 18:00 instead of 6:00 PM.',
+  },
   distance: { km: 'Kilometers', mi: 'Miles' },
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
 
@@ -72,7 +76,7 @@ export default {
     endOfDay: 'End of day wrap-up', endOfDayDesc: 'A short look back at the day’s stamps.',
     partner: 'Partner notifications', partnerDesc: 'When your travel partner changes the plan.',
     times: 'Times', stampTime: 'Stamp reminder', endOfDayTime: 'End of day wrap-up',
-    timesNote: 'Reminders respect your device’s notification settings.',
+    timesNote: 'Reminders respect your device’s notification settings.', timeLabel: '{name}, {time}',
   },
 
   sync: {

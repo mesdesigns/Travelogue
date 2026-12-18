@@ -44,7 +44,7 @@ async function offenders(page: Page) {
 const screens: Array<[string, string]> = [
   ['home', '/'], ['today', '/trip/t1'], ['planner', '/trip/t1/planner'], ['planner + ideas', '/trip/t1/planner?ideas=1'], ['stamps', '/trip/t1/stamps'],
   ['booklet create', '/trip/t3/booklet/new'], ['booklet', '/trip/t2/booklet'],
-  ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['language', '/settings/language'],
+  ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['language', '/settings/language'], ['region & units', '/settings/language-units'], ['currency', '/settings/currency'], ['reminders', '/settings/reminders'],
   ['manage trips', '/settings/trips'], ['privacy', '/settings/privacy'], ['wipe', '/settings/privacy/wipe'], ['help', '/settings/help'], ['about', '/settings/about'],
 ]
 
