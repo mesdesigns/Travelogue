@@ -38,3 +38,21 @@ export function travelStats(trips: readonly Trip[], today: string): TravelStats 
     .sort((a, b) => b.count - a.count)
   return { trips: trips.length, days, stamped, places: places.size, photos, categories }
 }
+
+/**
+ * Whole-percent shares for the "What you do" donut. Largest-remainder rounding so they add up to exactly 100,
+ * and a tag that has any stamps never shows 0%. Input order (most used first) is kept.
+ */
+export function categoryShares(categories: readonly { category: Category; count: number }[]): { category: Category; count: number; percent: number }[] {
+  const total = categories.reduce((n, c) => n + c.count, 0)
+  if (!total) return []
+  const raw = categories.map((c) => (c.count / total) * 100)
+  const percent = raw.map((r) => Math.max(1, Math.floor(r)))
+  let diff = 100 - percent.reduce((a, b) => a + b, 0)
+  const byRemainder = raw.map((r, i) => ({ i, rem: r - Math.floor(r) })).sort((a, b) => (diff > 0 ? b.rem - a.rem : a.rem - b.rem))
+  for (let k = 0; diff !== 0 && k < 1000; k++) {
+    const { i } = byRemainder[k % byRemainder.length]
+    if (diff > 0) { percent[i]++; diff-- } else if (percent[i] > 1) { percent[i]--; diff++ }
+  }
+  return categories.map((c, i) => ({ ...c, percent: percent[i] }))
+}

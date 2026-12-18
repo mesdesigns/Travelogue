@@ -309,6 +309,48 @@ test('the You page shows real travel stats from the trips on this device', async
   await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
 })
 
+test('the passport card swipes between map, bookshelf and what you do', async ({ page }) => {
+  await seed(page, {
+    trips: [
+      trip('t1', 'Paris', {
+        booklet: { createdAt: 2 },
+        activities: [
+          { id: 'a1', title: 'Coffee', date: '2026-10-08', category: 'food', done: true },
+          { id: 'a2', title: 'Crêpes', date: '2026-10-09', category: 'food', done: true },
+          { id: 'a3', title: 'Louvre', date: '2026-10-09', category: 'culture', done: true },
+          { id: 'a4', title: 'Park', date: '2026-10-10', category: 'nature', done: true },
+        ],
+      }),
+      trip('t2', 'Rome', { booklet: { createdAt: 2 }, colorIndex: 1 }),
+      trip('t3', 'Tokyo', { start: '2099-01-01', end: '2099-01-05' }),
+    ],
+  })
+  await page.goto('/#/you')
+  const card = page.getByTestId('passport-card')
+  await expect(card.getByTestId('travel-map')).toBeVisible()
+  await card.getByTestId('passport-dot-shelf').click()
+  await expect(card.getByRole('heading', { name: 'Bookshelf' })).toBeInViewport()
+  await expect(card.getByTestId('shelf-count')).toHaveText('2 booklets')
+  await expect(card.getByTestId('passport-dot-shelf')).toHaveAttribute('aria-current', 'true')
+  await expect(card.locator('[data-upcoming]')).toHaveCount(1) // Tokyo is still being planned
+  await card.getByTestId('passport-dot-mix').click()
+  await expect(card.getByRole('heading', { name: 'What you do' })).toBeInViewport()
+  await expect(card.locator('[data-share="food"]')).toContainText('50%')
+  await expect(card.getByTestId('category-mix')).toContainText('Foodie')
+  await card.getByTestId('passport-dot-map').click()
+  await expect(card.getByTestId('travel-map')).toBeInViewport()
+})
+
+test('the passport card shows honest empty states, no demo content', async ({ page }) => {
+  await seed(page)
+  await page.goto('/#/you')
+  const card = page.getByTestId('passport-card')
+  await card.getByTestId('passport-dot-shelf').click()
+  await expect(card.getByText('Conclude a trip and its booklet lands on your shelf.')).toBeInViewport()
+  await card.getByTestId('passport-dot-mix').click()
+  await expect(card.getByText('Stamp activities on a trip and what you like to do shows up here.')).toBeInViewport()
+})
+
 test('Reminders: master switch hides the options, switches and times are saved', async ({ page }) => {
   await seed(page)
   await page.goto('/#/you')

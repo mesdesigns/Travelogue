@@ -15,7 +15,7 @@ import type { Trip } from '@/types'
 
 // The passport map on top of Settings (Beta): every concluded trip is a dot on the world map; tapping it opens that booklet.
 // Dots that would overlap on a phone merge into one dot with a count that opens a short list.
-defineProps<{ rounded: 'all' | 'top' }>()
+defineProps<{ rounded?: 'all' | 'top'; bare?: boolean }>()
 const { t } = useI18n()
 const trips = useTripsStore()
 const router = useRouter()
@@ -64,7 +64,7 @@ const placing = ref(false)
 </script>
 
 <template>
-  <section class="relative flex flex-col gap-2 overflow-hidden bg-accent p-3 text-on-accent" :class="rounded === 'all' ? 'rounded-3xl' : 'rounded-t-3xl'" aria-labelledby="travel-map-title" data-testid="travel-map">
+  <section class="relative flex flex-col gap-2 overflow-hidden p-3 text-on-accent" :class="bare ? '' : ['bg-accent', rounded === 'all' ? 'rounded-3xl' : 'rounded-t-3xl']" aria-labelledby="travel-map-title" data-testid="travel-map">
     <div class="flex items-center gap-2 px-1">
       <h2 id="travel-map-title" class="text-sm font-medium">{{ t('settings.map.title') }}</h2>
       <span class="rounded-full bg-bg px-2 py-0.5 text-xs font-semibold text-ink" data-testid="map-beta" :title="t('settings.map.betaNote')">{{ t('settings.map.beta') }}</span>
