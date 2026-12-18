@@ -15,6 +15,7 @@ export default {
     connected: 'Connected', // extra
     changePicture: 'Change profile picture', pictureTitle: 'Profile picture', glyph: 'Picture', color: 'Colour', colorN: 'Colour {n}', done: 'Done',
     nameHint: 'Your name and picture follow you to your other devices.',
+    placeholderNote: 'Placeholder animals: the final drawings are still to come.',
     serverLabel: 'Server {server}',
     glyphs: {
       paw: 'Paw print', dog: 'Dog', cat: 'Cat', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', rabbit: 'Rabbit', owl: 'Owl', bird: 'Bird', fish: 'Fish', horse: 'Horse', butterfly: 'Butterfly',

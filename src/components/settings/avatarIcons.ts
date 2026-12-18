@@ -1,11 +1,9 @@
 import type { Component } from 'vue'
-import { PhPawPrint } from '@phosphor-icons/vue'
+import { PhDog, PhCat, PhRabbit, PhBird, PhFish, PhHorse, PhButterfly, PhPawPrint } from '@phosphor-icons/vue'
 import type { AvatarGlyph } from '@/utils/avatar'
-import {
-  PhCatIcon, PhDogIcon, PhRabbitIcon, PhFoxIcon, PhWolfIcon, PhBearIcon, PhOwlIcon, PhBirdIcon, PhFishIcon, PhHorseIcon, PhButterflyIcon,
-} from './animalIcons'
+import { PhFoxIcon, PhWolfIcon, PhBearIcon, PhOwlIcon } from './animalIcons'
 
 export const GLYPHS: Record<AvatarGlyph, Component> = {
-  paw: PhPawPrint, dog: PhDogIcon, cat: PhCatIcon, fox: PhFoxIcon, wolf: PhWolfIcon, bear: PhBearIcon, rabbit: PhRabbitIcon,
-  owl: PhOwlIcon, bird: PhBirdIcon, fish: PhFishIcon, horse: PhHorseIcon, butterfly: PhButterflyIcon,
+  paw: PhPawPrint, dog: PhDog, cat: PhCat, fox: PhFoxIcon, wolf: PhWolfIcon, bear: PhBearIcon, rabbit: PhRabbit,
+  owl: PhOwlIcon, bird: PhBird, fish: PhFish, horse: PhHorse, butterfly: PhButterfly,
 }
