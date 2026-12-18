@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The stamp itself (Figma "Shape Set" + "pulse-ring"): a four-lobed clover in the trip colour.
+// The stamp itself (Figma "Shape Set" + "pulse-ring"): a four-lobed clover in the trip color.
 defineProps<{ color: string; ring?: boolean }>()
 </script>
 

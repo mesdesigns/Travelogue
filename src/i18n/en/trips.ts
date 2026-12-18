@@ -1,4 +1,4 @@
-// trips strings (owned by the home area: trip sheet, calendar, colour swatches)
+// trips strings (owned by the home area: trip sheet, calendar, color swatches)
 export default {
   addTitle: 'Add trip',
   editTitle: 'Edit trip',
@@ -13,9 +13,9 @@ export default {
   concludeTrip: 'Conclude trip',
   holdToDelete: 'Hold to delete trip',
   todosShare: {
-    label: 'Share to-dos',
-    on: 'To-dos sync with your other devices and your travel partner.',
-    off: 'To-dos stay on this device only.',
+    label: 'Share to-dos with travel partner',
+    on: 'You and your travel partner both see and edit the to-dos.',
+    off: 'To-dos sync with your own devices, not with your travel partner.',
   },
   share: {
     label: 'Share with travel partner',
@@ -30,24 +30,24 @@ export default {
     endBeforeStart: 'The end date can’t be before the start date.',
     datesRequired: 'Choose the trip dates.',
   },
-  color: 'Trip colour',
+  color: 'Trip color',
   colors: ['Crimson', 'Terracotta', 'Green', 'Blue', 'Purple', 'Brown', 'Teal', 'Pink'],
   custom: {
-    tile: 'Custom colour',
-    saved: 'Saved colour {hex}',
-    chosen: 'Custom colour {hex}',
-    editor: 'Mix a colour',
+    tile: 'Custom color',
+    saved: 'Saved color {hex}',
+    chosen: 'Custom color {hex}',
+    editor: 'Mix a color',
     hex: 'Hex code',
     hue: 'Hue',
     saturation: 'Intensity',
     lightness: 'Brightness',
     adjusted: 'Adjusted a little so the text on it stays readable.',
     done: 'Done',
-    remove: 'Remove from saved colours',
-    removed: 'Colour removed',
+    remove: 'Remove from saved colors',
+    removed: 'Color removed',
     hexInvalid: 'Use a hex code like #2a9d8f.',
-    empty: 'Mix a colour for this trip. Colours you add are kept here for your next trips.',
-    sameNote: 'Trips with exactly the same colour share their waiting ideas.',
+    empty: 'Mix a color for this trip. Colors you add are kept here for your next trips.',
+    sameNote: 'Trips with exactly the same color share their waiting ideas.',
   },
   calendar: {
     title: 'Select trip dates',

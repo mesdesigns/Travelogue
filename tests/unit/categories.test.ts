@@ -51,7 +51,7 @@ describe('idea pool and sync data with retired tags', () => {
   })
   it('converts what an older device uploads (a copy that still has the retired tags)', () => {
     const s = useTripsStore()
-    s.applySnapshot({ version: 1, trips: [{ id: 't', destination: 'Rome', code: 'ROM', start: '2027-01-01', end: '2027-01-03', colorIndex: 0, createdAt: 1, todos: [], ideas: [], activities: [{ id: 'a', title: 'Club', date: '2027-01-02', category: 'nightlife' as never, done: false }] }], pool: [{ id: 'p', title: 'Bus', category: 'transport' as never, colorIndex: 0, from: 'x' }], poolUpdatedAt: 1, deleted: {} })
+    s.applySnapshot({ version: 1, trips: [{ id: 't', destination: 'Rome', code: 'ROM', start: '2027-01-01', end: '2027-01-03', colorIndex: 0, createdAt: 1, todos: [], ideas: [], activities: [{ id: 'a', title: 'Club', date: '2027-01-02', category: 'nightlife' as never, done: false }] }], pool: [{ id: 'p', title: 'Bus', category: 'transport' as never, colorIndex: 0, from: 'x' }], poolUpdatedAt: 1, deleted: {}, privateTodos: {} })
     expect(s.trips[0].activities[0].category).toBe('events')
     expect(s.pool[0].category).toBe('other')
   })

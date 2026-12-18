@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { parseLink } from '@/utils/links'
-import { PhLightbulb } from '@phosphor-icons/vue'
-import { computed, ref, watch } from 'vue'
+import { PhCamera, PhImage, PhLightbulb, PhTrash } from '@phosphor-icons/vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import TextField from '@/components/ui/TextField.vue'
@@ -15,6 +15,7 @@ import { usePlannerActions } from '@/composables/usePlannerActions'
 import type { Category } from '@/types'
 import { formatWeekdayDate, fromISO } from '@/utils/dates'
 import { tripDays } from '@/utils/planner'
+import { canStoreExtra, fileToCoverDataURL, ImageError, PHOTO_MAX_EDGE, PHOTO_QUALITY, PHOTO_TARGET_CHARS } from '@/utils/image'
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
 // The day strip doubles as the keyboard / screen-reader alternative to dragging.
@@ -34,23 +35,26 @@ const time = ref('')
 const error = ref('')
 const link = ref('')
 const linkError = ref('')
+const photo = ref('')
+const photoError = ref('')
+const photoBusy = ref(false)
 
 const existing = computed(() => trip.value?.activities.find((a) => a.id === props.activityId))
 const idea = computed(() => trip.value?.ideas.find((i) => i.id === props.ideaId))
 
 watch(() => props.open, (o) => {
   if (!o) return
-  error.value = ''; linkError.value = ''
+  error.value = ''; linkError.value = ''; photoError.value = ''
   const first = days.value[0] ?? ''
   const clamp = (d?: string) => (d && days.value.includes(d) ? d : first)
   if (props.mode === 'edit' && existing.value) {
     ({ title: title.value, category: category.value } = existing.value)
-    date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''; link.value = existing.value.link ?? ''
+    date.value = clamp(existing.value.date); time.value = existing.value.time ?? ''; link.value = existing.value.link ?? ''; photo.value = existing.value.photo ?? ''
   } else if (props.mode === 'idea' && idea.value) {
-    title.value = idea.value.title; category.value = idea.value.category; link.value = ''
+    title.value = idea.value.title; category.value = idea.value.category; link.value = ''; photo.value = ''
     date.value = clamp(props.defaultDate); time.value = idea.value.time ?? ''
   } else {
-    title.value = ''; link.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
+    title.value = ''; link.value = ''; photo.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
   }
 }, { immediate: true })
 
@@ -59,12 +63,31 @@ const submitLabel = computed(() => t(props.mode === 'edit' ? 'planner.sheet.save
 const weekday = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(fromISO(iso))
 const full = (iso: string) => formatWeekdayDate(iso, locale.value)
 
-function submit() {
+/** Takes the photo from the camera (phones open it straight away) or the library, shrinks it and keeps it in the form until Save. */
+async function onPhoto(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // lets the same photo be picked again
+  if (!file) return
+  photoError.value = ''; photoBusy.value = true
+  try {
+    const data = await fileToCoverDataURL(file, { maxEdge: PHOTO_MAX_EDGE, quality: PHOTO_QUALITY, targetChars: PHOTO_TARGET_CHARS })
+    if (!canStoreExtra(data.length)) photoError.value = t('planner.sheet.photoErrors.noSpace')
+    else photo.value = data
+  } catch (err) {
+    const code = err instanceof ImageError ? err.code : 'decode-failed'
+    photoError.value = t(code === 'not-image' ? 'planner.sheet.photoErrors.notImage' : code === 'encode-failed' ? 'planner.sheet.photoErrors.encode' : 'planner.sheet.photoErrors.decode')
+  } finally {
+    photoBusy.value = false
+  }
+}
+
+async function submit() {
   const name = title.value.trim()
   if (!name) { error.value = t('planner.sheet.titleRequired'); return }
   const parsed = parseLink(link.value)
   if (!parsed.ok) { linkError.value = t('planner.sheet.linkInvalid'); return }
-  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined, link: parsed.link }
+  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined, link: parsed.link, photo: photo.value || undefined }
   if (props.mode === 'edit' && existing.value) {
     store.updateActivity(props.tripId, existing.value.id, patch)
     toast.show(t('planner.sheet.saved'))
@@ -75,6 +98,10 @@ function submit() {
   } else {
     store.addActivity(props.tripId, patch)
     toast.show(t('planner.sheet.added'))
+  }
+  if (patch.photo) {
+    await nextTick() // lets the store's persistence watcher run so a full disk is reported
+    if (store.saveFailed) toast.show(t('planner.sheet.photoErrors.saveFailed'))
   }
   emit('close')
 }
@@ -120,6 +147,26 @@ function remove() {
         v-model="link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" :spellcheck="false" enterkeyhint="done"
         :label="t('planner.sheet.linkLabel')" :placeholder="t('planner.sheet.linkPlaceholder')" :invalid="!!linkError" :error="linkError"
       />
+
+      <div class="flex flex-col gap-1.5" data-testid="photo-field">
+        <span id="sheet-photo" class="text-sm text-muted">{{ t('planner.sheet.photoLabel') }}</span>
+        <img v-if="photo" :src="photo" :alt="t('planner.sheet.photoAlt', { title: title || t('planner.sheet.titlePlaceholder') })" class="aspect-[4/3] w-full rounded-2xl object-cover" data-testid="photo-preview">
+        <div class="grid gap-2" :class="photo ? 'grid-cols-3' : 'grid-cols-2'" role="group" aria-labelledby="sheet-photo">
+          <label class="press flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-card-deep px-3 text-sm font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink" :class="photoBusy ? 'opacity-60' : ''">
+            <PhCamera :size="20" aria-hidden="true" />{{ t('planner.sheet.photoTake') }}
+            <input type="file" accept="image/*" capture="environment" class="sr-only" data-testid="photo-take" :disabled="photoBusy" @change="onPhoto">
+          </label>
+          <label class="press flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-card-deep px-3 text-sm font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink" :class="photoBusy ? 'opacity-60' : ''">
+            <PhImage :size="20" aria-hidden="true" />{{ t('planner.sheet.photoChoose') }}
+            <input type="file" accept="image/*" class="sr-only" data-testid="photo-choose" :disabled="photoBusy" @change="onPhoto">
+          </label>
+          <button v-if="photo" type="button" class="press flex min-h-12 items-center justify-center gap-2 rounded-full bg-card-deep px-3 text-sm font-medium text-danger" data-testid="photo-remove" @click="photo = ''">
+            <PhTrash :size="20" aria-hidden="true" />{{ t('planner.sheet.photoRemove') }}
+          </button>
+        </div>
+        <p v-if="photoError" role="alert" class="text-sm text-danger">{{ photoError }}</p>
+        <p v-else class="text-xs text-muted">{{ t('planner.sheet.photoHint') }}</p>
+      </div>
 
       <div class="flex flex-col gap-2">
         <ActionButton type="submit">{{ submitLabel }}</ActionButton>

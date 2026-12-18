@@ -17,7 +17,7 @@ describe('wheel order', () => {
   it('by date: soonest first, ties kept stable', () => {
     expect(ids(orderTrips(list, 'date', TODAY))).toEqual(['old', 'paris-1', 'oslo', 'lisbon', 'rome-1', 'paris-2'])
   })
-  it('by colour: groups ordered by their earliest upcoming trip, each group soonest first, finished-only groups last', () => {
+  it('by color: groups ordered by their earliest upcoming trip, each group soonest first, finished-only groups last', () => {
     expect(ids(orderTrips(list, 'color', TODAY))).toEqual(['paris-1', 'rome-1', 'paris-2', 'oslo', 'lisbon', 'old'])
   })
   it('does not change the list it is given', () => {

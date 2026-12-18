@@ -1,7 +1,7 @@
 // home strings (owned by the home area)
 export default {
   yourTrips: 'Your trips',
-  settings: 'Settings',
+  settings: 'You',
   addTrip: 'Add trip',
   tripList: 'Your trips. Use the arrow keys to choose a trip, Enter to open it.',
   tripOpenHint: 'Selected. Activate to open.',
@@ -12,9 +12,9 @@ export default {
   emptyTitle: 'You currently don’t have any trips.',
   emptyBody: 'Get started by adding one below!',
   sort: {
-    date: 'By date', color: 'By colour',
-    labelDate: 'Trips are sorted by date. Group by colour instead',
-    labelColor: 'Trips are grouped by colour. Sort by date instead',
+    date: 'By date', color: 'By color',
+    labelDate: 'Trips are sorted by date. Group by color instead',
+    labelColor: 'Trips are grouped by color. Sort by date instead',
   },
   recentBooklets: 'Recent booklets',
   noBookletsTitle: 'You don’t have booklets yet.',

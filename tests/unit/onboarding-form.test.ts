@@ -25,7 +25,7 @@ describe('normalizeServer', () => {
 })
 
 describe('validateForm', () => {
-  it('returns trimmed, normalised values when valid and leaves the password untouched', () => {
+  it('returns trimmed, normalized values when valid and leaves the password untouched', () => {
     const r = validateForm({ server: ' example.com ', name: '  anna ', password: ' p w ' })
     expect(r.errors).toEqual({})
     expect(r.clean).toEqual({ server: 'https://example.com', name: 'anna', password: ' p w ' })

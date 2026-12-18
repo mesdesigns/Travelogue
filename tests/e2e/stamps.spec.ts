@@ -37,7 +37,7 @@ const MULTI = {
 }
 
 test.describe('stamps by day', () => {
-  test('today is open, earlier days are collapsed catch-up lists, later days are greyed and cannot be stamped', async ({ page }) => {
+  test('today is open, earlier days are collapsed catch-up lists, later days are grayed and cannot be stamped', async ({ page }) => {
     await seed(page, MULTI)
     await page.goto('/#/trip/t1/stamps')
     await expect(ticket(page, 'Today brunch')).toBeEnabled()
@@ -72,7 +72,7 @@ test.describe('stamps by day', () => {
     expect((await stored(page)).activities[3].done).toBe(false)
   })
 
-  test('before the trip every day is greyed', async ({ page }) => {
+  test('before the trip every day is grayed', async ({ page }) => {
     await seed(page, MULTI, new Date(2026, 11, 20, 12))
     await page.goto('/#/trip/t1/stamps')
     await expect(page.getByRole('group', { name: /Earlier days/ })).toHaveCount(0)

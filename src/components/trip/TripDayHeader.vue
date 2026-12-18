@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tripColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
-// Figma: trip-day-header — date heading with a trip-coloured pill ("1st day", "Day 3", "Today").
+// Figma: trip-day-header — date heading with a trip-colored pill ("1st day", "Day 3", "Today").
 const props = defineProps<{ title: string; badge?: string; colorIndex: number; color?: string }>()
 </script>
 

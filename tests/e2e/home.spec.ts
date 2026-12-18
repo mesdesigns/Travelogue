@@ -59,7 +59,7 @@ test('date range calendar: pick a range with the keyboard and apply', async ({ p
   await expect(page.getByText('5 days in total')).toBeVisible()
 })
 
-test('carousel: select neighbour by tap and keyboard, open selected, many trips', async ({ page }) => {
+test('carousel: select neighbor by tap and keyboard, open selected, many trips', async ({ page }) => {
   const trips = [
     trip('a', 'Berlin', 'BER', iso(5), iso(8), 3), trip('b', 'Lisbon', 'LIS', iso(13), iso(16), 1),
     trip('c', 'Paris', 'PAR', iso(20), iso(28), 0), trip('d', 'Rome', 'ROM', iso(54), iso(57), 2),
@@ -94,8 +94,8 @@ test('booklets row only lists concluded trips and opens the booklet', async ({ p
 test('settings button navigates', async ({ page }) => {
   await seed(page)
   await page.goto('/#/')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page).toHaveURL(/#\/settings$/)
+  await page.getByRole('button', { name: 'You' }).click()
+  await expect(page).toHaveURL(/\#\/you$/)
 })
 
 test.describe('trip wheel gestures', () => {
@@ -124,7 +124,7 @@ test.describe('trip wheel gestures', () => {
     await touchDrag(page, context, box.x + box.width / 2, box.y + box.height / 2 + 40, box.y + box.height / 2 - 80, 12, 16)
     await expect(page).toHaveURL(/#\/$/) // a drag is not a tap
     await expect(selected(page)).toHaveAccessibleName(/^Lisbon/)
-    // after settling the selected card is centred and fully visible
+    // after settling the selected card is centered and fully visible
     await page.waitForTimeout(700)
     const c = (await selected(page).boundingBox())!
     expect(Math.abs(c.y + c.height / 2 - (box.y + box.height / 2))).toBeLessThan(3)
@@ -139,7 +139,7 @@ test.describe('trip wheel gestures', () => {
     await touchDrag(page, context, x, cy + 60, cy - 60, 4, 10) // quick
     await page.waitForTimeout(900)
     const name = await selected(page).getAttribute('aria-label')
-    expect(name).not.toMatch(/^(Berlin|Lisbon)/) // travelled further than one card
+    expect(name).not.toMatch(/^(Berlin|Lisbon)/) // traveled further than one card
     // flick downward at the very top must come back to the first card, not get stuck out of range
     for (let i = 0; i < 3; i++) { await touchDrag(page, context, x, cy - 60, cy + 90, 4, 10); await page.waitForTimeout(150) }
     await page.waitForTimeout(900)
@@ -175,7 +175,7 @@ test.describe('trip wheel gestures', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await page.waitForTimeout(700) // sheet slide-in finished
-    // whatever is on top of the selected card's centre must be the sheet or backdrop, not the card
+    // whatever is on top of the selected card's center must be the sheet or backdrop, not the card
     const sel = (await page.locator('[role=option][aria-selected=true]').boundingBox())!
     const vh = await page.evaluate(() => innerHeight)
     test.skip(sel.y + sel.height / 2 >= vh, 'selected card is below the fold on this screen')
@@ -198,7 +198,7 @@ test.describe('wheel sort', () => {
     await expect(page.getByTestId('sort-toggle')).toHaveCount(0)
   })
 
-  test('by date by default; the labelled button groups by colour, is at least 44px, and the choice is remembered', async ({ page }) => {
+  test('by date by default; the labelled button groups by color, is at least 44px, and the choice is remembered', async ({ page }) => {
     await seed(page, trips(), 'c')
     await page.goto('/#/')
     expect(await order(page)).toEqual(['Paris', 'Oslo', 'Lisbon', 'Rome'])
@@ -207,12 +207,12 @@ test.describe('wheel sort', () => {
     const box = (await btn.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)
     await btn.click()
-    await expect(btn).toContainText('By colour')
-    // Paris and Rome share a colour: Paris (soonest) first, Rome right after; then Oslo, then Lisbon
+    await expect(btn).toContainText('By color')
+    // Paris and Rome share a color: Paris (soonest) first, Rome right after; then Oslo, then Lisbon
     expect(await order(page)).toEqual(['Paris', 'Rome', 'Oslo', 'Lisbon'])
     expect((await page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-settings')!).wheelSort))).toBe('color')
     await page.reload()
-    await expect(page.getByTestId('sort-toggle')).toContainText('By colour')
+    await expect(page.getByTestId('sort-toggle')).toContainText('By color')
     expect(await order(page)).toEqual(['Paris', 'Rome', 'Oslo', 'Lisbon'])
     await page.getByTestId('sort-toggle').click()
     expect(await order(page)).toEqual(['Paris', 'Oslo', 'Lisbon', 'Rome'])

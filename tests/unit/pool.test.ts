@@ -5,8 +5,8 @@ import { useTripsStore } from '@/stores/trips'
 import { STORAGE_KEYS } from '@/utils/storage'
 import { buildBackup, importBackup, parseBackup, serializeBackup } from '@/utils/backup'
 
-// The idea pool: colour means "same place". Activities you did not do, and ideas you never planned, wait in the pool of
-// the trip's colour and appear in the next trip of that colour.
+// The idea pool: color means "same place". Activities you did not do, and ideas you never planned, wait in the pool of
+// the trip's color and appear in the next trip of that color.
 function setup() {
   const s = useTripsStore()
   const paris = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-05', colorIndex: 3 })
@@ -23,7 +23,7 @@ describe('idea pool', () => {
   beforeEach(() => { setActivePinia(createPinia()); localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 0, 10, 12)) })
   afterEach(() => vi.useRealTimers())
 
-  it('concluding moves unstamped activities and unplanned ideas into the pool of the trip colour, and keeps only stamps in the booklet', () => {
+  it('concluding moves unstamped activities and unplanned ideas into the pool of the trip color, and keeps only stamps in the booklet', () => {
     const { s, paris } = setup()
     expect(s.concludeTrip(paris.id)).toBe(true)
     expect(s.pool.map((i) => i.title).sort()).toEqual(['Picnic', 'Sunset on the Seine'])
@@ -34,7 +34,7 @@ describe('idea pool', () => {
     expect(paris.booklet).toMatchObject({ skipped: 1 })
   })
 
-  it('a new trip of the same colour starts with those ideas, and they leave the pool; another colour does not', () => {
+  it('a new trip of the same color starts with those ideas, and they leave the pool; another color does not', () => {
     const { s, paris } = setup()
     s.concludeTrip(paris.id)
     const other = s.addTrip({ destination: 'Oslo', start: '2027-06-01', end: '2027-06-03', colorIndex: 1 })
@@ -44,7 +44,7 @@ describe('idea pool', () => {
     expect(s.pool).toEqual([])
   })
 
-  it('recolouring a trip into a colour with waiting ideas hands them over', () => {
+  it('recoloring a trip into a color with waiting ideas hands them over', () => {
     const { s, paris } = setup()
     s.concludeTrip(paris.id)
     const t = s.addTrip({ destination: 'Rome', start: '2027-09-01', end: '2027-09-03', colorIndex: 0 })
@@ -53,7 +53,7 @@ describe('idea pool', () => {
     expect(s.pool).toEqual([])
   })
 
-  it('if a trip of that colour is already planned, the ideas go straight into it', () => {
+  it('if a trip of that color is already planned, the ideas go straight into it', () => {
     const { s, paris } = setup()
     const later = s.addTrip({ destination: 'Paris', start: '2027-09-01', end: '2027-09-03', colorIndex: 3 })
     s.concludeTrip(paris.id)
@@ -86,7 +86,7 @@ describe('idea pool', () => {
     expect(s.restoreTrip('missing')).toBeUndefined()
   })
 
-  it('single ideas and a whole colour can be deleted, and undone', () => {
+  it('single ideas and a whole color can be deleted, and undone', () => {
     const { s, paris } = setup()
     s.concludeTrip(paris.id)
     const [first] = s.pool

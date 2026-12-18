@@ -35,7 +35,7 @@ const progress = computed(() => stampProgress(trip.value?.activities ?? []))
 const lingering = ref(new Set<string>())
 const pendingDays = computed(() =>
   trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => !a.done || lingering.value.has(a.id))) : [])
-// Today's list is open, earlier days are catch-up lists, later days are visible but greyed. The date is re-read when the
+// Today's list is open, earlier days are catch-up lists, later days are visible but grayed. The date is re-read when the
 // app comes back to the front, so a trip kept open past midnight moves on to the next day.
 const today = ref(todayISO())
 const refreshToday = () => { today.value = todayISO() }

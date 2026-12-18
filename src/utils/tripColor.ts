@@ -2,17 +2,17 @@ import { TRIP_COLORS } from '@/types'
 import { contrast, DEFAULT_BRAND } from '@/utils/brand'
 
 /**
- * Trip colours. A trip wears one of the 8 preset colours (`colorIndex`) or a custom one (`color`, #rrggbb).
+ * Trip colors. A trip wears one of the 8 preset colors (`colorIndex`) or a custom one (`color`, #rrggbb).
  * A custom trip keeps `colorIndex` too: it points at the nearest preset, so anything that only knows presets
- * (an older app version on another device, a backup read by an older build) still shows a sensible colour.
- * "Same colour" (the idea pool, the colour sort on Home) compares the real colour, see `colorKey`.
+ * (an older app version on another device, a backup read by an older build) still shows a sensible color.
+ * "Same color" (the idea pool, the color sort on Home) compares the real color, see `colorKey`.
  */
 export interface ColorFields { colorIndex: number; color?: string }
 
 const HEX6 = /^#[0-9a-f]{6}$/
 const HEX3 = /^#[0-9a-f]{3}$/
 
-/** "#ABC", "abc", "#a1b2c3" -> "#aabbcc"; null for anything that is not a colour. */
+/** "#ABC", "abc", "#a1b2c3" -> "#aabbcc"; null for anything that is not a color. */
 export function normalizeHex(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   let s = raw.trim().toLowerCase()
@@ -23,9 +23,9 @@ export function normalizeHex(raw: unknown): string | null {
 
 export const presetHex = (i: number): string => TRIP_COLORS[((i % TRIP_COLORS.length) + TRIP_COLORS.length) % TRIP_COLORS.length]
 
-/** The colour a trip shows. */
+/** The color a trip shows. */
 export const tripColor = (t: ColorFields): string => normalizeHex(t.color) ?? presetHex(t.colorIndex)
-/** Identity of a colour: two trips (or a trip and a waiting idea) with the same key are "the same place". */
+/** Identity of a color: two trips (or a trip and a waiting idea) with the same key are "the same place". */
 export const colorKey = (t: ColorFields): string => tripColor(t)
 export const sameColor = (a: ColorFields, b: ColorFields): boolean => colorKey(a) === colorKey(b)
 
@@ -54,12 +54,12 @@ export function hslToHex(h: number, s: number, l: number): string {
   return toHex([(r + m) * 255, (g + m) * 255, (b + m) * 255])
 }
 
-/** Text on a trip colour is white or the dark brown; a colour is usable when one of them reads on it (WCAG AA, 4.5:1). */
+/** Text on a trip color is white or the dark brown; a color is usable when one of them reads on it (WCAG AA, 4.5:1). */
 export const READABLE_ON_COLOR = 4.5
 export const isUsableColor = (hex: string): boolean => Math.max(contrast('#ffffff', hex), contrast(DEFAULT_BRAND, hex)) >= READABLE_ON_COLOR
 
 /**
- * The colour itself when text reads on it, otherwise the closest shade (same hue and saturation) that does.
+ * The color itself when text reads on it, otherwise the closest shade (same hue and saturation) that does.
  * Mid tones are the problem: neither white nor dark text reaches 4.5:1 on them, so they move to the nearer end.
  */
 export function usableColor(hex: string): string {
@@ -86,7 +86,7 @@ export function nearestPreset(hex: string): number {
   return best
 }
 
-/** The fields a trip stores for a chosen colour: a preset stays a plain index, anything else becomes a custom colour. */
+/** The fields a trip stores for a chosen color: a preset stays a plain index, anything else becomes a custom color. */
 export function colorFields(hex: string): ColorFields {
   const n = normalizeHex(hex) ?? presetHex(0)
   const i = (TRIP_COLORS as readonly string[]).indexOf(n)

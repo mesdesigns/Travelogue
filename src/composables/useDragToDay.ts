@@ -20,7 +20,7 @@ export const targetKey = (t: DropTarget | null) => (t ? (t.ideas ? 'ideas' : `${
  * Pointer-event drag & drop for touch, pen and mouse.
  * - Mouse: drag starts after a small movement.
  * - Touch/pen: press and hold (holdMs) to start, so normal scrolling keeps working; moving before the hold
- *   fires cancels it and the browser scrolls. Once dragging, touchmove is cancelled to stop the page scrolling.
+ *   fires cancels it and the browser scrolls. Once dragging, touchmove is canceled to stop the page scrolling.
  * Drop targets are any element with [data-drop-date] (optionally [data-drop-period]) or [data-drop-ideas].
  */
 export function useDragToDay(opts: Options) {

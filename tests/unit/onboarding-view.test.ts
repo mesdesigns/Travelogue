@@ -75,7 +75,7 @@ describe('OnboardingView', () => {
     expect(wrapper.text()).toContain(en.onboarding.errors.serverInvalid)
   })
 
-  it('connects with normalised, trimmed values, persists name + server only, and goes to welcome', async () => {
+  it('connects with normalized, trimmed values, persists name + server only, and goes to welcome', async () => {
     connect.mockResolvedValue({ name: 'anna' })
     const { wrapper, router, settings } = await setup()
     await fill(wrapper, ' example.com ', ' anna ', 's3cret-pw')
@@ -150,7 +150,7 @@ describe('OnboardingView', () => {
     expect(wrapper.text()).toContain(en.onboarding.errors.offline)
   })
 
-  it('cancelling while connecting ignores a late success', async () => {
+  it('canceling while connecting ignores a late success', async () => {
     let resolve!: (v: { name: string }) => void
     connect.mockReturnValue(new Promise((r) => { resolve = r }))
     const { wrapper, router, settings } = await setup()

@@ -9,6 +9,7 @@ import BackButton from '@/components/ui/BackButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import BackupNotice from '@/components/settings/BackupNotice.vue'
 import TravelMap from '@/components/settings/TravelMap.vue'
+import TravelStatsCard from '@/components/settings/TravelStatsCard.vue'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
 import AvatarSheet from '@/components/settings/AvatarSheet.vue'
 import { shortServer } from '@/utils/server'
@@ -19,7 +20,7 @@ const { t } = useI18n()
 const router = useRouter()
 const settings = useSettingsStore()
 
-// Figma: settings. Profile card (passport map + account) and the menu groups.
+// The You page (the old Settings): profile card (passport map + account), your travel stats and the settings menu groups.
 const account = computed(() => settings.state.account)
 // The name people see is the profile's display name (it syncs); `account.name` stays the sign-in address.
 const name = computed({
@@ -82,6 +83,8 @@ const groups = computed(() => [
         </div>
       </div>
     </div>
+
+    <TravelStatsCard />
 
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.soon ? undefined : i.to" :tag="i.soon ? 'div' : 'button'" :value="i.soon ? t('settings.comingSoon') : undefined" :caret="false">

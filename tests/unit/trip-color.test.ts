@@ -7,8 +7,8 @@ import { orderTrips } from '@/utils/tripOrder'
 import { parseBackup } from '@/utils/backup'
 import { useTripsStore } from '@/stores/trips'
 
-describe('colour helpers', () => {
-  it('reads hex colours in any spelling and rejects the rest', () => {
+describe('color helpers', () => {
+  it('reads hex colors in any spelling and rejects the rest', () => {
     expect(['#ABC', 'abc', '#a1B2c3', ' #123456 '].map(normalizeHex)).toEqual(['#aabbcc', '#aabbcc', '#a1b2c3', '#123456'])
     expect([normalizeHex('#12345'), normalizeHex('red'), normalizeHex(7), normalizeHex(undefined), normalizeHex('#gggggg')]).toEqual([null, null, null, null, null])
   })
@@ -26,27 +26,27 @@ describe('colour helpers', () => {
     expect(colorFields('#2b4e90')).toEqual({ colorIndex: 3, color: '#2b4e90' })
     expect(nearestPreset('#ff0000')).toBe(0)
   })
-  it('a custom colour wins over the index, and a damaged one falls back to the preset', () => {
+  it('a custom color wins over the index, and a damaged one falls back to the preset', () => {
     expect(tripColor({ colorIndex: 0, color: '#12ab34' })).toBe('#12ab34')
     expect(tripColor({ colorIndex: 2, color: 'nonsense' })).toBe(TRIP_COLORS[2])
     expect(tripColor({ colorIndex: 9 })).toBe(TRIP_COLORS[1])
   })
-  it('every preset is usable and usableColor makes any colour readable with white or dark text', () => {
+  it('every preset is usable and usableColor makes any color readable with white or dark text', () => {
     for (const c of TRIP_COLORS) expect(isUsableColor(c)).toBe(true)
     for (let h = 0; h < 360; h += 15) for (const s of [0, 0.3, 0.7, 1]) for (const l of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) {
       const u = usableColor(hslToHex(h, s, l))
       expect(Math.max(contrast('#ffffff', u), contrast('#2b241d', u)), `${h} ${s} ${l}`).toBeGreaterThanOrEqual(4.5)
     }
   })
-  it('does not touch a colour that already reads', () => { expect(usableColor('#12ab34')).toBe(isUsableColor('#12ab34') ? '#12ab34' : usableColor('#12ab34')); expect(usableColor('#be123c')).toBe('#be123c') })
+  it('does not touch a color that already reads', () => { expect(usableColor('#12ab34')).toBe(isUsableColor('#12ab34') ? '#12ab34' : usableColor('#12ab34')); expect(usableColor('#be123c')).toBe('#be123c') })
 })
 
-describe('custom colours in trips', () => {
+describe('custom colors in trips', () => {
   beforeEach(() => { setActivePinia(createPinia()); localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 0, 10, 12)) })
   afterEach(() => vi.useRealTimers())
   const input = { start: '2027-09-01', end: '2027-09-03' }
 
-  it('a trip can be created and recoloured with a custom colour', () => {
+  it('a trip can be created and recolored with a custom color', () => {
     const s = useTripsStore()
     const t = s.addTrip({ destination: 'Rome', ...input, colorIndex: 0, color: '#12ab34' })
     expect(t.color).toBe('#12ab34')
@@ -55,7 +55,7 @@ describe('custom colours in trips', () => {
     s.updateTrip(t.id, { colorIndex: 5 })
     expect(tripColor(s.byId(t.id)!)).toBe(TRIP_COLORS[5])
   })
-  it('"same colour" means the real colour: the idea pool only follows trips of an identical custom colour', () => {
+  it('"same color" means the real color: the idea pool only follows trips of an identical custom color', () => {
     const s = useTripsStore()
     const paris = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-05', colorIndex: 0, color: '#12ab34' })
     s.addIdea(paris.id, 'Picnic', 'food')
@@ -69,26 +69,26 @@ describe('custom colours in trips', () => {
     expect(same.ideas.map((i) => i.title)).toEqual(['Picnic'])
     expect(s.pool).toHaveLength(0)
   })
-  it('clears the waiting ideas of one custom colour', () => {
+  it('clears the waiting ideas of one custom color', () => {
     const s = useTripsStore()
     const t = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-05', colorIndex: 0, color: '#12ab34' })
     s.addIdea(t.id, 'A', 'food'); s.concludeTrip(t.id)
-    expect(s.clearPool(0)).toHaveLength(0) // preset 0 is a different colour
+    expect(s.clearPool(0)).toHaveLength(0) // preset 0 is a different color
     expect(s.clearPool('#12ab34')).toHaveLength(1)
   })
-  it('the colour sort groups identical custom colours and keeps different ones apart', () => {
+  it('the color sort groups identical custom colors and keeps different ones apart', () => {
     const mk = (id: string, start: string, color?: string) => ({ id, destination: id, code: id, start, end: start, colorIndex: 0, color, activities: [], ideas: [], todos: [], createdAt: 1 })
     const order = orderTrips([mk('a', '2027-01-01', '#12ab34'), mk('b', '2027-01-02'), mk('c', '2027-01-03', '#12ab34')], 'color', '2027-01-01').map((x) => x.id)
     expect(order).toEqual(['a', 'c', 'b'])
   })
-  it('survives an export and import, and a bad colour in a file is dropped instead of rejected', () => {
+  it('survives an export and import, and a bad color in a file is dropped instead of rejected', () => {
     const trip = { id: 't', destination: 'Rome', code: 'ROM', start: '2027-05-01', end: '2027-05-02', colorIndex: 4, color: '#12AB34', createdAt: 1, activities: [], ideas: [], todos: [] }
     const ok = parseBackup(JSON.stringify({ app: 'travelogue', format: 1, exportedAt: new Date().toISOString(), trips: [trip], prefs: {} }))
     expect(ok.ok && ok.data.trips[0].color).toBe('#12ab34')
     const bad = parseBackup(JSON.stringify({ app: 'travelogue', format: 1, exportedAt: new Date().toISOString(), trips: [{ ...trip, color: 'javascript:alert(1)' }], prefs: {} }))
     expect(bad.ok && bad.data.trips[0].color).toBeUndefined()
   })
-  it('sameColor compares real colours, not indexes', () => {
+  it('sameColor compares real colors, not indexes', () => {
     expect(sameColor({ colorIndex: 0 }, { colorIndex: 0, color: '#be123c' })).toBe(true)
     expect(sameColor({ colorIndex: 0 }, { colorIndex: 0, color: '#be123d' })).toBe(false)
   })

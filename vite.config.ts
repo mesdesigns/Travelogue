@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => ({
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          // Android 13+ themed icons recolour this silhouette to the user's wallpaper theme (only its shape/alpha is used).
+          // Android 13+ themed icons recolor this silhouette to the user's wallpaper theme (only its shape/alpha is used).
           { src: 'icons/icon-monochrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
       },

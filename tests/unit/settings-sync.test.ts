@@ -68,7 +68,7 @@ describe('settings travel between devices', () => {
   async function phone() { newDevice(); await signInOrUp('me@x.de', 'pw'); return { s: useSettingsStore(), t: useTripsStore() } }
   async function tablet(session: string) { newDevice(session); return { s: useSettingsStore(), t: useTripsStore() } }
 
-  it('name, picture, text size, motion, sort and colours reach the second device', async () => {
+  it('name, picture, text size, motion, sort and colors reach the second device', async () => {
     const a = await phone()
     a.s.state.profile.displayName = 'Dana'
     a.s.state.profile.avatar = { glyph: 'fox', color: '#2a4d8f' }

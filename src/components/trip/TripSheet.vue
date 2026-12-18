@@ -78,8 +78,8 @@ const shared = computed({
   get: () => !!trip.value?.shared,
   set: (on: boolean) => { if (trip.value) trips.setShared(trip.value.id, on) },
 })
-/** To-dos are kept on this device unless switched on. Offered when there is somewhere to share them (an account or a partner). */
-const todosAvailable = computed(() => !!trip.value && (!!settings.state.account || !!settings.state.partner || !!trip.value.todosShared))
+/** To-dos sync with your own devices; on a trip shared with the travel partner they stay private unless switched on. */
+const todosAvailable = computed(() => !!trip.value?.shared)
 const todosShared = computed({
   get: () => !!trip.value?.todosShared,
   set: (on: boolean) => { if (trip.value) trips.setTodosShared(trip.value.id, on) },

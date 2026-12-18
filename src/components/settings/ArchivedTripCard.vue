@@ -5,7 +5,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { tripColor } from '@/utils/tripColor'
 import { useHold } from './useHold'
-// Figma: archived-trip-card — colour dot, destination, dates, a Restore button and a hold-to-delete bin.
+// Figma: archived-trip-card — color dot, destination, dates, a Restore button and a hold-to-delete bin.
 const props = defineProps<{ name: string; dates: string; colorIndex: number; color?: string }>()
 const emit = defineEmits<{ view: []; restore: []; delete: [] }>()
 const { t } = useI18n()

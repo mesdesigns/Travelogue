@@ -9,7 +9,7 @@ const byStart = (a: Trip, b: Trip) => a.start.localeCompare(b.start) || a.create
 /**
  * Order of the trips on the Home wheel.
  * - date: soonest first.
- * - color: trips of the same colour together (colour means the same place), soonest first inside a group; groups are ordered
+ * - color: trips of the same color together (color means the same place), soonest first inside a group; groups are ordered
  *   by their earliest upcoming trip, and groups with nothing upcoming come last.
  */
 export function orderTrips(trips: readonly Trip[], mode: WheelSort, today: string = todayISO()): Trip[] {

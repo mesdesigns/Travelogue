@@ -34,7 +34,7 @@ describe('TimePicker: part of the day first, exact time optional, no system pick
     expect(w.props('modelValue')).toBe('')
   })
 
-  it('never renders a native time, date, select or colour control', () => {
+  it('never renders a native time, date, select or color control', () => {
     w = setup('10:00')
     expect(w.find('input[type="time"], input[type="date"], input[type="color"], select').exists()).toBe(false)
   })

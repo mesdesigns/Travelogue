@@ -8,7 +8,7 @@ export interface BookletImageModel {
   color: string
   cover?: string
   stats: { label: string; value: number }[]
-  days: { label: string; badge: string; activities: { title: string; sub: string }[] }[]
+  days: { label: string; badge: string; activities: { title: string; sub: string; photo?: string }[] }[]
   emptyText: string
   /** page footer, e.g. "Travelogue" */
   brand: string
@@ -48,6 +48,8 @@ export async function renderBookletImages(m: BookletImageModel): Promise<Blob[]>
     await document.fonts.ready
   } catch { /* system fonts will do */ }
   const cover = m.cover ? await loadImage(m.cover) : null
+  const photos = new Map<string, HTMLImageElement>() // activity photos, drawn as a thumbnail at the end of their row
+  await Promise.all(m.days.flatMap((d) => d.activities).filter((a) => a.photo).map(async (a) => { const img = await loadImage(a.photo!); if (img) photos.set(a.photo!, img) }))
   const layout = layoutBooklet(m.days.map((d) => ({ activities: d.activities.length })), {
     pageH: PAGE_H - FOOT_H, firstPageUsed: HEAD_H + COVER_H + STATS_H, dayH: DAY_H, rowH: ROW_H,
   })
@@ -100,7 +102,14 @@ export async function renderBookletImages(m: BookletImageModel): Promise<Blob[]>
         ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(M + 56, y + (ROW_H - 20) / 2, 22, 0, Math.PI * 2); ctx.fill()
         ctx.strokeStyle = onColor(m.color); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
         ctx.beginPath(); ctx.moveTo(M + 46, y + (ROW_H - 20) / 2); ctx.lineTo(M + 53, y + (ROW_H - 20) / 2 + 8); ctx.lineTo(M + 67, y + (ROW_H - 20) / 2 - 8); ctx.stroke()
-        const tx = M + 110, tw = PAGE_W - 2 * M - 110 - 28
+        const rowH = ROW_H - 20, thumb = photos.get(a.photo ?? '')
+        if (thumb) {
+          const size = rowH - 20, px = PAGE_W - M - 14 - size, k = Math.max(size / thumb.width, size / thumb.height)
+          ctx.save(); roundRect(ctx, px, y + 10, size, size, 18); ctx.clip()
+          ctx.drawImage(thumb, px + (size - thumb.width * k) / 2, y + 10 + (size - thumb.height * k) / 2, thumb.width * k, thumb.height * k)
+          ctx.restore()
+        }
+        const tx = M + 110, tw = PAGE_W - 2 * M - 110 - 28 - (thumb ? rowH - 6 : 0)
         ctx.fillStyle = DEFAULT_BRAND; ctx.font = `600 36px ${FONT}`; ctx.fillText(fitText(ctx, a.title, tw), tx, y + (a.sub ? 50 : 66))
         if (a.sub) { ctx.fillStyle = '#6b6258'; ctx.font = `500 28px ${FONT}`; ctx.fillText(fitText(ctx, a.sub, tw), tx, y + 88) }
         y += ROW_H

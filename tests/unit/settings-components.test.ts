@@ -43,7 +43,7 @@ describe('HoldToConfirmButton', () => {
     await sleep(200)
     expect(w.emitted('confirm')).toHaveLength(1)
   })
-  it('with a confirm dialog, a finished hold only asks; accepting confirms, cancelling does not', async () => {
+  it('with a confirm dialog, a finished hold only asks; accepting confirms, canceling does not', async () => {
     const w = mount(HoldToConfirmButton, { props: { label: 'Hold', duration: 60, tone: 'danger', confirmTitle: 'Delete?', confirmBody: 'Sure?', confirmLabel: 'Delete it' }, attachTo: document.body, ...opts })
     await w.get('button').trigger('pointerdown', { pointerType: 'touch' })
     await sleep(150)

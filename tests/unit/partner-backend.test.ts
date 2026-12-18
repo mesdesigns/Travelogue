@@ -4,7 +4,7 @@ vi.mock('@/services/config', () => ({ cloud: { url: 'https://x.test', anonKey: '
 import { backend, BackendError } from '@/services/backend'
 import { signInOrUp, hasSession } from '@/services/supabase'
 
-// Fake of the Postgres functions in supabase/schema.sql (their real behaviour is checked against Postgres separately).
+// Fake of the Postgres functions in supabase/schema.sql (their real behavior is checked against Postgres separately).
 let calls: { path: string; body: unknown; auth: string | null }[]
 let rpcResult: { status: number; body: unknown }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })

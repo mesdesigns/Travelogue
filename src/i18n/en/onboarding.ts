@@ -24,7 +24,7 @@ export default {
     offline: 'You’re offline. Connect to the internet and try again.',
     credentials: 'Username or password is wrong.',
     credentialsCloud: 'This email already has an account with a different password.',
-    confirmEmail: 'Check your email and confirm your address, then sign in again.',
+    confirmEmail: 'New here? Check your email and confirm your address, then sign in again. Already have an account? Check your password.',
     unknown: 'Something went wrong. Try again.',
   },
   // vue-i18n plural: 1 | n

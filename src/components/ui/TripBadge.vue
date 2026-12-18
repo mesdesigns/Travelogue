@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Figma: trip-badge (pill with name + year) — NOT the coloured date-destination badge (see TripCodeBadge).
+// Figma: trip-badge (pill with name + year) — NOT the colored date-destination badge (see TripCodeBadge).
 defineProps<{ label: string }>()
 </script>
 

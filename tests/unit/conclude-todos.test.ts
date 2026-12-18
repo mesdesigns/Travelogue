@@ -45,4 +45,15 @@ describe('store: concluding and to-dos', () => {
     expect(t.todos.map((x) => x.id)).toEqual([a.id, b.id, c.id])
     expect(t.todos[1].done).toBe(true)
   })
+
+  it('renames a to-do in place, keeping its state, and ignores blank titles', () => {
+    const s = useTripsStore()
+    const t = s.addTrip({ destination: 'Paris', start: '2027-01-03', end: '2027-01-05', colorIndex: 0 })
+    const a = s.addTodo(t.id, 'A')!
+    s.toggleTodo(t.id, a.id)
+    s.renameTodo(t.id, a.id, '  Passport ')
+    expect(t.todos[0]).toMatchObject({ id: a.id, title: 'Passport', done: true })
+    s.renameTodo(t.id, a.id, '   ')
+    expect(t.todos[0].title).toBe('Passport')
+  })
 })

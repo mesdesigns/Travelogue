@@ -67,6 +67,7 @@ function parseTrip(raw: unknown, i: number): Trip {
       id: o.id as string, title: o.title as string, date: o.date as string, category: normalizeCategory(o.category),
       done: o.done as boolean, ...(o.time !== undefined ? { time: o.time as string } : {}),
       ...(o.doneAt !== undefined ? { doneAt: o.doneAt as number } : {}),
+      ...(isStr(o.photo) && o.photo.startsWith('data:image/') ? { photo: o.photo } : {}), // anything that is not an image is dropped
       ...(isStr(o.link) && safeLink(o.link) ? { link: safeLink(o.link) as string } : {}), // an unusable link is dropped, not an error
     }
   })
@@ -94,7 +95,7 @@ function parseTrip(raw: unknown, i: number): Trip {
   return {
     id: r.id as string, destination: r.destination as string, code: r.code as string,
     start: r.start as string, end: r.end as string, colorIndex: r.colorIndex as number,
-    ...(normalizeHex(r.color) ? { color: normalizeHex(r.color) as string } : {}), // an unusable colour is dropped, the trip keeps its preset
+    ...(normalizeHex(r.color) ? { color: normalizeHex(r.color) as string } : {}), // an unusable color is dropped, the trip keeps its preset
     ...(isValidPlace(r.place) ? { place: { lat: r.place.lat, lon: r.place.lon } } : {}),
     ...(r.todosShared === true ? { todosShared: true } : {}),
     activities, ideas, todos, ...(booklet ? { booklet } : {}), createdAt: r.createdAt as number,

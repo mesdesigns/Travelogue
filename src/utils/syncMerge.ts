@@ -1,4 +1,4 @@
-import type { PoolIdea, Trip } from '@/types'
+import type { PoolIdea, Todo, Trip } from '@/types'
 import { emptySynced, mergeSynced, parseSynced, sameSynced, type SyncedSettings } from '@/utils/syncSettings'
 
 /** What travels between devices. `selectedId` is deliberately not part of it: each device remembers its own. */
@@ -9,13 +9,25 @@ export interface SyncSnapshot {
   poolUpdatedAt: number
   /** Trip id -> when it was deleted. Without this a trip deleted on one device would come back from the other. */
   deleted: Record<string, number>
+  /** To-dos of trips shared with the travel partner but not shared as to-dos: they sync between your devices through here. */
+  privateTodos: Record<string, PrivateTodos>
   /** Profile and preferences, merged setting by setting (see utils/syncSettings.ts). */
   settings: SyncedSettings
 }
 
-export const emptySnapshot = (): SyncSnapshot => ({ version: 1, trips: [], pool: [], poolUpdatedAt: 0, deleted: {}, settings: emptySynced() })
+export interface PrivateTodos { at: number; todos: Todo[] }
+
+export const emptySnapshot = (): SyncSnapshot => ({ version: 1, trips: [], pool: [], poolUpdatedAt: 0, deleted: {}, privateTodos: {}, settings: emptySynced() })
 
 const stamp = (t: Trip) => t.updatedAt ?? t.createdAt ?? 0
+
+/** A trip the app can open: the fields every screen reads must exist. Missing ideas/to-do lists are filled in rather than losing the trip. */
+function usableTrip(raw: unknown): Trip | null {
+  const t = raw as Partial<Trip> | null
+  if (!t || typeof t !== 'object' || typeof t.id !== 'string' || typeof t.destination !== 'string') return null
+  if (typeof t.start !== 'string' || typeof t.end !== 'string' || !Array.isArray(t.activities)) return null
+  return { ...t, ideas: Array.isArray(t.ideas) ? t.ideas : [], todos: Array.isArray(t.todos) ? t.todos : [] } as Trip
+}
 
 /** Accepts whatever the server returned and drops anything that is not the expected shape. */
 export function parseSnapshot(raw: unknown): SyncSnapshot {
@@ -24,10 +36,15 @@ export function parseSnapshot(raw: unknown): SyncSnapshot {
   if (o.deleted && typeof o.deleted === 'object') {
     for (const [k, v] of Object.entries(o.deleted)) if (typeof v === 'number') deleted[k] = v
   }
+  const privateTodos: Record<string, PrivateTodos> = {}
+  if (o.privateTodos && typeof o.privateTodos === 'object') {
+    for (const [k, v] of Object.entries(o.privateTodos)) if (v && typeof v.at === 'number' && Array.isArray(v.todos)) privateTodos[k] = v
+  }
   return {
     version: 1,
-    trips: Array.isArray(o.trips) ? o.trips.filter((t) => t && typeof t.id === 'string') : [],
-    pool: Array.isArray(o.pool) ? o.pool : [],
+    privateTodos,
+    trips: Array.isArray(o.trips) ? o.trips.flatMap((t) => { const ok = usableTrip(t); return ok ? [ok] : [] }) : [],
+    pool: Array.isArray(o.pool) ? o.pool.filter((i) => i && typeof i === 'object' && typeof i.id === 'string' && typeof i.title === 'string') : [],
     poolUpdatedAt: typeof o.poolUpdatedAt === 'number' ? o.poolUpdatedAt : 0,
     deleted,
     settings: parseSynced(o.settings),
@@ -57,6 +74,9 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
   const trips = picked.filter((t) => !(t.id in deleted) || stamp(t) > deleted[t.id])
   for (const t of trips) delete deleted[t.id] // alive again: the old delete no longer applies
 
+  const privateTodos: Record<string, PrivateTodos> = { ...remote.privateTodos }
+  for (const [id, l] of Object.entries(local.privateTodos)) if (!privateTodos[id] || l.at >= privateTodos[id].at) privateTodos[id] = l
+
   const remotePool = remote.poolUpdatedAt > local.poolUpdatedAt
   return {
     version: 1,
@@ -64,6 +84,7 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
     pool: remotePool ? remote.pool : local.pool,
     poolUpdatedAt: Math.max(local.poolUpdatedAt, remote.poolUpdatedAt),
     deleted,
+    privateTodos,
     settings: mergeSynced(local.settings, remote.settings),
   }
 }
@@ -73,6 +94,7 @@ export function sameSnapshot(a: SyncSnapshot, b: SyncSnapshot): boolean {
   const norm = (s: SyncSnapshot) => JSON.stringify({
     t: [...s.trips].sort((x, y) => x.id.localeCompare(y.id)), p: s.pool, u: s.poolUpdatedAt,
     d: Object.entries(s.deleted).sort(([x], [y]) => x.localeCompare(y)),
+    v: Object.entries(s.privateTodos).sort(([x], [y]) => x.localeCompare(y)),
   })
   return norm(a) === norm(b) && sameSynced(a.settings, b.settings)
 }

@@ -5,18 +5,18 @@ import type { Trip } from '@/types'
 import { tripColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
 
-// One ticket design for the Home wheel and the Today screen. The left stub is filled with the trip colour and carries the
+// One ticket design for the Home wheel and the Today screen. The left stub is filled with the trip color and carries the
 // trip code and the trip dates; a perforation with real punched notches (cut out with a mask, so whatever is behind shows
 // through) separates it from the status line.
 const props = defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex' | 'color'>; title: string; subtitle: string }>()
 const bg = computed(() => tripColor(props.trip))
-const fg = computed(() => onColor(bg.value)) // white on dark colours, dark brown on the pale ones
+const fg = computed(() => onColor(bg.value)) // white on dark colors, dark brown on the pale ones
 </script>
 
 <template>
   <span class="block w-full drop-shadow-[0_2px_3px_rgba(43,36,29,0.12)]">
     <span class="ticket relative flex min-h-[92px] w-full items-stretch overflow-hidden rounded-3xl bg-card text-left">
-      <!-- stub: trip colour, code and dates -->
+      <!-- stub: trip color, code and dates -->
       <span class="relative flex w-[124px] shrink-0 flex-col items-center justify-center gap-1 px-2 py-3 text-center" :style="{ background: bg, color: fg }">
         <span class="text-[1.75rem] font-extrabold leading-none" style="font-variation-settings: 'opsz' 96, 'wdth' 100">{{ trip.code }}</span>
         <span class="text-xs leading-tight">{{ subtitle }}</span>

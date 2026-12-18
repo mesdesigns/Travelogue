@@ -11,9 +11,9 @@ import { hexToHsl, hslToHex, normalizeHex, usableColor } from '@/utils/tripColor
 import { onColor } from '@/utils/brand'
 import TextField from '@/components/ui/TextField.vue'
 
-// Figma: trip-color-swatches. There are no ready-made colours: the swatches are the colours this person mixed before
-// (they follow the person to every device), and a last tile mixes a new one. Done / saving a trip adds the colour as a swatch.
-// The value is the colour itself (#rrggbb). `keep` pins the colour a trip already has, so it can be picked again after trying another.
+// Figma: trip-color-swatches. There are no ready-made colors: the swatches are the colors this person mixed before
+// (they follow the person to every device), and a last tile mixes a new one. Done / saving a trip adds the color as a swatch.
+// The value is the color itself (#rrggbb). `keep` pins the color a trip already has, so it can be picked again after trying another.
 const props = defineProps<{ keep?: string }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
@@ -24,7 +24,7 @@ const refs = ref<HTMLElement[]>([])
 const fallback = TRIP_COLORS[0] as string
 const current = computed(() => normalizeHex(model.value) ?? fallback)
 const pinned = computed(() => normalizeHex(props.keep))
-/** The colours this person added (plus the trip's own colour). Nothing is offered that they did not choose themselves. */
+/** The colors this person added (plus the trip's own color). Nothing is offered that they did not choose themselves. */
 const saved = computed(() => {
   const list = [...settings.state.customColors]
   const pin = pinned.value
@@ -36,7 +36,7 @@ const options = computed<Option[]>(() => [
   ...saved.value.map((hex) => ({ kind: 'color' as const, hex, label: t('trips.custom.saved', { hex }) })),
   { kind: 'tile' as const },
 ])
-/** The tile stands for the colour being mixed: it shows it (and is checked) while it is not one of the swatches, or while the mixer is open. */
+/** The tile stands for the color being mixed: it shows it (and is checked) while it is not one of the swatches, or while the mixer is open. */
 const tileChecked = computed(() => !saved.value.includes(current.value) || editing.value)
 const checkedIndex = computed(() => {
   const i = options.value.findIndex((o) => o.kind === 'color' && o.hex === current.value)
@@ -69,7 +69,7 @@ function onSlide(part: 'h' | 's' | 'l', v: number) {
   adjusted.value = fixed !== hex
   model.value = fixed
   hexText.value = fixed
-  // keep the thumbs where the person put them unless the colour had to move (then they follow it)
+  // keep the thumbs where the person put them unless the color had to move (then they follow it)
   hsl.value = fixed === hex ? next : hexToHsl(fixed)
   hexError.value = ''
   sliding = false

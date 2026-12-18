@@ -206,7 +206,7 @@ test.describe('idea drawer', () => {
   }
   const pool = (page: Page) => storedPool(page)
 
-  test('Manage trips shows the waiting ideas per colour; delete one or a whole colour, with undo', async ({ page }) => {
+  test('Manage trips shows the waiting ideas per color; delete one or a whole color, with undo', async ({ page }) => {
     await seedPool(page)
     await page.goto('/#/settings/trips')
     const list = page.getByTestId('idea-pool')
@@ -225,7 +225,7 @@ test.describe('idea drawer', () => {
     expect(await pool(page)).toHaveLength(3)
   })
 
-  test('a new trip in the same colour starts with the waiting ideas', async ({ page }) => {
+  test('a new trip in the same color starts with the waiting ideas', async ({ page }) => {
     await seedPool(page)
     await page.goto('/#/')
     await page.getByTestId('add-trip').click()

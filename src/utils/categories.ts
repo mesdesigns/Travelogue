@@ -16,7 +16,7 @@ export const CATEGORY_ICONS: Record<Category, Component> = {
 
 export const categoryLabelKey = (c: Category) => `planner.categories.${c}`
 
-/** Dot colours from the Figma idea-card variants. */
+/** Dot colors from the Figma idea-card variants. */
 export const CATEGORY_COLORS: Record<Category, string> = {
   food: '#d4637f',
   culture: '#5f88c8',

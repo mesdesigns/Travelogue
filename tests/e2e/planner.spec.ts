@@ -109,10 +109,13 @@ test.describe('planner', () => {
     const card = page.getByRole('button', { name: /Louvre highlights/ })
     const chip = page.locator(`[data-drop-date="${plus(2)}"]`)
     const c = (await card.boundingBox())!, d = (await chip.boundingBox())!
+    const drawerBox = page.getByRole('region', { name: 'Idea drawer' })
+    const fullHeight = (await drawerBox.boundingBox())!.height
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
     await page.mouse.move(c.x + 40, c.y - 40, { steps: 4 })
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '0.5') // drawer dims while dragging
+    await expect(drawerBox).toHaveCSS('opacity', '0.5') // drawer dims while dragging
+    await expect.poll(async () => (await drawerBox.boundingBox())!.height).toBeLessThan(fullHeight - 60) // and shrinks to a strip
     await page.mouse.move(d.x + 20, d.y + 20, { steps: 8 })
     await page.mouse.up()
     const t = await stored(page)
@@ -121,7 +124,7 @@ test.describe('planner', () => {
 
     // and back: select that day, drag the activity onto the Ideas chip
     await chip.click()
-    await page.getByRole('button', { name: 'Close idea drawer' }).click()
+    // tapping the day chip is an outside tap and slides the drawer away by itself
     await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCount(0)
     const pill = page.getByRole('button', { name: /Louvre highlights/ })
     const p = (await pill.boundingBox())!, ideasChip = (await page.getByRole('button', { name: /^Ideas, / }).boundingBox())!

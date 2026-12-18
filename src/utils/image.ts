@@ -5,6 +5,11 @@ export const COVER_QUALITY = 0.82
 /** If the encoded cover is still bigger than this (data URL chars) we re-encode at lower quality. */
 export const COVER_TARGET_CHARS = 450_000
 
+/** Activity photos are small: a trip can have many of them and they all live in localStorage. */
+export const PHOTO_MAX_EDGE = 900
+export const PHOTO_QUALITY = 0.78
+export const PHOTO_TARGET_CHARS = 140_000
+
 export type ImageErrorCode = 'not-image' | 'decode-failed' | 'encode-failed'
 export class ImageError extends Error {
   constructor(public code: ImageErrorCode) { super(code) }
@@ -56,7 +61,7 @@ async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: n
 }
 
 /** Resize + compress an image file to a JPEG data URL (longer edge <= maxEdge). */
-export async function fileToCoverDataURL(file: File, opts: { maxEdge?: number; quality?: number } = {}): Promise<string> {
+export async function fileToCoverDataURL(file: File, opts: { maxEdge?: number; quality?: number; targetChars?: number } = {}): Promise<string> {
   if (!file.type.startsWith('image/')) throw new ImageError('not-image')
   const img = await decode(file)
   try {
@@ -73,7 +78,7 @@ export async function fileToCoverDataURL(file: File, opts: { maxEdge?: number; q
     while (quality !== null) {
       out = canvas.toDataURL('image/jpeg', quality)
       if (!out.startsWith('data:image/jpeg')) throw new ImageError('encode-failed')
-      if (out.length <= COVER_TARGET_CHARS) break
+      if (out.length <= (opts.targetChars ?? COVER_TARGET_CHARS)) break
       quality = nextQuality(quality)
     }
     return out

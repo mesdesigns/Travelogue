@@ -7,7 +7,7 @@
  */
 export interface Place { lat: number; lon: number }
 
-// name;other name | latitude | longitude  (city centre, or the middle of a region / country)
+// name;other name | latitude | longitude  (city center, or the middle of a region / country)
 const RAW = `
 Paris|48.86|2.35
 London|51.51|-0.13

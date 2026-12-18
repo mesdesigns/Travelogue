@@ -65,7 +65,7 @@ export function interp(table: readonly number[], d: number): number {
   return lerp(table[i], table[i + 1], d - i)
 }
 
-/** Visual state of a card that is `d = index - pos` cards away from the centre. Resting frames match the Figma rings. */
+/** Visual state of a card that is `d = index - pos` cards away from the center. Resting frames match the Figma rings. */
 export const OFFSETS = [0, 104, 203, 302] as const
 export const SCALE = [1, 0.88, 0.76, 0.64] as const
 export const OPACITY = [1, 0.7, 0.4, 0] as const
@@ -76,7 +76,7 @@ export function cardVisual(d: number) {
     rotate: -Math.max(-2, Math.min(2, d)) * 6,
     scale: interp(SCALE, ad),
     opacity: interp(OPACITY, ad),
-    shadow: Math.max(0, 1 - ad), // 1 at the centre -> 0 one card away
+    shadow: Math.max(0, 1 - ad), // 1 at the center -> 0 one card away
     z: 100 - Math.round(ad * 10),
     interactive: ad < 2.5,
   }

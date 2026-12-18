@@ -119,7 +119,7 @@ async function submit() {
     reportErrors()
     return
   }
-  values.server = clean.server // show the normalised address
+  values.server = clean.server // show the normalized address
   values.name = clean.name
   if (!navigator.onLine) { if (cloud.enabled) formError.value = t('onboarding.errors.offline'); else errorKeys.server = 'offline'; reportErrors(); return }
 
@@ -209,7 +209,7 @@ onBeforeUnmount(() => { attempt++ })
         <p v-if="formError" role="alert" class="text-xs text-[#ff9d94]">{{ formError }}</p>
       </div>
 
-      <!-- Colour is set on wrappers because the global `button { color: inherit }` (unlayered) beats utilities on the button itself. -->
+      <!-- Color is set on wrappers because the global `button { color: inherit }` (unlayered) beats utilities on the button itself. -->
       <div class="w-full max-w-[338px] text-ink">
         <ActionButton type="submit" :busy="connecting" class="disabled:opacity-100!">
           <template #icon>
@@ -231,7 +231,7 @@ onBeforeUnmount(() => { attempt++ })
 <style scoped>
 /* The default dark focus outline is invisible on the dark stamp background. */
 .onboarding :focus-visible { outline-color: #f2efe9; }
-/* useKeyboardInset scrolls the focused field to the centre of the layout viewport; this margin moves that
-   centre up to the middle of the part not covered by the on-screen keyboard. */
+/* useKeyboardInset scrolls the focused field to the center of the layout viewport; this margin moves that
+   center up to the middle of the part not covered by the on-screen keyboard. */
 .onboarding :deep(input) { scroll-margin-bottom: var(--keyboard-inset, 0px); }
 </style>

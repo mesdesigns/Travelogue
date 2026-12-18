@@ -11,6 +11,7 @@ export interface Activity {
   done: boolean // "stamped"
   doneAt?: number
   link?: string // web address (for example Google Maps), http(s) only
+  photo?: string // data URL (resized JPEG) taken or picked for this activity; it shows in the booklet once the trip is concluded
 }
 
 export interface Idea {
@@ -20,10 +21,10 @@ export interface Idea {
   time?: string // HH:mm, when the idea was written with one ("... at 17:30"); used when it gets planned
 }
 
-/** An idea waiting in the pool of a colour. Colour means "same place": the pool feeds the next trip of that colour. */
+/** An idea waiting in the pool of a color. Color means "same place": the pool feeds the next trip of that color. */
 export interface PoolIdea extends Idea {
   colorIndex: number // 0–7 into TRIP_COLORS (the nearest preset when `color` is set)
-  color?: string // custom colour #rrggbb of the trip it came from
+  color?: string // custom color #rrggbb of the trip it came from
   from: string // where it came from, e.g. "Paris 2027"
 }
 
@@ -46,7 +47,7 @@ export interface Trip {
   start: string
   end: string
   colorIndex: number // 0–7 into TRIP_COLORS (the nearest preset when `color` is set)
-  color?: string // custom colour #rrggbb; wins over colorIndex when set (see utils/tripColor.ts)
+  color?: string // custom color #rrggbb; wins over colorIndex when set (see utils/tripColor.ts)
   activities: Activity[]
   ideas: Idea[]
   todos: Todo[]
@@ -54,8 +55,15 @@ export interface Trip {
   booklet?: Booklet // set once the trip is concluded into a booklet
   createdAt: number
   updatedAt?: number // last edit on any device; lets sync keep the newest copy
-  /** To-dos stay on this device unless this is true; then they travel with the trip (other devices, travel partner). */
+  /**
+   * To-dos always sync between your own devices. On a trip shared with the travel partner they stay private unless this is true.
+   * (Older versions used it as "leave this device at all": see `todosSynced`.)
+   */
   todosShared?: boolean
+  /** Only in the cloud copy: its to-do list is complete. Copies written by older versions lack it and have their to-dos stripped. */
+  todosSynced?: boolean
+  /** Shared trips only: when the private to-do list last changed (the partner's channel never carries it). */
+  todosUpdatedAt?: number
   shared?: boolean // edited together with the travel partner (synced through shared_trips instead of the personal copy)
 }
 

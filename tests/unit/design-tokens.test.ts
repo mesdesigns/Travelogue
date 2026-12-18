@@ -15,7 +15,7 @@ describe('design tokens', () => {
     const hits = vue.filter((f) => /\btext-black\b/.test(readFileSync(f, 'utf8')))
     expect(hits).toEqual([])
   })
-  it('text on a trip colour is chosen for contrast, not hard-coded white', () => {
+  it('text on a trip color is chosen for contrast, not hard-coded white', () => {
     const css = readFileSync('src/style.css', 'utf8')
     for (const t of ['outline', 'surface', 'chip', 'dark', 'on-dark', 'on-dark-muted']) expect(css).toContain(`--color-${t}:`)
     for (const f of ['src/components/ui/TripCodeBadge.vue', 'src/components/trip/TripDayHeader.vue', 'src/components/trip/BottomNavbar.vue', 'src/components/trip/BookletCover.vue'])

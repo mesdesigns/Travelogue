@@ -1,4 +1,4 @@
-/** Pure helpers for the onboarding form: input normalisation and validation. */
+/** Pure helpers for the onboarding form: input normalization and validation. */
 
 export type ServerError = 'serverRequired' | 'serverInvalid'
 

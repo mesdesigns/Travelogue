@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhCalendarBlank, PhGear, PhPalette, PhPlus } from '@phosphor-icons/vue'
+import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
@@ -33,7 +33,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       <div class="flex h-[42px] items-center justify-between gap-2">
         <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
-          <PhGear :size="42" weight="regular" class="text-ink" aria-hidden="true" />
+          <PhUserCircle :size="42" weight="regular" class="text-ink" aria-hidden="true" />
         </RoundIconButton>
       </div>
       <h2 class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>

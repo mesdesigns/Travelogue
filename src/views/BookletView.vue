@@ -54,7 +54,7 @@ const model = computed<BookletImageModel | null>(() => {
     stats: stats.value.map((s) => ({ label: s.label, value: s.value })),
     days: days.value.map((d) => ({
       label: formatDayLabel(d.date, locale.value), badge: t(`stamps.dayBadge.${ordinalKey(d.dayNumber)}`, { n: d.dayNumber }),
-      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category))].filter(Boolean).join(' · ') })),
+      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category))].filter(Boolean).join(' · '), photo: a.photo })),
     })),
     emptyText: t('booklets.view.empty'), brand: t('common.app.name'),
   }
@@ -134,6 +134,7 @@ const goHome = () => router.push({ name: 'home' })
       <ul class="flex flex-col gap-2">
         <li v-for="a in day.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" readonly />
+          <img v-if="a.photo" :src="a.photo" :alt="t('planner.sheet.photoAlt', { title: a.title })" class="mt-2 aspect-[4/3] w-full rounded-2xl object-cover" data-testid="booklet-photo" loading="lazy">
         </li>
       </ul>
     </section>

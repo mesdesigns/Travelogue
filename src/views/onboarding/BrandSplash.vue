@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Figma: splash-travelogue / splash-welcome. Umbrella logo above a display title on the dark stamp colour.
+// Figma: splash-travelogue / splash-welcome. Umbrella logo above a display title on the dark stamp color.
 import { useI18n } from 'vue-i18n'
 import AppLogo from '@/components/ui/AppLogo.vue'
 defineProps<{ title: string }>()

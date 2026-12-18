@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type { Idea } from '@/types'
 import { CATEGORY_COLORS } from '@/utils/categories'
 
-// Figma: idea-card (8 category variants = coloured dot). Tap opens options; press-and-hold (or mouse drag) drags it onto a day.
+// Figma: idea-card (8 category variants = colored dot). Tap opens options; press-and-hold (or mouse drag) drags it onto a day.
 defineProps<{ idea: Idea; dragging?: boolean }>()
 const { t } = useI18n()
 </script>

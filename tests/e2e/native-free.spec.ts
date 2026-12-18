@@ -28,7 +28,7 @@ test.describe('no system pickers', () => {
     ['accessibility', '/#/settings/accessibility', async (p: Page) => { void p }],
     ['language', '/#/settings/language', async (p: Page) => { void p }],
   ] as const) {
-    test(`${name}: no select, time, date or colour inputs`, async ({ page }) => {
+    test(`${name}: no select, time, date or color inputs`, async ({ page }) => {
       await seed(page)
       await page.goto(url)
       await open(page)

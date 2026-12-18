@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
@@ -23,20 +23,8 @@ const pulling = computed(() => !props.open && (props.pull ?? 0) > 0)
 const shown = computed(() => props.open || pulling.value)
 const fromPull = ref(false)
 watch(shown, (v) => { fromPull.value = v && pulling.value }, { flush: 'sync' })
-// Typing makes the drawer roomier (more ideas visible next to the field); dragging an idea out of it shrinks it to a strip
-// so the days underneath are visible. Both are animated size changes.
-// "Typing" = the field block has focus, or there is text waiting to be added. It deliberately outlasts a tap on a tag
-// (Safari does not even focus buttons), otherwise the drawer would shrink under the finger mid-tap and the tap would miss.
-const fieldFocus = ref(false)
-let blurTimer: ReturnType<typeof setTimeout> | undefined
-const typing = computed(() => fieldFocus.value || !!text.value.trim())
-function onFieldIn() { clearTimeout(blurTimer); fieldFocus.value = true }
-function onFieldOut(e: FocusEvent) {
-  if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return
-  clearTimeout(blurTimer)
-  blurTimer = setTimeout(() => { fieldFocus.value = false }, 250)
-}
-onBeforeUnmount(() => clearTimeout(blurTimer))
+// The drawer is tall by default so the field, the tags and three rows of ideas are all visible. Dragging an idea out of it
+// folds it down to a strip (handle + title) so the days underneath are visible; both are animated size changes.
 const compact = computed(() => !!props.dimmed)
 
 const swipe = useSwipeDismiss(() => emit('close'))
@@ -69,7 +57,7 @@ function submit() {
   category.value = 'other'
   nextTick(() => input.value?.focus())
 }
-watch(() => props.open, (o) => { if (!o) { text.value = ''; fieldFocus.value = false } })
+watch(() => props.open, (o) => { if (!o) text.value = '' })
 </script>
 
 <template>
@@ -90,7 +78,7 @@ watch(() => props.open, (o) => { if (!o) { text.value = ''; fieldFocus.value = f
     >
       <div
         class="flex flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl transition-[max-height] duration-[420ms] ease-emphasized"
-        :class="typing && !compact ? 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))]' : 'max-h-[min(360px,60dvh)]'"
+        :class="compact ? 'max-h-[150px]' : 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))]'"
         :style="swipe.style.value"
       >
         <!-- Grab zone: handle + title row. Drag it down to close (a tap on the handle closes too). -->
@@ -105,7 +93,7 @@ watch(() => props.open, (o) => { if (!o) { text.value = ''; fieldFocus.value = f
         </div>
         <!-- Field, preview and tags fold away while an idea is being dragged out (grid 1fr -> 0fr animates the height). -->
         <div class="grid transition-[grid-template-rows,margin] duration-[360ms] ease-emphasized" :class="compact ? '-mb-3 grid-rows-[0fr]' : 'grid-rows-[1fr]'" :inert="compact || undefined">
-          <div class="flex min-h-0 flex-col gap-3 overflow-hidden transition-opacity duration-200" :class="compact ? 'opacity-0' : ''" @focusin="onFieldIn" @focusout="onFieldOut">
+          <div class="flex min-h-0 flex-col gap-3 overflow-hidden transition-opacity duration-200" :class="compact ? 'opacity-0' : ''">
             <form class="flex items-end gap-2" novalidate @submit.prevent="submit">
               <label class="min-w-0 flex-1">
                 <span class="sr-only">{{ t('planner.drawer.fieldLabel') }}</span>
@@ -124,14 +112,18 @@ watch(() => props.open, (o) => { if (!o) { text.value = ''; fieldFocus.value = f
             <CategoryChips :model-value="finalCategory" dark icon-only @update:model-value="pick" />
           </div>
         </div>
-        <ul
-          v-if="ideas.length" :aria-label="t('planner.drawer.list')"
-          class="grid auto-cols-[156px] grid-flow-col gap-[7px] overflow-x-auto rounded-lg bg-outline p-[3px] transition-[max-height] duration-[420ms] ease-emphasized thin-scroll"
-          :class="typing && !compact ? 'max-h-[176px] grid-rows-3' : 'max-h-[112px] grid-rows-2'"
-          style="touch-action: pan-x pan-y"
-        >
-          <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>
-        </ul>
+        <!-- The idea grid folds away too while dragging (same grid 1fr -> 0fr trick). -->
+        <div v-if="ideas.length" class="grid transition-[grid-template-rows,margin] duration-[360ms] ease-emphasized" :class="compact ? '-mb-3 grid-rows-[0fr]' : 'grid-rows-[1fr]'" :inert="compact || undefined">
+          <div class="min-h-0 overflow-hidden rounded-lg">
+            <ul
+              :aria-label="t('planner.drawer.list')"
+              class="grid max-h-[176px] auto-cols-[156px] grid-flow-col grid-rows-3 gap-[7px] overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll"
+              style="touch-action: pan-x pan-y"
+            >
+              <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>
+            </ul>
+          </div>
+        </div>
         <p v-else class="rounded-lg border border-dashed border-outline px-3 py-4 text-sm text-on-dark">{{ t('planner.drawer.empty') }}</p>
       </div>
     </section>

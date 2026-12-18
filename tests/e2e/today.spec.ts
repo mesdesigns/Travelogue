@@ -37,8 +37,8 @@ test.describe('today', () => {
 
     await page.getByRole('button', { name: 'Back' }).click()
     await expect(page).toHaveURL(/#\/$/)
-    await page.getByRole('button', { name: 'Settings' }).click()
-    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: 'You' }).click()
+    await expect(page.getByRole('heading', { name: 'You', level: 1 })).toBeVisible()
   })
 
   test('the dock shortcut in the morning adds an activity without a time', async ({ page }) => {

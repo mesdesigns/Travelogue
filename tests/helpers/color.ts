@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test'
 
-/** There are no ready-made trip colours: open the custom tile, type a hex code and press Done (which also saves it as a swatch). */
+/** There are no ready-made trip colors: open the custom tile, type a hex code and press Done (which also saves it as a swatch). */
 export async function mixColor(sheet: Locator, hex: string) {
   await sheet.getByTestId('color-custom').click()
   const editor = sheet.getByTestId('color-editor')

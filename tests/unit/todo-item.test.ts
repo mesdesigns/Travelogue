@@ -29,3 +29,25 @@ describe('TodoItem swipe', () => {
     vi.useRealTimers(); w.unmount()
   })
 })
+
+describe('TodoItem edit', () => {
+  const mk = () => mount(TodoItem, { props: { todo: { id: 'd', title: 'Pack', done: false } }, global: { plugins: [i18n] }, attachTo: document.body })
+  it('tap title, change it, Enter emits rename', async () => {
+    const w = mk()
+    await w.find('button[aria-label^="Edit"]').trigger('click')
+    const input = w.find('input'); await input.setValue('  Pack socks ')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('rename')).toEqual([['Pack socks']])
+    expect(w.find('input').exists()).toBe(false)
+    w.unmount()
+  })
+  it('Escape, empty or unchanged text does not rename', async () => {
+    const w = mk()
+    await w.find('button[aria-label^="Edit"]').trigger('click')
+    await w.find('input').setValue('Nope'); await w.find('input').trigger('keydown', { key: 'Escape' })
+    await w.find('button[aria-label^="Edit"]').trigger('click')
+    await w.find('input').setValue('   '); await w.find('input').trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('rename')).toBeUndefined()
+    w.unmount()
+  })
+})

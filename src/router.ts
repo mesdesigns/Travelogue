@@ -22,7 +22,7 @@ export const router = createRouter({
     { path: '/trip/:id/booklet/new', name: 'booklet-create', component: () => import('@/views/BookletCreateView.vue'), props: true },
     { path: '/trip/:id/booklet', name: 'booklet', component: () => import('@/views/BookletView.vue'), props: true },
 
-    { path: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
+    { path: '/you', alias: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
     { path: '/settings/accessibility', name: 'settings-accessibility', component: () => import('@/views/settings/AccessibilityView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
     { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },

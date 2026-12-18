@@ -42,7 +42,9 @@ export async function signInOrUp(email: string, password: string): Promise<strin
     const s = toSession(await login.json()); if (!s) throw new CloudError('unknown')
     persist(s); return s.email || email
   }
-  if (login.status >= 500) throw new CloudError('unreachable')
+  if (login.status >= 500 || login.status === 429) throw new CloudError('unreachable') // server trouble or rate limit: not a reason to try creating an account
+  const loginBody = await login.json().catch(() => ({}))
+  if (loginBody.error_code === 'email_not_confirmed') throw new CloudError('confirm-email')
   const signup = await call('/auth/v1/signup', { method: 'POST', headers: headers(), body: JSON.stringify({ email, password }) })
   const body = await signup.json().catch(() => ({}))
   if (signup.ok) {
@@ -52,7 +54,7 @@ export async function signInOrUp(email: string, password: string): Promise<strin
   }
   const code = String(body.error_code ?? body.code ?? '')
   if (code === 'user_already_exists' || code === 'email_exists' || /already/i.test(String(body.msg ?? body.message ?? ''))) throw new CloudError('credentials')
-  if (signup.status >= 500) throw new CloudError('unreachable')
+  if (signup.status >= 500 || signup.status === 429) throw new CloudError('unreachable')
   throw new CloudError('unknown', String(body.msg ?? body.message ?? signup.status))
 }
 

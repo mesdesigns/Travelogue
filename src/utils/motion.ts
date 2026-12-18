@@ -7,5 +7,5 @@ export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/** Scroll behaviour for programmatic scrolling: never animated when motion is reduced. */
+/** Scroll behavior for programmatic scrolling: never animated when motion is reduced. */
 export const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth')

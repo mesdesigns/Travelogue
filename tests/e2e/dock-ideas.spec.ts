@@ -45,16 +45,29 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
   })
 
-  test('a plain tap, a swipe without holding and a hold without swiping do nothing', async ({ page, isMobile }) => {
+  test('a plain tap and a hold without swiping do nothing', async ({ page, isMobile }) => {
     test.skip(isMobile, 'mouse gesture')
     await seed(page)
     await page.goto('/#/trip/t1')
     const tab = dock(page).locator('a[aria-current="page"]')
     await tab.click()
-    await dockSwipeUp(page, { hold: 0 }) // moves before the hold time: a normal press
     await dockSwipeUp(page, { hold: 400, rise: 8 }) // held, but not far enough
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page).toHaveURL(/#\/trip\/t1$/)
+  })
+
+  test('an upward swipe works without pausing first, and a sideways one does not', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mouse gesture')
+    await seed(page)
+    await page.goto('/#/trip/t1')
+    const box = (await dock(page).locator('a[aria-current="page"]').boundingBox())!
+    const x = box.x + box.width / 2, y = box.y + box.height / 2
+    await page.mouse.move(x, y); await page.mouse.down()
+    await page.mouse.move(x + 90, y - 20, { steps: 4 }) // mostly sideways: a normal drag
+    await page.mouse.up()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await dockSwipeUp(page, { hold: 0, rise: 70 }) // no pause, a bit off-axis is fine
+    await expect(page.getByRole('dialog', { name: 'Add activity' })).toBeVisible()
   })
 
   test('the Up arrow on the focused current tab does the same, and the tab says so', async ({ page }) => {
@@ -176,37 +189,44 @@ test.describe('booklets are marked beta', () => {
   })
 })
 
-test.describe('to-dos stay on the device unless shared', () => {
+test.describe('to-dos sync with your devices, not with the travel partner', () => {
   test('Today says where the to-dos live', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     await expect(page.getByTestId('todo-scope')).toHaveText('Only on this device')
   })
 
-  test('with an account the trip sheet offers sharing them (off by default); switching it on is remembered', async ({ page }) => {
+  test('with an account a trip says its to-dos are on all your devices', async ({ page }) => {
     await seed(page, trip(), { account: { name: 'me@x.de', server: '' } })
     await page.goto('/#/trip/t1')
+    await expect(page.getByTestId('todo-scope')).toHaveText('On all your devices')
+  })
+
+  test('a trip shared with the partner keeps to-dos private until switched on; that is remembered', async ({ page }) => {
+    await seed(page, trip({ shared: true }), { account: { name: 'me@x.de', server: '' }, partner: { name: 'Sam' } })
+    await page.goto('/#/trip/t1')
+    await expect(page.getByTestId('todo-scope')).toHaveText('Just for you')
     await page.getByRole('button', { name: 'Edit trip' }).click()
     const sw = page.getByTestId('trip-todos-share')
     await expect(sw).toHaveAttribute('aria-checked', 'false')
-    await expect(sw).toContainText('To-dos stay on this device only.')
+    await expect(sw).toContainText('not with your travel partner')
     await sw.click()
     await expect(sw).toHaveAttribute('aria-checked', 'true')
     expect((await stored(page)).todosShared).toBe(true)
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('todo-scope')).toHaveText('Shared')
+    await expect(page.getByTestId('todo-scope')).toHaveText('Shared with your travel partner')
   })
 
-  test('without an account there is nothing to share them with, so no switch is offered', async ({ page }) => {
-    await seed(page)
+  test('a trip that is not shared with a partner has no to-do share switch', async ({ page }) => {
+    await seed(page, trip(), { account: { name: 'me@x.de', server: '' }, partner: { name: 'Sam' } })
     await page.goto('/#/trip/t1')
     await page.getByRole('button', { name: 'Edit trip' }).click()
     await expect(page.getByTestId('trip-todos-share')).toHaveCount(0)
   })
 })
 
-test.describe('trip colours: only the ones you add', () => {
-  test('a new trip offers no ready-made colours, just a way to mix one', async ({ page }) => {
+test.describe('trip colors: only the ones you add', () => {
+  test('a new trip offers no ready-made colors, just a way to mix one', async ({ page }) => {
     await seed(page, trip(), {})
     await page.goto('/#/')
     await page.getByTestId('add-trip').click()
@@ -215,7 +235,7 @@ test.describe('trip colours: only the ones you add', () => {
     await expect(dialog.getByTestId('color-empty-hint')).toBeVisible()
   })
 
-  test('a colour you mix becomes a swatch next time', async ({ page }) => {
+  test('a color you mix becomes a swatch next time', async ({ page }) => {
     await seed(page, trip(), {})
     await page.goto('/#/')
     await page.getByTestId('add-trip').click()
@@ -226,7 +246,7 @@ test.describe('trip colours: only the ones you add', () => {
     await page.goto('/#/')
     await page.getByTestId('add-trip').click()
     dialog = page.getByRole('dialog', { name: 'Add trip' })
-    await expect(dialog.getByRole('radio', { name: 'Saved colour #2a4d8f' })).toBeVisible()
+    await expect(dialog.getByRole('radio', { name: 'Saved color #2a4d8f' })).toBeVisible()
     await expect(dialog.getByRole('radio')).toHaveCount(2) // that swatch + the custom tile
   })
 })

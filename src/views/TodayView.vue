@@ -12,6 +12,7 @@ import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
@@ -24,6 +25,13 @@ const store = useTripsStore()
 const toast = useToastStore()
 
 const trip = computed(() => store.byId(props.id))
+const settingsStore = useSettingsStore()
+/** Where this trip's to-dos live: your devices always, the travel partner only when switched on. */
+const todoScope = computed(() => {
+  const tr = trip.value
+  if (tr?.shared) return t(tr.todosShared ? 'today.todo.scopeShared' : 'today.todo.scopeMine')
+  return t(settingsStore.state.account ? 'today.todo.scopeDevices' : 'today.todo.scopeLocal')
+})
 watchEffect(() => { if (trip.value) store.select(trip.value.id) })
 
 const today = todayISO()
@@ -134,10 +142,10 @@ function toggleTodo(id: string) {
     <section class="flex flex-col gap-3" aria-labelledby="todo-heading">
       <div class="mb-1 flex items-baseline justify-between gap-3">
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
-        <p class="text-xs text-muted" data-testid="todo-scope">{{ trip.todosShared ? t('today.todo.scopeShared') : t('today.todo.scopeLocal') }}</p>
+        <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>
       </div>
       <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" enter-active-class="transition-all duration-300 ease-emphasized-decelerate" enter-from-class="translate-y-2 opacity-0" leave-active-class="transition-all duration-300 ease-in" leave-to-class="-translate-x-4 opacity-0" move-class="transition-transform duration-300">
-        <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" /></li>
+        <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li>
       </TransitionGroup>
       <form class="flex items-center gap-2" novalidate @submit.prevent="addTodo">
         <label class="min-w-0 flex-1">
@@ -154,7 +162,7 @@ function toggleTodo(id: string) {
         <PhCaretDown :size="16" class="transition-transform" :class="showDone ? 'rotate-180' : ''" aria-hidden="true" />
         {{ showDone ? t('today.todo.hideCompleted') : t('today.todo.completed', { n: doneTodos.length }) }}
       </button>
-      <ul v-if="showDone && doneTodos.length" class="flex flex-col gap-3"><li v-for="td in doneTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" /></li></ul>
+      <ul v-if="showDone && doneTodos.length" class="flex flex-col gap-3"><li v-for="td in doneTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li></ul>
     </section>
 
 

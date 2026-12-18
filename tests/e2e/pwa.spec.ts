@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-// Installed-app polish: the manifest must give Android launchers full-bleed + themed (monochrome) icons, the status-bar colour must
+// Installed-app polish: the manifest must give Android launchers full-bleed + themed (monochrome) icons, the status-bar color must
 // follow dark screens, and the production CSP must not block anything the app does.
 test.describe('install & edges', () => {
   test('manifest has full-bleed any icons, a maskable and a monochrome icon', async ({ page, request, baseURL }) => {
@@ -18,14 +18,14 @@ test.describe('install & edges', () => {
     }
   })
 
-  test('page colour is set on <html> and the theme colour follows dark screens', async ({ page }) => {
+  test('page color is set on <html> and the theme color follows dark screens', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: false })))
     await page.goto('/#/onboarding')
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#33302e')
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(242, 239, 233)')
   })
 
-  test('theme colour is the light page colour on normal screens', async ({ page }) => {
+  test('theme color is the light page color on normal screens', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true })))
     await page.goto('/#/settings')
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f2efe9')

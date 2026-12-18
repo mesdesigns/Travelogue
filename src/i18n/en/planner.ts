@@ -36,6 +36,8 @@ export default {
     titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
     dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity', toIdea: 'Move back to ideas',
     deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
+    photoLabel: 'Photo (optional)', photoTake: 'Take photo', photoChoose: 'Choose photo', photoRemove: 'Remove photo', photoAlt: 'Photo of {title}', photoHint: 'Shows in the booklet once the trip is concluded.',
+    photoErrors: { notImage: 'That file is not a photo.', decode: 'That photo could not be read.', encode: 'That photo could not be prepared.', noSpace: 'There is not enough space on this device for the photo.', saveFailed: 'The photo could not be saved: storage is full.' },
     saved: 'Activity saved', added: 'Activity added', planned: 'Planned on {date}',
   },
   toast: {

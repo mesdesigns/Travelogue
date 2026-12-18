@@ -1,6 +1,6 @@
 // Settings strings. Texts follow the Figma frames; the few that Figma does not show are marked "extra".
 export default {
-  title: 'Settings',
+  title: 'You',
   comingSoon: 'Coming soon',
   keepHolding: 'Keep holding…',
   holdHint: 'Press and hold the red button until it fills.',

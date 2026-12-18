@@ -41,4 +41,34 @@ describe('natural language ideas', () => {
     expect(parseIdeaText('at 17:30').title).toBe('at 17:30')
     expect(parseIdeaText('   ').title).toBe('')
   })
+  describe('smarter recognition', () => {
+    it('tags buying and shopping words as shopping', () => {
+      expect(parseIdeaText('buying').category).toBe('shopping')
+      expect(parseIdeaText('Buy sunscreen').category).toBe('shopping')
+      expect(parseIdeaText('Bought gifts for mum')).toMatchObject({ category: 'shopping' })
+      expect(parseIdeaText('Souvenir shopping').category).toBe('shopping')
+      expect(parseIdeaText('Pick up groceries').category).toBe('shopping')
+    })
+    it('treats animals and zoos as sights & culture', () => {
+      expect(parseIdeaText('go see the penguins')).toMatchObject({ category: 'culture', title: 'Penguins' })
+      expect(parseIdeaText('See elephants').category).toBe('culture')
+      expect(parseIdeaText('Visit the zoo').category).toBe('culture')
+      expect(parseIdeaText('Go see lions at Berlin Zoo').category).toBe('culture')
+    })
+    it('"eat at <name>" is a place to eat and the rest is the name', () => {
+      expect(parseIdeaText('Eat at Kagaya')).toMatchObject({ title: 'Kagaya', category: 'food' })
+      expect(parseIdeaText('eat at kagaya')).toMatchObject({ title: 'Kagaya', category: 'food' })
+      expect(parseIdeaText('eat at le petit prince')).toMatchObject({ title: 'Le Petit Prince', category: 'food' })
+      expect(parseIdeaText('Eat at Kagaya at 7pm')).toMatchObject({ title: 'Kagaya', category: 'food', time: '19:00' })
+    })
+    it('an eating or buying verb wins over a word in the name', () => {
+      expect(parseIdeaText('Eat at Museum Café').category).toBe('food')
+      expect(parseIdeaText('Buy tickets at the museum')).toMatchObject({ category: 'shopping' })
+    })
+    it('knows more food, nature and event words', () => {
+      expect(parseIdeaText('Sushi night').category).toBe('food')
+      expect(parseIdeaText('Swimming at the lake').category).toBe('nature')
+      expect(parseIdeaText('Football match').category).toBe('events')
+    })
+  })
 })

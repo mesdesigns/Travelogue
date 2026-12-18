@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { APP_VERSION } from '../../src/utils/appInfo'
 
 const SETTINGS = 'travelogue-v2-settings'
 const TRIPS = 'travelogue-v2-trips'
@@ -22,7 +23,7 @@ const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(loca
 async function hold(page: Page, name: string | RegExp, ms = 1700) {
   const b = page.getByRole('button', { name })
   await b.scrollIntoViewIfNeeded() // small phones: the button can sit below the fold
-  await page.waitForTimeout(900) // a focused field smooth-scrolls itself to the centre ~300ms after focus (keyboard handling)
+  await page.waitForTimeout(900) // a focused field smooth-scrolls itself to the center ~300ms after focus (keyboard handling)
   const vh = await page.evaluate(() => innerHeight)
   let box = (await b.boundingBox())!
   for (let i = 0; i < 40; i++) { // wait until the button is on screen and has stopped moving
@@ -45,7 +46,7 @@ test('menu links every settings screen', async ({ page }) => {
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await page.getByRole('button', { name: 'Back', exact: true }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
   }
 })
 
@@ -90,7 +91,7 @@ test('language: stored; only English is selectable; no time & dates or unit sett
   await page.getByText('English', { exact: true }).click()
   expect((await stored(page, SETTINGS)).language).toBe('en')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
 })
 
 test('without an account: no sync/partner entries, a not-backed-up note, reminders marked coming soon', async ({ page }) => {
@@ -136,7 +137,7 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   await hold(page, /Hold to delete Rome/, 300)
   await expect(page.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
-  await page.getByRole('button', { name: 'Cancel' }).click() // the extra confirmation: cancelling keeps the trip
+  await page.getByRole('button', { name: 'Cancel' }).click() // the extra confirmation: canceling keeps the trip
   await expect(page.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
   await page.getByTestId('confirm-dialog-ok').click()
@@ -234,7 +235,7 @@ test('help and about are readable', async ({ page }) => {
   await page.getByRole('button', { name: 'Stamps' }).click()
   await expect(page.getByRole('button', { name: 'Stamps' })).toHaveAttribute('aria-expanded', 'true')
   await page.goto('/#/settings/about')
-  await expect(page.getByText('0.1.0')).toBeVisible()
+  await expect(page.getByText(APP_VERSION)).toBeVisible()
 })
 
 test('what’s new lists releases from the settings menu', async ({ page }) => {
@@ -283,4 +284,29 @@ test('stored files: listed with sizes, opens read-only text, photos hidden', asy
   await expect(page.getByTestId('file-contents')).toContainText('onboarded')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy & Data' })).toBeVisible()
+})
+
+test('the You page shows real travel stats from the trips on this device', async ({ page }) => {
+  await seed(page, {
+    trips: [trip('t1', 'Paris', {
+      start: '2026-10-08', end: '2026-10-12',
+      activities: [
+        { id: 'a1', title: 'Coffee', date: '2026-10-08', category: 'food', done: true },
+        { id: 'a2', title: 'Crêpes', date: '2026-10-09', category: 'food', done: true },
+        { id: 'a3', title: 'Louvre', date: '2026-10-09', category: 'culture', done: true, photo: 'data:image/jpeg;base64,/9j/4AAQ' },
+        { id: 'a4', title: 'Skipped', date: '2026-10-10', category: 'nature', done: false },
+      ],
+    })],
+  })
+  await page.goto('/#/you')
+  await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
+  const stats = page.getByTestId('travel-stats')
+  await expect(stats.getByRole('heading', { name: 'Your travels' })).toBeVisible()
+  await expect(stats.locator('[data-stat="trips"] dd')).toHaveText('1')
+  await expect(stats.locator('[data-stat="days"] dd')).toHaveText('5')
+  await expect(stats.locator('[data-stat="stamped"] dd')).toHaveText('3')
+  await expect(stats.locator('[data-stat="photos"] dd')).toHaveText('1')
+  await expect(stats.getByText('Food & drink')).toBeVisible()
+  await page.goto('/#/settings') // the old address still works
+  await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
 })

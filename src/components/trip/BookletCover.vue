@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tripColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
-// Figma: cover (160px, 2px grey border, 6px radius, photo cover-fit). Falls back to a trip-coloured block with
+// Figma: cover (160px, 2px grey border, 6px radius, photo cover-fit). Falls back to a trip-colored block with
 // the destination when the booklet has no photo, so the layout never collapses.
 const props = defineProps<{ src?: string; alt: string; label: string; colorIndex: number; color?: string }>()
 </script>

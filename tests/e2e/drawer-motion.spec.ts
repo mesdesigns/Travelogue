@@ -93,15 +93,18 @@ test.describe('drawers slide', () => {
     await expect(drawer(page)).toHaveCount(0)
   })
 
-  test('the idea drawer grows while typing', async ({ page }) => {
+  test('the idea drawer is tall from the start and does not jump while typing', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await dockShortcut(page)
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(700)
     const before = await height(page)
+    expect(before).toBeGreaterThan(330) // field, tags and the idea grid all fit
+    await expect(drawer(page).getByRole('radiogroup')).toBeVisible()
     await drawer(page).getByRole('textbox').focus()
-    await expect.poll(() => height(page)).toBeGreaterThan(before + 30)
+    await page.waitForTimeout(600)
+    expect(Math.abs((await height(page)) - before)).toBeLessThan(8)
     await page.locator('body').click({ position: { x: 5, y: 5 } }) // drawer closes on outside tap; focus leaves first
   })
 

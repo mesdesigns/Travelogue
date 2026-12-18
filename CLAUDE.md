@@ -26,7 +26,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Never call something fixed without proof: reproduce first, show the new test fails on the old code and passes on the new.
 - Fix root causes; no unrequested refactors/redesigns of working features.
 - Accessibility (semantic controls, keyboard, focus, contrast, labels, reduced motion), comfortable touch targets, concluding a trip
-  must be easy to find but hard to trigger by accident. Same behaviour on mobile and desktop. No demo/example content.
+  must be easy to find but hard to trigger by accident. Same behavior on mobile and desktop. No demo/example content.
 - Never lose user data; detect full storage, never report false success. Don't filter import files by name/extension too strictly.
 - Messages can hide behind an open dialog (toasts are teleported above sheets, z-[100]).
 - iOS Safari: share/download must be triggered synchronously on tap. Inputs >=16px so iOS doesn't zoom.
@@ -42,14 +42,14 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 
 ## Hosting & sync (added Dec 2026)
 - GitHub Pages deploy: `.github/workflows/deploy.yml` builds and publishes on push to `main` (Settings -> Pages -> Source: GitHub Actions).
-- Cross-device sync: Supabase (Auth + one table, `supabase/schema.sql`). Built in only when repo variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` exist (`VITE_*` locally in `.env.local`); otherwise the old mock + local-only behaviour stays.
+- Cross-device sync: Supabase (Auth + one table, `supabase/schema.sql`). Built in only when repo variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` exist (`VITE_*` locally in `.env.local`); otherwise the old mock + local-only behavior stays.
 - Merge rules live in `src/utils/syncMerge.ts` (per-trip newest edit wins, delete tombstones, pool is last-write-wins). Trips carry `updatedAt`, stamped in the trips store. `selectedId` is per device.
 
-## Dock, to-dos, colours (added Dec 2026)
+## Dock, to-dos, colors (added Dec 2026)
 - The bottom dock is one pill, no round button. Shortcut: hold the tab you are on and swipe up (or press Up while it has focus): Today = add activity, Planner = idea drawer, Stamps = conclude trip. Each tab registers its handler with `useTripNavAction`.
 - The dock hides while the keyboard is up (`useKeyboardOpen`: visual viewport shrink, or a focused text field on touch devices) and while any sheet/drawer/activity-drag is open: components call `useHideDock(openRef)` (`composables/useDockHidden.ts`).
 - Dragging an activity in the Planner shows an ideas tray (`data-drop-ideas`) in the dock's place; the edit-activity sheet has a "Move back to ideas" button (not for stamped ones).
-- To-dos are local by default: `Trip.todosShared` decides whether they leave the device (`trips.outbound`, `withLocalTodos` in the store). Local to-dos are excluded from the trip's change signature, so ticking one never makes a copy win a merge.
-- Trip colours: no presets are offered. Swatches are `settings.customColors`; Done in the mixer and saving a trip both remember the colour. `TRIP_COLORS` still backs `colorIndex`, the brand colour and avatars.
+- To-dos sync between your own devices (personal cloud copy). On a trip shared with the travel partner they stay private unless `Trip.todosShared` is on: `trips.outbound` strips them for the partner channel, and your devices get them through `privateTodos` in the snapshot (per trip, newest `todosUpdatedAt` wins). Cloud copies from older versions lack `todosSynced` and never wipe local to-dos. Private to-do edits do not stamp the trip's `updatedAt`.
+- Trip colors: no presets are offered. Swatches are `settings.customColors`; Done in the mixer and saving a trip both remember the color. `TRIP_COLORS` still backs `colorIndex`, the brand color and avatars.
 - Booklets carry a `BetaBadge`.
-- e2e: `tests/helpers/dock.ts` (open ideas chip, dock shortcut by key/gesture), `tests/helpers/color.ts` (mix a colour). `playwright.config` reuses a server on :4173, so make sure `dist/` is fresh (`npm run build`) when one is already running.
+- e2e: `tests/helpers/dock.ts` (open ideas chip, dock shortcut by key/gesture), `tests/helpers/color.ts` (mix a color). `playwright.config` reuses a server on :4173, so make sure `dist/` is fresh (`npm run build`) when one is already running.

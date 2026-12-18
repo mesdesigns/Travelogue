@@ -21,7 +21,7 @@ export const useTripsStore = defineStore('trips', () => {
   const saved = loadJSON<Persisted>(STORAGE_KEYS.trips, { version: 1, trips: [], selectedId: null })
   const trips = ref<Trip[]>(Array.isArray(saved.trips) ? saved.trips.map(migrateTripCategories) : [])
   const selectedId = ref<string | null>(saved.selectedId ?? null)
-  /** Ideas waiting for the next trip of their colour (skipped activities and unplanned ideas of concluded trips). */
+  /** Ideas waiting for the next trip of their color (skipped activities and unplanned ideas of concluded trips). */
   const pool = ref<PoolIdea[]>(Array.isArray(saved.pool) ? migratePoolCategories(saved.pool) : [])
   const saveFailed = ref(false)
 
@@ -32,7 +32,10 @@ export const useTripsStore = defineStore('trips', () => {
   const sharedRevs = ref<Record<string, number>>(saved.sharedRevs && typeof saved.sharedRevs === 'object' ? { ...saved.sharedRevs } : {})
   const sharedDeletes = ref<string[]>(Array.isArray(saved.sharedDeletes) ? [...saved.sharedDeletes] : [])
   // To-dos that stay on this device are not part of the trip's "last edit": ticking one must not make this copy win over another device's.
-  const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined, todos: t.todosShared ? t.todos : undefined })
+  const privateList = (t: Trip) => !!t.shared && !t.todosShared // to-dos that sync between your devices only, apart from the trip
+  const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined, todosUpdatedAt: undefined, todos: privateList(t) ? undefined : t.todos })
+  const todoSigs = new Map<string, string>(trips.value.filter(privateList).map((t) => [t.id, JSON.stringify(t.todos)]))
+  const todosAt = (t: Trip) => t.todosUpdatedAt ?? t.updatedAt ?? t.createdAt
   const sigs = new Map<string, string>(trips.value.map((t) => [t.id, sigOf(t)]))
   let poolSig = JSON.stringify(pool.value)
 
@@ -42,6 +45,11 @@ export const useTripsStore = defineStore('trips', () => {
     for (const t of trips.value) {
       const sig = sigOf(t)
       if (sigs.get(t.id) !== sig) { sigs.set(t.id, sig); t.updatedAt = Math.max(now, (t.updatedAt ?? 0) + 1, (deleted.value[t.id] ?? 0) + 1) } // every edit is strictly newer than the version before it and than any delete marker
+    }
+    for (const t of trips.value) {
+      if (!privateList(t)) { todoSigs.delete(t.id); continue }
+      const sig = JSON.stringify(t.todos)
+      if (todoSigs.get(t.id) !== sig) { todoSigs.set(t.id, sig); t.todosUpdatedAt = Math.max(now, (t.todosUpdatedAt ?? 0) + 1) }
     }
     const ps = JSON.stringify(pool.value)
     if (ps !== poolSig) { poolSig = ps; poolUpdatedAt.value = now }
@@ -62,9 +70,9 @@ export const useTripsStore = defineStore('trips', () => {
     })
   }, { deep: true })
 
-  /** What leaves this device: to-dos only when the trip's to-dos are shared. */
+  /** What goes to the travel partner: to-dos only when the trip's to-dos are shared with them. */
   const outbound = (t: Trip): Trip => (t.todosShared ? t : { ...t, todos: [] })
-  /** A copy that came in from sync: to-dos that are not shared never come from elsewhere, they stay as they are here. */
+  /** A copy from the partner, or from a cloud copy an older version wrote (it stripped to-dos): to-dos not in it stay as they are here. */
   function withLocalTodos(incoming: Trip, local?: Trip): Trip {
     if (!incoming.todosShared) return { ...incoming, todos: local?.todos ?? [] }
     if (local && !local.todosShared) { const have = new Set(incoming.todos.map((x) => x.id)); return { ...incoming, todos: [...incoming.todos, ...local.todos.filter((x) => !have.has(x.id))] } }
@@ -74,14 +82,19 @@ export const useTripsStore = defineStore('trips', () => {
   /** The part of the data that is shared between devices. */
   function snapshot(): TripsSnapshot {
     stampChanges()
-    return { version: 1, trips: trips.value.filter((t) => !t.shared).map(outbound), pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
+    const privateTodos: TripsSnapshot['privateTodos'] = {}
+    for (const t of trips.value) if (privateList(t) && t.todos.length) privateTodos[t.id] = { at: todosAt(t), todos: t.todos }
+    return {
+      version: 1, trips: trips.value.filter((t) => !t.shared).map((t) => ({ ...t, todosSynced: true })), // to-dos sync between your own devices
+      pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value, privateTodos,
+    }
   }
   /** Takes over a merged snapshot from sync. Does not count as a local edit (no new timestamps). */
   function applySnapshot(next: TripsSnapshot) {
     const mine = trips.value.filter((t) => t.shared) // shared trips travel through their own channel
     const mineIds = new Set(mine.map((t) => t.id))
     const before = new Map(trips.value.map((t) => [t.id, t]))
-    const incoming = next.trips.filter((t) => !mineIds.has(t.id)).map((t) => withLocalTodos(t, before.get(t.id)))
+    const incoming = next.trips.filter((t) => !mineIds.has(t.id)).map(({ todosSynced, ...t }) => (todosSynced ? t : withLocalTodos(t, before.get(t.id))))
     sigs.clear()
     for (const t of [...incoming, ...mine]) sigs.set(t.id, sigOf(t))
     poolSig = JSON.stringify(next.pool)
@@ -89,6 +102,10 @@ export const useTripsStore = defineStore('trips', () => {
     pool.value = migratePoolCategories(next.pool)
     poolUpdatedAt.value = next.poolUpdatedAt
     deleted.value = { ...next.deleted }
+    for (const t of mine.filter(privateList)) { // private to-dos of shared trips come from your other devices
+      const r = next.privateTodos?.[t.id]
+      if (r && r.at > todosAt(t)) { t.todos = r.todos; t.todosUpdatedAt = r.at; todoSigs.set(t.id, JSON.stringify(r.todos)) }
+    }
     if (selectedId.value && !trips.value.some((t) => t.id === selectedId.value)) selectedId.value = null
   }
 
@@ -127,7 +144,7 @@ export const useTripsStore = defineStore('trips', () => {
   /** Active (not concluded) trips sorted by start date. */
   const activeTrips = computed(() =>
     trips.value.filter((t) => !t.booklet).sort((a, b) => a.start.localeCompare(b.start)))
-  /** The trip that is running or starts next (not concluded, not over): the logo and favicon wear its colour. */
+  /** The trip that is running or starts next (not concluded, not over): the logo and favicon wear its color. */
   const soonest = computed(() => activeTrips.value.find((t) => t.end >= todayISO()) ?? null)
   const brandColor = computed(() => (soonest.value ? tripColor(soonest.value) : DEFAULT_BRAND))
   const booklets = computed(() =>
@@ -152,7 +169,7 @@ export const useTripsStore = defineStore('trips', () => {
     return trip
   }
 
-  /** A trip takes over the ideas waiting in the pool of its colour. */
+  /** A trip takes over the ideas waiting in the pool of its color. */
   function adoptPool(trip: Trip) {
     const mine = pool.value.filter((i) => sameColor(i, trip))
     if (!mine.length) return
@@ -164,12 +181,12 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(id); if (!t) return
     const before = colorKey(t)
     Object.assign(t, patch)
-    if ('color' in patch || patch.colorIndex !== undefined) { // a preset has no custom colour; a custom colour keeps its nearest preset
+    if ('color' in patch || patch.colorIndex !== undefined) { // a preset has no custom color; a custom color keeps its nearest preset
       const fields: ColorFields = 'color' in patch && patch.color ? colorFields(patch.color) : { colorIndex: t.colorIndex }
       t.colorIndex = fields.colorIndex; t.color = fields.color
     }
-    const recoloured = colorKey(t) !== before
-    if (recoloured && !t.booklet) adoptPool(t)
+    const recolored = colorKey(t) !== before
+    if (recolored && !t.booklet) adoptPool(t)
     if (patch.destination !== undefined && patch.code === undefined) t.code = codeFromDestination(t.destination)
     if (t.end < t.start) t.end = t.start
     // keep activities inside the trip: move stragglers to the nearest valid day
@@ -202,7 +219,7 @@ export const useTripsStore = defineStore('trips', () => {
     return true
   }
   /** Edit an activity in place (title, category, date, time). Pass time: undefined to clear it. */
-  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt' | 'link'>>) {
+  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt' | 'link' | 'photo'>>) {
     const t = byId(tripId); const a = t?.activities.find((x) => x.id === activityId); if (!t || !a) return
     Object.assign(a, patch)
     if (patch.title !== undefined) a.title = patch.title.trim()
@@ -232,7 +249,7 @@ export const useTripsStore = defineStore('trips', () => {
     removeIdea(tripId, ideaId)
   }
 
-  /** Switches whether this trip's to-dos are shared (other devices, travel partner). Off keeps them on this device only. */
+  /** Switches whether a shared trip's to-dos go to the travel partner too. Off keeps them on your own devices. */
   function setTodosShared(id: string, on: boolean) {
     const t = byId(id); if (!t || !!t.todosShared === on) return
     t.todosShared = on || undefined
@@ -245,6 +262,10 @@ export const useTripsStore = defineStore('trips', () => {
   }
   function toggleTodo(tripId: string, todoId: string) {
     const td = byId(tripId)?.todos.find((x) => x.id === todoId); if (td) td.done = !td.done
+  }
+  function renameTodo(tripId: string, todoId: string, title: string) {
+    const td = byId(tripId)?.todos.find((x) => x.id === todoId); const next = title.trim()
+    if (td && next) td.title = next
   }
   /** Puts a to-do back at its old place (undo of a delete). */
   function insertTodo(tripId: string, todo: Todo, index: number) {
@@ -263,7 +284,7 @@ export const useTripsStore = defineStore('trips', () => {
       ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}) })),
       ...t.ideas,
     ]
-    // The booklet keeps only what was stamped; everything else waits for the next trip of this colour.
+    // The booklet keeps only what was stamped; everything else waits for the next trip of this color.
     t.activities = t.activities.filter((a) => a.done)
     t.ideas = []
     t.booklet = { createdAt: Date.now(), cover, skipped: skipped.length }
@@ -287,7 +308,7 @@ export const useTripsStore = defineStore('trips', () => {
     t.place = place && isValidPlace(place) ? { lat: Math.round(place.lat * 100) / 100, lon: Math.round(place.lon * 100) / 100 } : undefined
   }
   function setBooklet(id: string, booklet: Booklet | undefined) { const t = byId(id); if (t) t.booklet = booklet }
-  /** Leftovers go straight into a trip of the same colour that is still to come; otherwise they wait in the pool. */
+  /** Leftovers go straight into a trip of the same color that is still to come; otherwise they wait in the pool. */
   function carryOver(from: Trip, ideas: Idea[]) {
     if (!ideas.length) return
     const next = activeTrips.value.find((x) => x.id !== from.id && sameColor(x, from) && x.end >= todayISO())
@@ -301,8 +322,8 @@ export const useTripsStore = defineStore('trips', () => {
     if (found) pool.value = pool.value.filter((i) => i.id !== id)
     return found
   }
-  /** Removes every waiting idea of one colour (or all); returns them so the caller can offer undo. */
-  function clearPool(color?: number | string): PoolIdea[] { // a preset index, or a colour key (see colorKey)
+  /** Removes every waiting idea of one color (or all); returns them so the caller can offer undo. */
+  function clearPool(color?: number | string): PoolIdea[] { // a preset index, or a color key (see colorKey)
     const key = typeof color === 'number' ? colorKey({ colorIndex: color }) : color
     const gone = pool.value.filter((i) => key === undefined || colorKey(i) === key)
     pool.value = pool.value.filter((i) => !gone.includes(i))
@@ -327,6 +348,6 @@ export const useTripsStore = defineStore('trips', () => {
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    outbound, setTodosShared, addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
+    outbound, setTodosShared, addTodo, toggleTodo, renameTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }
 })

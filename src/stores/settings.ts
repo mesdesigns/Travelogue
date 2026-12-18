@@ -15,7 +15,7 @@ export interface SettingsState {
   currency: Currency
   distance: DistanceUnit
   temperature: TemperatureUnit
-  wheelSort: WheelSort // Home wheel: by date, or grouped by colour
+  wheelSort: WheelSort // Home wheel: by date, or grouped by color
   reminders: { enabled: boolean; dailyStamp: boolean; tripCountdown: boolean; endOfDay: boolean; partner: boolean; stampTime: string; endOfDayTime: string }
   /** Per device: automatic sync, Wi-Fi only, last sync time, and the name last sent to the server. `autoBackup` follows the person. */
   sync: { auto: boolean; wifiOnly: boolean; autoBackup: boolean; lastSyncedAt: number | null; namePushed?: string; lastError?: { at: number; code: string } }
@@ -23,7 +23,7 @@ export interface SettingsState {
   partner: { name: string } | null // the linked travel partner, as last seen by sync
   /** The person's own name and picture. Follows the person to every device. */
   profile: { displayName: string; avatar: Avatar }
-  /** Custom trip colours used before (newest first); offered next to the preset swatches. Follows the person. */
+  /** Custom trip colors used before (newest first); offered next to the preset swatches. Follows the person. */
   customColors: string[]
   /** Setting -> time it last changed here (ms). Lets sync keep the newest change per setting. */
   syncStamps: Partial<Record<SyncedKey, number>>
@@ -115,7 +115,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  /** Remembers a custom trip colour for the picker (newest first). */
+  /** Remembers a custom trip color for the picker (newest first). */
   function rememberColor(hex: string) {
     const h = normalizeHex(hex); if (!h) return
     state.customColors = [h, ...state.customColors.filter((c) => c !== h)].slice(0, MAX_CUSTOM_COLORS)

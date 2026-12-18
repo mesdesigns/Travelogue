@@ -49,7 +49,7 @@ async function onCopy() {
 }
 async function onShare() {
   if (!link.value) return
-  try { await navigator.share({ url: link.value, title: t('settings.partner.inviteTitle') }) } catch { /* cancelled */ }
+  try { await navigator.share({ url: link.value, title: t('settings.partner.inviteTitle') }) } catch { /* canceled */ }
 }
 </script>
 

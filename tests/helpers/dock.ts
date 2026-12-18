@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test'
 
 /** The Planner's "Ideas" chip toggles the idea drawer (it is data-drawer-ignore, like the old round button was). */
 export const ideasChip = (page: Page) => page.getByRole('button', { name: /^Ideas, \d+ saved$/ })
-export const openIdeas = (page: Page) => ideasChip(page).click()
+/** Clicks the chip and waits for the drawer to finish sliding in, so positions measured afterwards are final. */
+export async function openIdeas(page: Page) {
+  await ideasChip(page).click()
+  const drawer = page.getByRole('region', { name: 'Idea drawer' })
+  await drawer.waitFor()
+  await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))))
+}
 
 /** The dock shortcut by keyboard: focus the tab you are on and press Up (Today = add activity, Planner = idea drawer, Stamps = conclude). */
 export async function dockShortcut(page: Page) {

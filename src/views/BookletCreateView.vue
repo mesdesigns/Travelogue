@@ -71,7 +71,7 @@ async function create() {
       await fail(t('booklets.create.errors.noSpace'))
       return
     }
-    // Skipped activities and unplanned ideas go to the idea pool of this trip's colour (done inside concludeTrip).
+    // Skipped activities and unplanned ideas go to the idea pool of this trip's color (done inside concludeTrip).
     store.concludeTrip(current.id, cover.value)
     await nextTick() // lets the store's persistence watcher run so a full disk is reported
     if (store.saveFailed) { await fail(t('booklets.create.errors.saveFailed')); return }

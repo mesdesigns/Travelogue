@@ -21,7 +21,7 @@ const toast = useToastStore()
 const archived = computed(() => trips.booklets)
 const nameOf = (tr: Trip) => tr.destination.trim() || t('settings.trips.noName')
 
-// ---- idea pool: ideas waiting for the next trip of their colour
+// ---- idea pool: ideas waiting for the next trip of their color
 const poolGroups = computed(() => {
   const map = new Map<string, PoolIdea[]>()
   for (const i of trips.pool) map.set(colorKey(i), [...(map.get(colorKey(i)) ?? []), i])

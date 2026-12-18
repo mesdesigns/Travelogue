@@ -95,8 +95,8 @@ test.describe('time picker', () => {
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     await expect(dialog.getByRole('button', { name: 'Evening' })).toBeVisible()
     for (const l of [dialog.getByRole('button', { name: 'No time' }), dialog.getByRole('button', { name: 'Evening' }), dialog.getByRole('button', { name: 'Hour later' })]) {
-      const box = await l.boundingBox()
-      expect(box!.height).toBeGreaterThanOrEqual(44)
+      // Layout height, not boundingBox(): the pressed/selected `pop` animation briefly scales a control (44px -> 43.2px) and made this flaky.
+      expect(await l.evaluate((e) => (e as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44)
     }
   })
 })

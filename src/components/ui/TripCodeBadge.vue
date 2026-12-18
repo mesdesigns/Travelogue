@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { tripColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
-// Figma: date-destination-badge — coloured tile with 3-letter code and an inset bottom shade.
+// Figma: date-destination-badge — colored tile with 3-letter code and an inset bottom shade.
 const props = withDefaults(defineProps<{ code: string; colorIndex: number; color?: string; size?: number }>(), { size: 1 })
 const bg = computed(() => tripColor(props))
 </script>

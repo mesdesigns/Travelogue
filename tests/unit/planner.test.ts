@@ -63,7 +63,7 @@ describe('drop resolution', () => {
 })
 
 describe('categories', () => {
-  it('has an icon and colour for every category', () => {
+  it('has an icon and color for every category', () => {
     for (const c of CATEGORIES) { expect(CATEGORY_ICONS[c]).toBeTruthy(); expect(CATEGORY_COLORS[c]).toMatch(/^#[0-9a-f]{6}$/) }
   })
 })

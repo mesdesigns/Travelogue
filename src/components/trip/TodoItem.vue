@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhTrash } from '@phosphor-icons/vue'
+import { PhPencilSimple, PhTrash } from '@phosphor-icons/vue'
 import type { Todo } from '@/types'
 import { useSwipeRemove } from '@/composables/useSwipeRemove'
 
@@ -11,9 +11,27 @@ import { useSwipeRemove } from '@/composables/useSwipeRemove'
 let uid = 0
 const hintId = `todo-hint-${++uid}-${Math.random().toString(36).slice(2, 7)}`
 const props = defineProps<{ todo: Todo }>()
-const emit = defineEmits<{ toggle: []; remove: [] }>()
+const emit = defineEmits<{ toggle: []; remove: []; rename: [title: string] }>()
 const { t } = useI18n()
 const swipe = useSwipeRemove(() => emit('remove'))
+
+// Tap the title (or the pencil) to edit it in place: Enter or leaving the field saves, Escape cancels.
+const editing = ref(false)
+const draft = ref('')
+const input = ref<HTMLInputElement | null>(null)
+const editBtn = ref<HTMLButtonElement | null>(null)
+async function startEdit() {
+  if (swipe.didDrag()) return
+  draft.value = props.todo.title; editing.value = true
+  await nextTick(); input.value?.focus(); input.value?.select()
+}
+function finish(save: boolean, refocus = false) {
+  if (!editing.value) return
+  editing.value = false
+  const next = draft.value.trim()
+  if (save && next && next !== props.todo.title) emit('rename', next)
+  if (refocus) nextTick(() => editBtn.value?.focus())
+}
 
 // 12-point scallop, same silhouette as the Figma "shape"
 const path = computed(() => {
@@ -51,10 +69,20 @@ const path = computed(() => {
         </g>
       </svg>
     </button>
-    <span
-      class="min-w-0 flex-1 rounded-lg px-3 py-3 text-base transition-colors duration-300"
+    <input
+      v-if="editing" ref="input" v-model="draft" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
+      :aria-label="t('today.todo.editLabel')"
+      class="min-h-12 min-w-0 flex-1 rounded-lg bg-surface px-3 py-3 text-base text-ink outline-2 outline-accent"
+      @pointerdown.stop
+      @keydown.enter.prevent="finish(true, true)" @keydown.esc.prevent.stop="finish(false, true)" @blur="finish(true)"
+    />
+    <button
+      v-else ref="editBtn" type="button" :aria-label="t('today.todo.edit', { title: todo.title })"
+      class="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-3 text-left text-base transition-colors duration-300"
       :class="todo.done ? 'bg-[#3f6a2e] text-[#f2efe9]' : 'bg-surface text-ink'"
-    >{{ todo.title }}</span>
+      @click.capture="(e: MouseEvent) => { if (swipe.didDrag()) { e.stopPropagation(); e.preventDefault() } }"
+      @click="startEdit"
+    ><span class="min-w-0 flex-1 break-words">{{ todo.title }}</span><PhPencilSimple :size="18" class="shrink-0 opacity-60" aria-hidden="true" /></button>
     <span :id="hintId" class="sr-only">{{ t('today.todo.removeHint') }}</span>
     </div>
   </div>
