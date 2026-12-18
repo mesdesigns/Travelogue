@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhQuestion, PhSuitcaseSimple, PhLightbulb, PhStamp, PhArchive, PhCaretDown } from '@phosphor-icons/vue'
+import { PhQuestion, PhSuitcaseSimple, PhLightbulb, PhStamp, PhArchive, PhCaretDown, PhArrowFatLinesUp, PhCheckSquare, PhCloud } from '@phosphor-icons/vue'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
@@ -12,6 +12,7 @@ const { t } = useI18n()
 const router = useRouter()
 const topics = [
   { key: 'trips', icon: PhSuitcaseSimple }, { key: 'pool', icon: PhLightbulb }, { key: 'stamps', icon: PhStamp },
+  { key: 'shortcuts', icon: PhArrowFatLinesUp }, { key: 'todos', icon: PhCheckSquare }, { key: 'sync', icon: PhCloud },
   { key: 'booklets', icon: PhArchive },
 ] as const
 const open = ref<string | null>(null)

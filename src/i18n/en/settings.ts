@@ -13,7 +13,7 @@ export default {
     notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
     notBackedUpAction: 'Export your data',
     connected: 'Connected', // extra
-    changePicture: 'Change profile picture', pictureTitle: 'Profile picture', glyph: 'Picture', color: 'Colour', colorN: 'Colour {n}', done: 'Done',
+    changePicture: 'Change profile picture', pictureTitle: 'Profile picture', glyph: 'Picture', color: 'Color', colorN: 'Color {n}', done: 'Done',
     nameHint: 'Your name and picture follow you to your other devices.',
     placeholderNote: 'Placeholder animals: the final drawings are still to come.',
     serverLabel: 'Server {server}',
@@ -44,7 +44,7 @@ export default {
     EUR: 'Euro (EUR)', USD: 'US dollar (USD)', GBP: 'British pound (GBP)', CHF: 'Swiss franc (CHF)', JPY: 'Japanese yen (JPY)',
     note: 'New trips start with this currency.',
   },
-  distance: { km: 'Kilometres', mi: 'Miles' },
+  distance: { km: 'Kilometers', mi: 'Miles' },
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
 
   trips: {
@@ -57,8 +57,8 @@ export default {
 
   pool: {
     title: 'Idea drawer',
-    note: 'Colour means the same place. Activities you skipped and ideas you never planned wait here, and the idea drawer of your next trip in the same colour starts with them.',
-    empty: 'Nothing is waiting. When you conclude a trip, skipped activities and unplanned ideas wait here for the idea drawer of your next trip in that colour.',
+    note: 'Color means the same place. Activities you skipped and ideas you never planned wait here, and the idea drawer of your next trip in the same color starts with them.',
+    empty: 'Nothing is waiting. When you conclude a trip, skipped activities and unplanned ideas wait here for the idea drawer of your next trip in that color.',
     group: '1 idea waiting | {n} ideas waiting', from: 'from {name}',
     clear: 'Delete all', clearedColor: '1 idea deleted | {n} ideas deleted',
     removed: '“{title}” deleted', removeLabel: 'Delete “{title}” from the idea drawer',
@@ -128,7 +128,7 @@ export default {
     status: 'Sync status', lastSync: 'Last successful sync', never: 'Not synced yet',
     err: { unreachable: 'The last attempt couldn’t reach the server.', credentials: 'This device was signed out. Sign in again to keep syncing.', conflict: 'Another device was writing at the same time. It will retry.', unknown: 'The last attempt failed.' },
     signInAgain: 'Sign in again',
-    whatSyncs: 'What follows you', whatSyncsBody: 'Trips, booklets, the idea drawer, your name and picture, and your settings (text size, motion, language, units, trip order, saved colours, reminders).',
+    whatSyncs: 'What follows you', whatSyncsBody: 'Trips, booklets, the idea drawer, your name and picture, and your settings (text size, motion, language, units, trip order, saved colors, reminders).',
     stays: 'What stays on each device', staysBody: 'Which trip is open, the automatic sync and Wi-Fi switches, and the sign-in itself.',
   },
 
@@ -196,18 +196,21 @@ export default {
 
   help: {
     title: 'Help', tour: 'Quick tour', showTour: 'Show the quick tour', how: 'How it works',
-    trips: 'Trips', tripsText: 'Add a trip with a destination and dates. Each trip gets its own colour and three-letter code, and you plan its days in the Planner.',
-    pool: 'The idea drawer', poolText: 'The idea drawer holds ideas that are not on a day yet. Drag an idea onto a day, or pick a day for it, to turn it into a plan.',
+    trips: 'Trips', tripsText: 'Add a trip with a destination and dates. Each trip gets its own color and three-letter code, and you plan its days in the Planner. Mix your own color and it is saved as a swatch for next time.',
+    pool: 'The idea drawer', poolText: 'The idea drawer holds ideas that are not on a day yet. Drag an idea onto a day, or pick a day for it, to turn it into a plan. To go back, drag a planned activity onto the ideas tray, or use “Move back to ideas” when editing it (not possible once it is stamped).',
     stamps: 'Stamps', stampsText: 'When you have done something, stamp it. Stamped activities collect in the Stamps tab as your journal of the trip.',
-    booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Concluded trips appear as booklets on Home. To make one a live trip again, use Restore under Manage trips in Settings.',
+    shortcuts: 'Shortcuts', shortcutsText: 'Hold the tab you are on in the bottom bar and swipe up (or press Up while it has focus): on Today you add an activity, on Planner you open the idea drawer, on Stamps you conclude the trip. Swipe left or right to switch tabs. The bar hides while the keyboard or a drawer is open.',
+    todos: 'To-dos', todosText: 'To-dos stay on your device by default. Switch on “Share to-dos” in a trip to sync them with your travel partner.',
+    sync: 'Sync and partners', syncText: 'Sign in under Sync & backup to keep your trips, profile and settings on all your devices. Invite a travel partner from Settings to share trips with them. Without signing in, everything stays on this device, so export a backup now and then.',
+    booklets: 'Booklets', bookletsText: 'When a trip is over you can conclude it into a booklet. Concluding is deliberate: you confirm it, so it can’t happen by accident. Concluded trips appear as booklets on Home (booklets are still in beta). To make one a live trip again, use Restore under Manage trips in Settings.',
   },
 
   whatsNew: { title: 'What’s new', version: 'Version {version}', current: 'Current' },
 
   about: {
     title: 'About', version: 'Version', designed: 'Designed and tested by', icons: 'Icons used', iconsValue: 'Phosphor',
-    designedText: 'Travelogue is designed and tested by the people who make it.', // extra
-    iconsText: 'Icons are from Phosphor Icons, used under the MIT licence.', // extra
+    designedText: 'Travelogue is designed and tested by the people who make it. It is a trip-planning app: plan days, stamp what you have done and keep every trip as a booklet. It works offline and can be installed on your home screen.', // extra
+    iconsText: 'Icons are from Phosphor Icons, used under the MIT license.', // extra
     wordmark: 'Travelogue',
   },
 }
