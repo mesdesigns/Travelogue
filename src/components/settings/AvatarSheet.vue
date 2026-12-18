@@ -48,6 +48,7 @@ function roving(e: KeyboardEvent, list: readonly unknown[], current: number, pic
           @keydown="roving($event, AVATAR_GLYPHS, AVATAR_GLYPHS.indexOf(g), (n) => setGlyph(AVATAR_GLYPHS[n]), glyphRefs, 4)"
         ><component :is="GLYPHS[g]" :size="28" aria-hidden="true" /></button>
       </div>
+      <p class="-mt-3 text-center text-sm text-muted">{{ t('settings.profile.placeholderNote') }}</p>
 
       <div role="radiogroup" :aria-label="t('settings.profile.color')" class="grid grid-cols-5 gap-2">
         <button
