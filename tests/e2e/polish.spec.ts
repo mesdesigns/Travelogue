@@ -119,30 +119,16 @@ test.describe('empty states are dotted', () => {
 })
 
 test.describe('umbrella logo and favicon', () => {
-  test('the favicon wears the colour of the soonest trip', async ({ page }) => {
-    await seed(page, [trip('t1', { start: plus(10), end: plus(12), colorIndex: 3 }), trip('t2', { start: plus(2), end: plus(4), colorIndex: 5 }), trip('t3', { start: plus(-9), end: plus(-7), colorIndex: 1 })])
-    await page.goto('/#/')
-    const href = () => page.locator('link[rel="icon"][data-brand]').getAttribute('href')
-    await expect.poll(async () => decodeURIComponent((await href()) ?? '')).toContain('#613f26') // colour 5, the soonest upcoming trip
-    expect(decodeURIComponent((await href())!)).toContain('M25.2,15.9c-.4-5.1') // the umbrella
-  })
-  test('the splash logo uses the same colour, and the default when there is no trip', async ({ page }) => {
+  test('the favicon and logo keep the brand colors whatever trip is next', async ({ page }) => {
     await seed(page, [trip('t1', { start: plus(2), end: plus(4), colorIndex: 3 })])
-    await page.goto('/#/splash')
-    await expect(page.getByTestId('app-logo')).toHaveAttribute('data-color', '#2a4d8f')
-  })
-  test('the favicon carries its own tile and a light and dark variant, so any tab bar works', async ({ page }) => {
-    await seed(page, [trip('t1', { start: plus(2), end: plus(4), colorIndex: 7 })]) // pale pink: must be darkened on the light tile
     await page.goto('/#/')
-    const svg = decodeURIComponent((await page.locator('link[rel=icon][data-brand]').getAttribute('href'))!)
-    expect(svg).toContain('<rect')
-    expect(svg).toContain('prefers-color-scheme:dark')
-    expect(svg).toMatch(/\.t\{fill:#f2efe9\}\.m\{fill:#(?!d17aac)[0-9a-f]{6}\}/) // the light-tile variant was darkened to stay readable
-    expect(svg).toMatch(/dark\)\{\.t\{fill:#2b241d\}\.m\{fill:#d17aac\}/) // pink already reads on the dark tile
-    const logoFill = await (async () => { await page.goto('/#/splash'); return page.getByTestId('app-logo').locator('path').getAttribute('fill') })()
-    expect(logoFill).not.toBe('#d17aac')
+    await expect(page.locator('link[rel="icon"][data-brand]')).toHaveCount(0) // no dynamic favicon
+    for (const href of await page.locator('link[rel="icon"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\.\/icons\/favicon/)
+    await page.goto('/#/splash')
+    await expect(page.getByTestId('app-logo')).toHaveAttribute('data-color', '#2b241d')
+    await expect(page.getByTestId('app-logo').locator('path')).toHaveAttribute('fill', '#2b241d')
   })
-  test('with no trips it is the default dark brown', async ({ page }) => {
+  test('with no trips it is the same brand brown', async ({ page }) => {
     await seed(page, [])
     await page.goto('/#/splash')
     await expect(page.getByTestId('app-logo')).toHaveAttribute('data-color', '#2b241d')
@@ -158,7 +144,7 @@ test.describe('day chips and tickets', () => {
     await expect(selected).toHaveCSS('background-color', 'rgb(51, 48, 46)')
     await expect(idle).toHaveCSS('background-color', 'rgb(227, 221, 213)')
   })
-  test('the ticket stub is filled with the trip colour and carries the code and the dates', async ({ page }) => {
+  test('the ticket stub is filled with the trip color and carries the code and the dates', async ({ page }) => {
     await seed(page, [trip('t1', { colorIndex: 3, start: '2030-01-03', end: '2030-01-05' })])
     await page.goto('/#/trip/t1')
     const stub = page.getByRole('button', { name: 'Edit trip' }).locator('span[style*="background"]').first()
