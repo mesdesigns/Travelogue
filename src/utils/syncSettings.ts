@@ -9,7 +9,7 @@ import { normalizeHex } from '@/utils/tripColor'
  * automatic sync), the time of the last sync and which trip is selected.
  */
 export const SYNCED_KEYS = [
-  'displayName', 'avatar', 'textSize', 'reduceMotion', 'language', 'currency', 'distance', 'temperature', 'hour24', 'wheelSort', 'reminders', 'customColors', 'autoBackup',
+  'displayName', 'avatar', 'textSize', 'reduceMotion', 'language', 'distance', 'temperature', 'wheelSort', 'reminders', 'customColors', 'autoBackup',
 ] as const
 export type SyncedKey = (typeof SYNCED_KEYS)[number]
 
@@ -32,10 +32,8 @@ const SANITIZE: Record<SyncedKey, (v: unknown) => unknown> = {
   textSize: oneOf(['small', 'default', 'large', 'largest'] as const),
   reduceMotion: bool,
   language: oneOf(['system', 'en', 'de', 'fr', 'ja'] as const),
-  currency: oneOf(['trip', 'EUR', 'USD', 'GBP', 'CHF', 'JPY'] as const),
   distance: oneOf(['km', 'mi'] as const),
   temperature: oneOf(['c', 'f'] as const),
-  hour24: bool,
   wheelSort: oneOf(['date', 'color'] as const),
   autoBackup: bool,
   reminders: (v) => {

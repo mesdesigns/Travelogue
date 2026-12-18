@@ -24,8 +24,6 @@ export const router = createRouter({
 
     { path: '/you', alias: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
     { path: '/settings/accessibility', name: 'settings-accessibility', component: () => import('@/views/settings/AccessibilityView.vue') },
-    { path: '/settings/language-units', name: 'settings-language-units', component: () => import('@/views/settings/LanguageUnitsView.vue') },
-    { path: '/settings/currency', name: 'settings-currency', component: () => import('@/views/settings/CurrencyPickerView.vue') },
     { path: '/settings/reminders', name: 'settings-reminders', component: () => import('@/views/settings/RemindersView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
     { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },

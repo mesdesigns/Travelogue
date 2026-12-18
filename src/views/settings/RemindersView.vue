@@ -14,7 +14,7 @@ const r = computed(() => settings.state.reminders)
 const timeRows = computed(() => ([
   { key: 'stampTime', icon: PhCheckCircle, label: t('settings.reminders.stampTime') },
   { key: 'endOfDayTime', icon: PhMoonStars, label: t('settings.reminders.endOfDayTime') },
-] as const).map((row) => ({ ...row, shown: formatTime(r.value[row.key], settings.state.hour24, locale.value) })))
+] as const).map((row) => ({ ...row, shown: formatTime(r.value[row.key], true, locale.value) })))
 </script>
 
 <template>

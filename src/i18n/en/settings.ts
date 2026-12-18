@@ -39,15 +39,6 @@ export default {
     title: 'Language', system: 'System default', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語',
     note: 'System default follows your device language.',
   },
-  currency: {
-    title: 'Currency', trip: 'Match the trip destination', perTrip: 'Per trip',
-    EUR: 'Euro (EUR)', USD: 'US dollar (USD)', GBP: 'British pound (GBP)', CHF: 'Swiss franc (CHF)', JPY: 'Japanese yen (JPY)',
-    note: 'New trips start with this currency.',
-  },
-  region: {
-    title: 'Region & units', languageRegion: 'Language & region', language: 'Language', currency: 'Currency',
-    timeDates: 'Time & dates', hour24: '24-hour time', hour24Desc: 'Shows 18:00 instead of 6:00 PM.',
-  },
   distance: { km: 'Kilometers', mi: 'Miles' },
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
 

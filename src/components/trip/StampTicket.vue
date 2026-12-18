@@ -48,7 +48,7 @@ const finished = computed(() => phase.value === 'cut' || phase.value === 'gone' 
 
 const subtitle = computed(() => {
   const cat = te(categoryLabelKey(props.activity.category)) ? t(categoryLabelKey(props.activity.category)) : props.activity.category
-  return [formatTime(props.activity.time, settings.state.hour24, locale.value) || undefined, cat].filter(Boolean).join(' · ')
+  return [formatTime(props.activity.time, true, locale.value) || undefined, cat].filter(Boolean).join(' · ')
 })
 
 function schedule() {

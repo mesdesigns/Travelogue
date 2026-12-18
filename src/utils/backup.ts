@@ -18,7 +18,7 @@ export const BACKUP_KEY = 'travelogue-v2-before-import'
 /** Files larger than this are refused before parsing (a phone would run out of memory). */
 export const MAX_BACKUP_CHARS = 50_000_000
 
-export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'currency' | 'distance' | 'temperature' | 'wheelSort' | 'customColors' | 'profile'> & { reminders: Partial<SettingsState['reminders']> }
+export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'distance' | 'temperature' | 'wheelSort' | 'customColors' | 'profile'> & { reminders: Partial<SettingsState['reminders']> }
 
 export interface BackupFile {
   app: 'travelogue'
@@ -126,7 +126,6 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
   const textSize = oneOf(raw.textSize, ['small', 'default', 'large', 'largest'] as const); if (textSize) p.textSize = textSize
   if (typeof raw.reduceMotion === 'boolean') p.reduceMotion = raw.reduceMotion
   const language = oneOf(raw.language, ['system', 'en', 'de', 'fr', 'ja'] as const); if (language) p.language = language
-  const currency = oneOf(raw.currency, ['trip', 'EUR', 'USD', 'GBP', 'CHF', 'JPY'] as const); if (currency) p.currency = currency
   const distance = oneOf(raw.distance, ['km', 'mi'] as const); if (distance) p.distance = distance
   const temperature = oneOf(raw.temperature, ['c', 'f'] as const); if (temperature) p.temperature = temperature
   const wheelSort = oneOf(raw.wheelSort, ['date', 'color'] as const); if (wheelSort) p.wheelSort = wheelSort
@@ -148,7 +147,7 @@ function parsePrefs(raw: unknown): Partial<Prefs> {
 
 export function pickPrefs(s: SettingsState): Prefs {
   return {
-    textSize: s.textSize, reduceMotion: s.reduceMotion, language: s.language, currency: s.currency, distance: s.distance,
+    textSize: s.textSize, reduceMotion: s.reduceMotion, language: s.language, distance: s.distance,
     temperature: s.temperature, wheelSort: s.wheelSort, customColors: [...s.customColors],
     profile: { displayName: s.profile.displayName, avatar: { ...s.profile.avatar } }, reminders: { ...s.reminders },
   }
@@ -157,7 +156,7 @@ export function pickPrefs(s: SettingsState): Prefs {
 /** Backup preferences from the synced settings of the server copy (settings that were never changed are simply left out). */
 export function prefsFromSynced(s: SyncedSettings): Partial<Prefs> {
   const v = s.values
-  const p: Partial<Prefs> = parsePrefs({ textSize: v.textSize, reduceMotion: v.reduceMotion, language: v.language, currency: v.currency, distance: v.distance, temperature: v.temperature, wheelSort: v.wheelSort, customColors: v.customColors, reminders: v.reminders })
+  const p: Partial<Prefs> = parsePrefs({ textSize: v.textSize, reduceMotion: v.reduceMotion, language: v.language, distance: v.distance, temperature: v.temperature, wheelSort: v.wheelSort, customColors: v.customColors, reminders: v.reminders })
   if (v.displayName !== undefined || v.avatar !== undefined) p.profile = parsePrefs({ profile: { displayName: v.displayName, avatar: v.avatar } }).profile
   return p
 }

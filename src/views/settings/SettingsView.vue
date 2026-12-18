@@ -42,7 +42,7 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/language-units', icon: PhGlobe, text: t('settings.menu.region') },
+    { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
     { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders') },
   ] },
   { label: t('settings.sections.data'), items: [

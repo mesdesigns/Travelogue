@@ -42,7 +42,7 @@ async function hold(page: Page, name: string | RegExp, ms = 1700) {
 test('menu links every settings screen', async ({ page }) => {
   await seed(page)
   await page.goto('/#/settings')
-  for (const [name, heading] of [['Accessibility', 'Accessibility'], ['Language', 'Region & units'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
+  for (const [name, heading] of [['Accessibility', 'Accessibility'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -78,21 +78,17 @@ test('text size radiogroup: arrow keys select and apply the scale', async ({ pag
   await expect(page.getByRole('radio', { name: 'Largest', exact: true })).toBeChecked()
 })
 
-test('language: stored; only English is selectable; Region & units has time & dates but no unit settings', async ({ page }) => {
+test('language: stored; only English is selectable; no region, currency, time or unit settings', async ({ page }) => {
   await seed(page)
   await page.goto('/#/settings')
-  await expect(page.getByText('Time & dates')).toHaveCount(0) // that lives one level down
+  for (const text of ['Region & units', 'Currency', 'Time & dates', 'Language & time']) await expect(page.getByText(text)).toHaveCount(0)
   await page.getByRole('link', { name: 'Language' }).click()
-  await expect(page.getByText('Time & dates')).toBeVisible()
-  await expect(page.getByText('24-hour time')).toBeVisible()
+  await expect(page.getByText('24-hour time')).toHaveCount(0)
   await expect(page.getByText('Week starts on')).toHaveCount(0)
-  await page.getByRole('link', { name: /Language/ }).click()
   for (const name of ['Deutsch', 'Français', '日本語']) await expect(page.getByRole('radio', { name })).toBeDisabled()
   await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(3)
   await page.getByText('English', { exact: true }).click()
   expect((await stored(page, SETTINGS)).language).toBe('en')
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Region & units' })).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
 })
@@ -101,7 +97,7 @@ test('without an account: no sync/partner entries and a not-backed-up note', asy
   await seed(page)
   await page.goto('/#/settings')
   await expect(page.getByTestId('not-backed-up')).toContainText('Nothing here is backed up')
-  for (const name of [/Travel partner/, /Sync/, /Currency/]) await expect(page.getByRole('link', { name })).toHaveCount(0)
+  for (const name of [/Travel partner/, /Sync/, /Currency/, /Region/]) await expect(page.getByRole('link', { name })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Reminders/ })).toBeVisible()
   await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Not connected')).toHaveCount(0)
@@ -311,32 +307,6 @@ test('the You page shows real travel stats from the trips on this device', async
   await expect(stats.getByText('Food & drink')).toBeVisible()
   await page.goto('/#/settings') // the old address still works
   await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
-})
-
-test('Region & units: language and currency pickers are reachable and the 24-hour switch changes how times show', async ({ page }) => {
-  await seed(page, {
-    trips: [trip('t1', 'Paris', { start: '2026-10-08', end: '2026-10-12', activities: [{ id: 'a1', title: 'Coffee', date: '2026-10-08', time: '18:30', category: 'food', done: false }] })],
-  })
-  await page.goto('/#/you')
-  await page.getByRole('link', { name: 'Language' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Region & units' })).toBeVisible()
-  await page.getByRole('link', { name: /Currency/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Currency' })).toBeVisible()
-  await page.getByText('US dollar (USD)').click()
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Region & units' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Currency/ })).toContainText('USD')
-  await page.getByRole('link', { name: /Language/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Language' })).toBeVisible()
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-
-  await page.goto('/#/trip/t1/planner?day=2026-10-08')
-  await expect(page.getByText('18:30')).toBeVisible()
-  await page.goto('/#/settings/language-units')
-  await page.getByRole('switch', { name: '24-hour time' }).click()
-  expect((await stored(page, SETTINGS)).hour24).toBe(false)
-  await page.goto('/#/trip/t1/planner?day=2026-10-08')
-  await expect(page.getByText(/6:30\s?PM/i)).toBeVisible()
 })
 
 test('Reminders: master switch hides the options, switches and times are saved', async ({ page }) => {

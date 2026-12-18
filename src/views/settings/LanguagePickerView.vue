@@ -24,7 +24,7 @@ watch(() => settings.state.language, apply)
 </script>
 
 <template>
-  <SettingsPage :title="t('settings.language.title')" back-to="/settings/language-units">
+  <SettingsPage :title="t('settings.language.title')" back-to="/settings">
     <SettingsSection :note="t('settings.language.note')">
       <SettingsRadioGroup v-model="settings.state.language" :label="t('settings.language.title')" :options="options" />
     </SettingsSection>
