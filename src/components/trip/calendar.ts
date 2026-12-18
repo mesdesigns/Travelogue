@@ -55,9 +55,10 @@ export const tripLength = (start: string, end: string) => daysBetween(start, end
 export interface TripFormValues { destination: string; start: string; end: string }
 export type TripFormErrors = Partial<Record<'destination' | 'dates', 'destinationRequired' | 'endBeforeStart' | 'datesRequired'>>
 
-export function validateTrip(v: TripFormValues): TripFormErrors {
+export function validateTrip(v: TripFormValues, undated = false): TripFormErrors {
   const errors: TripFormErrors = {}
   if (!v.destination.trim()) errors.destination = 'destinationRequired'
+  if (undated) return errors
   if (!v.start || !v.end) errors.dates = 'datesRequired'
   else if (v.end < v.start) errors.dates = 'endBeforeStart'
   return errors

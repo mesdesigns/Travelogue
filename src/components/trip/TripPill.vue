@@ -13,6 +13,7 @@ const trips = useTripsStore()
 
 const status = computed(() => {
   const tr = props.trip
+  if (tr.undated) return t('home.noDates')
   if (trips.isOngoing(tr)) {
     const day = -trips.daysToGo(tr) + 1
     return trips.dayCount(tr) > 1 ? t('home.dayOf', { day, total: trips.dayCount(tr) }) : t('home.today')
@@ -20,7 +21,7 @@ const status = computed(() => {
   const n = trips.daysToGo(tr)
   return n > 0 ? t('home.daysToGo', n) : t('home.ended')
 })
-const range = computed(() => formatRangeWithYear(props.trip.start, props.trip.end))
+const range = computed(() => (props.trip.undated ? t('trips.noDates') : formatRangeWithYear(props.trip.start, props.trip.end)))
 defineExpose({ status, range })
 </script>
 

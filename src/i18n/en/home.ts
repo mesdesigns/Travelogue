@@ -6,6 +6,7 @@ export default {
   tripList: 'Your trips. Use the arrow keys to choose a trip, Enter to open it.',
   tripOpenHint: 'Selected. Activate to open.',
   daysToGo: '{n} day to go | {n} days to go',
+  noDates: 'No dates yet',
   today: 'Today',
   dayOf: 'Day {day} of {total}',
   ended: 'Ended',

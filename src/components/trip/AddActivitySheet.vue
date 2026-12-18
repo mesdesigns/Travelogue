@@ -14,7 +14,7 @@ import { useToastStore } from '@/stores/toast'
 import { usePlannerActions } from '@/composables/usePlannerActions'
 import type { Category } from '@/types'
 import { formatWeekdayDate, fromISO } from '@/utils/dates'
-import { tripDays } from '@/utils/planner'
+import { dayNumberOf, tripDays } from '@/utils/planner'
 import { canStoreExtra, fileToCoverDataURL, ImageError, PHOTO_MAX_EDGE, PHOTO_QUALITY, PHOTO_TARGET_CHARS } from '@/utils/image'
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
@@ -60,8 +60,9 @@ watch(() => props.open, (o) => {
 
 const sheetTitle = computed(() => t(props.mode === 'edit' ? 'planner.sheet.editTitle' : props.mode === 'idea' ? 'planner.sheet.ideaTitle' : 'planner.sheet.addTitle'))
 const submitLabel = computed(() => t(props.mode === 'edit' ? 'planner.sheet.save' : props.mode === 'idea' ? 'planner.sheet.plan' : 'planner.sheet.add'))
-const weekday = (iso: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(fromISO(iso))
-const full = (iso: string) => formatWeekdayDate(iso, locale.value)
+const weekday = (iso: string) => (trip.value?.undated ? t('planner.dayChipTop') : new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(fromISO(iso)))
+const dayValue = (iso: string) => (trip.value?.undated ? dayNumberOf(trip.value, iso) : fromISO(iso).getDate())
+const full = (iso: string) => (trip.value?.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, iso) }) : formatWeekdayDate(iso, locale.value))
 
 /** Takes the photo from the camera (phones open it straight away) or the library, shrinks it and keeps it in the form until Save. */
 async function onPhoto(e: Event) {
@@ -134,7 +135,7 @@ function remove() {
       <fieldset class="flex min-w-0 flex-col gap-1.5">
         <legend class="mb-1.5 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
         <div class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
-          <PlannerDayChip v-for="d in days" :key="d" :top="weekday(d)" :value="fromISO(d).getDate()" :selected="d === date" :label="full(d)" @click="date = d" />
+          <PlannerDayChip v-for="d in days" :key="d" :top="weekday(d)" :value="dayValue(d)" :selected="d === date" :label="full(d)" @click="date = d" />
         </div>
       </fieldset>
 

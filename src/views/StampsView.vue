@@ -6,6 +6,7 @@ import { PhBookBookmark, PhCaretDown } from '@phosphor-icons/vue'
 import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel, splitByStampDay } from '@/utils/stamps'
+import { dayNumberOf } from '@/utils/planner'
 import { addDays, canConclude, formatDayMonth, todayISO } from '@/utils/dates'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
@@ -44,6 +45,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshTo
 // A trip can only be concluded once its dates are over.
 const concludeOpen = computed(() => (trip.value ? canConclude(trip.value, today.value) : false))
 const concludeFrom = computed(() => (trip.value ? formatDayMonth(addDays(trip.value.end, 1), locale.value) : ''))
+const concludeLater = () => (trip.value?.undated ? t('stamps.concludeNoDates') : t('stamps.concludeLater', { date: concludeFrom.value }))
 const days = computed(() => splitByStampDay(pendingDays.value, today.value))
 const toStamp = (list: { done: boolean }[]) => list.filter((a) => !a.done).length
 const stampedDays = computed(() =>
@@ -57,7 +59,7 @@ const toast = useToastStore()
 // Dock shortcut (hold Stamps, swipe up) = conclude the trip. Before the trip is over it says when that becomes possible.
 useTripNavAction(() => {
   if (concludeOpen.value) conclude()
-  else toast.show(t('stamps.concludeLater', { date: concludeFrom.value }))
+  else toast.show(concludeLater())
 })
 
 function onStamped(a: Activity) {
@@ -79,7 +81,7 @@ async function onSettled(id: string) {
 }
 
 const dayBadge = (n: number) => t(`stamps.dayBadge.${ordinalKey(n)}`, { n })
-const dayTitle = (iso: string) => formatDayLabel(iso, locale.value)
+const dayTitle = (iso: string) => (trip.value?.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, iso) }) : formatDayLabel(iso, locale.value))
 const conclude = () => router.push({ name: 'booklet-create', params: { id: props.id } })
 </script>
 
@@ -166,7 +168,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
         <template #icon><PhBookBookmark :size="24" /></template>
         {{ t('stamps.conclude') }}
       </ActionButton>
-      <p id="conclude-hint" class="text-center text-xs text-muted">{{ concludeOpen ? t('stamps.concludeHint') : t('stamps.concludeLater', { date: concludeFrom }) }}</p>
+      <p id="conclude-hint" class="text-center text-xs text-muted">{{ concludeOpen ? t('stamps.concludeHint') : concludeLater() }}</p>
     </section>
 
     <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>

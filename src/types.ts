@@ -46,6 +46,10 @@ export interface Trip {
   code: string // 3-letter badge, e.g. PAR
   start: string
   end: string
+  /** No dates chosen yet: start/end hold a far-away placeholder week (see utils/dates.ts) so day-based screens keep working; it shows as Day 1–7. */
+  undated?: boolean
+  /** Where the trip stays (a booking or maps link); Today offers it as a quick button. */
+  accommodationLink?: string
   colorIndex: number // 0–7 into TRIP_COLORS (the nearest preset when `color` is set)
   color?: string // custom color #rrggbb; wins over colorIndex when set (see utils/tripColor.ts)
   activities: Activity[]

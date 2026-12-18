@@ -48,15 +48,15 @@ const dayActivities = computed(() => (trip.value ? activitiesOn(trip.value, sele
 const periods = computed(() => groupByPeriod(dayActivities.value))
 
 const fmt = (o: Intl.DateTimeFormatOptions, iso: string) => new Intl.DateTimeFormat(locale.value, o).format(fromISO(iso))
-const heading = computed(() => (selected.value ? formatWeekdayDate(selected.value, locale.value) : ''))
+const heading = computed(() => (selected.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) }) : formatWeekdayDate(selected.value, locale.value)) : ''))
 const badge = computed(() => {
-  if (!trip.value || !selected.value) return ''
+  if (!trip.value || !selected.value || trip.value.undated) return ''
   if (selected.value === todayISO()) return t('planner.dayBadge.today')
   if (selected.value === trip.value.start) return t('planner.dayBadge.first')
   if (selected.value === trip.value.end) return t('planner.dayBadge.last')
   return t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) })
 })
-const headerBadge = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
+const headerBadge = computed(() => (trip.value ? (trip.value.undated ? trip.value.destination : `${trip.value.destination} ${trip.value.start.slice(0, 4)}`) : ''))
 const countOn = (d: string) => trip.value?.activities.filter((a) => a.date === d).length ?? 0
 
 // ---- sheets
@@ -103,8 +103,8 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
         drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
       />
       <PlannerDayChip
-        v-for="d in days" :key="d" :top="fmt({ weekday: 'short' }, d)" :value="fromISO(d).getDate()" :selected="d === selected"
-        :label="t('planner.dayChipLabel', { date: formatWeekdayDate(d, locale), n: countOn(d) })"
+        v-for="d in days" :key="d" :top="trip.undated ? t('planner.dayChipTop') : fmt({ weekday: 'short' }, d)" :value="trip.undated ? dayNumberOf(trip, d) : fromISO(d).getDate()" :selected="d === selected"
+        :label="t('planner.dayChipLabel', { date: trip.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip, d) }) : formatWeekdayDate(d, locale), n: countOn(d) })"
         :drop-date="d" :over="!!over && !over.ideas && over.date === d && !over.period" @click="selected = d"
       />
     </div>

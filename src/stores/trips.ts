@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { Activity, Booklet, Category, Idea, PoolIdea, Todo, Trip } from '@/types'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
-import { addDays, canConclude, daysBetween, todayISO } from '@/utils/dates'
+import { addDays, canConclude, daysBetween, todayISO, UNDATED_END, UNDATED_START } from '@/utils/dates'
 import { canStampOn } from '@/utils/stamps'
 import { migrateTripCategories, migratePoolCategories } from '@/utils/categories'
 import { isValidTime } from '@/utils/planner'
@@ -155,11 +155,14 @@ export const useTripsStore = defineStore('trips', () => {
 
   function select(id: string) { selectedId.value = id }
 
-  function addTrip(input: { destination: string; start: string; end: string; colorIndex: number; color?: string; code?: string }): Trip {
+  function addTrip(input: { destination: string; accommodationLink?: string; start?: string; end?: string; undated?: boolean; colorIndex: number; color?: string; code?: string }): Trip {
     const destination = input.destination.trim()
+    const undated = !!input.undated || !input.start || !input.end
+    const start = undated ? UNDATED_START : input.start!
+    const end = undated ? UNDATED_END : input.end! < start ? start : input.end!
     const trip: Trip = {
       id: uid(), destination, code: (input.code?.trim() || codeFromDestination(destination)).toUpperCase().slice(0, 3),
-      start: input.start, end: input.end < input.start ? input.start : input.end, colorIndex: input.colorIndex,
+      start, end, ...(undated ? { undated: true } : {}), ...(input.accommodationLink ? { accommodationLink: input.accommodationLink } : {}), colorIndex: input.colorIndex,
       ...(normalizeHex(input.color) ? colorFields(input.color!) : {}),
       activities: [], ideas: [], todos: [], createdAt: Date.now(),
     }
@@ -177,9 +180,14 @@ export const useTripsStore = defineStore('trips', () => {
     pool.value = pool.value.filter((i) => !sameColor(i, trip))
   }
 
-  function updateTrip(id: string, patch: Partial<Pick<Trip, 'destination' | 'code' | 'start' | 'end' | 'colorIndex' | 'color'>>) {
+  function updateTrip(id: string, patch: Partial<Pick<Trip, 'destination' | 'code' | 'start' | 'end' | 'colorIndex' | 'color' | 'accommodationLink'>>) {
     const t = byId(id); if (!t) return
     const before = colorKey(t)
+    if (t.undated && patch.start && patch.end) { // real dates arrive: day N of the placeholder week becomes day N of the trip
+      const shift = daysBetween(t.start, patch.start)
+      for (const a of t.activities) a.date = addDays(a.date, shift)
+      t.undated = undefined
+    }
     Object.assign(t, patch)
     if ('color' in patch || patch.colorIndex !== undefined) { // a preset has no custom color; a custom color keeps its nearest preset
       const fields: ColorFields = 'color' in patch && patch.color ? colorFields(patch.color) : { colorIndex: t.colorIndex }
@@ -343,7 +351,6 @@ export const useTripsStore = defineStore('trips', () => {
   const daysToGo = (t: Trip, today = todayISO()) => daysBetween(today, t.start)
   const isOngoing = (t: Trip, today = todayISO()) => t.start <= today && today <= t.end
   const dayCount = (t: Trip) => daysBetween(t.start, t.end) + 1
-  void addDays
 
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,

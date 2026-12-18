@@ -2,6 +2,7 @@
 export default {
   title: 'Today',
   badge: '{destination} {year}',
+  badgeUndated: '{destination}',
   ticket: { open: 'Edit trip', daysToGo: '{n} days to go | 1 day to go | {n} days to go', dayOf: 'Day {n} of {total}', ended: 'Trip ended', startsToday: 'Starts today' },
   addIdeas: 'Add ideas to the idea drawer',
   heading: {

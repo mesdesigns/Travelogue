@@ -9,6 +9,10 @@ export const fromISO = (s: string): Date => {
 
 export const todayISO = (): string => toISO(new Date())
 
+/** Trips without dates keep this placeholder week (far in the future: never ongoing, never stampable or concludable until real dates are set). */
+export const UNDATED_START = '2099-01-01'
+export const UNDATED_END = '2099-01-07'
+
 /** "6 January": day then month, like the ranges elsewhere in the app. */
 export function formatDayMonth(iso: string, locale?: string): string {
   const d = fromISO(iso)
@@ -25,7 +29,7 @@ export function formatWeekdayDate(iso: string, locale?: string): string {
 }
 
 /** A trip can be concluded once its dates are over: from the day after the last day. */
-export const canConclude = (trip: { end: string }, today: string = todayISO()): boolean => today > trip.end
+export const canConclude = (trip: { end: string; undated?: boolean }, today: string = todayISO()): boolean => !trip.undated && today > trip.end
 
 export const addDays = (iso: string, n: number): string => {
   const d = fromISO(iso)

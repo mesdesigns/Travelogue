@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhPlus, PhCaretDown } from '@phosphor-icons/vue'
+import { PhPlus, PhCaretDown, PhBed } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import TripTicketCard from '@/components/trip/TripTicketCard.vue'
@@ -16,7 +16,8 @@ import { useSettingsStore } from '@/stores/settings'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
-import { activitiesOn, focusDay, periodOf, DEFAULT_PERIOD_TIME } from '@/utils/planner'
+import { safeLink } from '@/utils/links'
+import { activitiesOn, dayNumberOf, focusDay, periodOf, DEFAULT_PERIOD_TIME } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -37,19 +38,22 @@ watchEffect(() => { if (trip.value) store.select(trip.value.id) })
 const today = todayISO()
 const focus = computed(() => (trip.value ? focusDay(trip.value, today) : null))
 const activities = computed(() => (trip.value && focus.value ? activitiesOn(trip.value, focus.value.date) : []))
-const dateLabel = computed(() => (focus.value ? formatWeekdayDate(focus.value.date, locale.value) : ''))
-const headerBadge = computed(() => (trip.value ? t('today.badge', { destination: trip.value.destination, year: trip.value.start.slice(0, 4) }) : ''))
+const accommodationUrl = computed(() => safeLink(trip.value?.accommodationLink))
+const dateLabel = computed(() => (focus.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, focus.value.date) }) : formatWeekdayDate(focus.value.date, locale.value)) : ''))
+const headerBadge = computed(() => (trip.value?.undated ? t('today.badgeUndated', { destination: trip.value.destination }) : trip.value ? t('today.badge', { destination: trip.value.destination, year: trip.value.start.slice(0, 4) }) : ''))
 
 const ticketTitle = computed(() => {
   const f = focus.value; if (!f) return ''
+  if (trip.value?.undated) return t('home.noDates')
   if (f.phase === 'before') return f.daysToGo === 0 ? t('today.ticket.startsToday') : t('today.ticket.daysToGo', { n: f.daysToGo }, f.daysToGo)
   if (f.phase === 'during') return t('today.ticket.dayOf', { n: f.dayNumber, total: f.dayCount })
   return t('today.ticket.ended')
 })
-const ticketSubtitle = computed(() => (trip.value ? formatRangeWithYear(trip.value.start, trip.value.end, locale.value) : ''))
+const ticketSubtitle = computed(() => (trip.value?.undated ? t('trips.addDates') : trip.value ? formatRangeWithYear(trip.value.start, trip.value.end, locale.value) : ''))
 const sectionTitle = computed(() => {
   const f = focus.value; if (!f || !trip.value) return ''
   if (f.phase === 'during') return t('today.heading.today')
+  if (trip.value.undated) return t('today.heading.planned')
   if (f.phase === 'before') return f.date === trip.value.start ? t('today.heading.first') : t('today.heading.planned')
   return t('today.heading.last')
 })
@@ -110,6 +114,10 @@ function toggleTodo(id: string) {
 
     <div class="flex flex-col gap-3">
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
+      <a
+        v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
+        class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card px-4 text-base text-ink shadow-[inset_0_0_0_1px_var(--color-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
       <ActionButton @click="router.push({ name: 'planner', params: { id: trip.id }, query: { ideas: '1' } })">
         <template #icon><PhPlus :size="24" /></template>{{ t('today.addIdeas') }}
       </ActionButton>

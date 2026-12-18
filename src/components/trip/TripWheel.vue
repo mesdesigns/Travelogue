@@ -185,6 +185,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); clearTimeout(wheelTimer); box
 
 const optionId = (id: string) => `${uid}-${id}`
 const label = (tr: Trip) => {
+  if (tr.undated) return `${tr.destination}, ${t('home.noDates')}`
   const n = store.daysToGo(tr)
   const status = store.isOngoing(tr)
     ? (store.dayCount(tr) > 1 ? t('home.dayOf', { day: 1 - n, total: store.dayCount(tr) }) : t('home.today'))
