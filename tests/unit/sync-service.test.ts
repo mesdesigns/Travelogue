@@ -69,6 +69,9 @@ describe('sync between two devices', () => {
     await new Promise((r) => setTimeout(r, 5))
     b.addTodo(t.id, 'passport')
     await syncOnce()
+    expect((row!.data as { trips: { todos: unknown[] }[] }).trips[0].todos).toHaveLength(0) // to-dos stay on the device by default
+    b.setTodosShared(t.id, true)
+    await syncOnce()
     expect((row!.data as { trips: { todos: unknown[] }[] }).trips[0].todos).toHaveLength(1)
   })
 

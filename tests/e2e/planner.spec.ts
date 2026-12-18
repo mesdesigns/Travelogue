@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openIdeas } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -82,7 +83,7 @@ test.describe('planner', () => {
   test('ideas drawer: add idea, plan it through the sheet, delete with undo', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await expect(drawer.getByText('Hold and drag to plan')).toBeVisible()
     await drawer.getByLabel('New idea').fill('Seine river cruise')
@@ -91,7 +92,7 @@ test.describe('planner', () => {
     await expect(drawer.getByRole('button', { name: /Seine river cruise/ })).toBeVisible()
     expect((await stored(page)).ideas[0]).toMatchObject({ title: 'Seine river cruise', category: 'events' })
     await page.reload()
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     await page.getByRole('button', { name: /Seine river cruise/ }).click()
     await page.getByRole('dialog', { name: 'Plan this idea' }).getByRole('button', { name: 'Plan it' }).click()
     let t = await stored(page)
@@ -104,7 +105,7 @@ test.describe('planner', () => {
     test.skip(isMobile || browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page, makeTrip({ ideas: [{ id: 'i1', title: 'Louvre highlights', category: 'museum' }] }))
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const card = page.getByRole('button', { name: /Louvre highlights/ })
     const chip = page.locator(`[data-drop-date="${plus(2)}"]`)
     const c = (await card.boundingBox())!, d = (await chip.boundingBox())!
@@ -141,7 +142,7 @@ test.describe('planner', () => {
     ] }))
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const cdp = await context.newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y!, id: 1 }] })
@@ -166,7 +167,7 @@ test.describe('planner', () => {
     await seed(page, makeTrip({ ideas }))
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const cdp = await context.newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y!, id: 1 }] })
@@ -209,6 +210,9 @@ test.describe('planner', () => {
     await expect.poll(() => field.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 300)
     await expect(page.getByRole('navigation', { name: 'Trip navigation' })).not.toBeInViewport()
     await page.evaluate(() => { const vv = (window as any).__vv; vv.height = 667; vv.dispatchEvent(new Event('resize')) })
+    // the drawer is still open, so the dock stays out of the way; closing the drawer brings it back
+    await expect(page.getByRole('navigation', { name: 'Trip navigation' })).not.toBeInViewport()
+    await page.getByRole('button', { name: 'Close idea drawer' }).click()
     await expect(page.getByRole('navigation', { name: 'Trip navigation' })).toBeInViewport()
   })
 

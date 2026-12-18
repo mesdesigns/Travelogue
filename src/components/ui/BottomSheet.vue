@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useHideDock } from '@/composables/useDockHidden'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
 // Generic modal bottom sheet used for the Figma "drawers" (add-trip, edit-trip, pickers).
 // Esc / backdrop closes, focus is trapped and restored, body scroll locked, keyboard-aware (see useKeyboardInset).
 const props = defineProps<{ open: boolean; title: string }>()
 const emit = defineEmits<{ close: [] }>()
+useHideDock(computed(() => props.open))
 const panel = ref<HTMLElement | null>(null)
 const swipe = useSwipeDismiss(() => emit('close'))
 const entered = ref(false) // slide-in animation finished (its transform must not fight the swipe transform)

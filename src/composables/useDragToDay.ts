@@ -58,7 +58,8 @@ export function useDragToDay(opts: Options) {
       const d = drag.value
       if (!d) return
       const edge = 90
-      if (d.y < edge + 40) window.scrollBy(0, -Math.ceil((edge + 40 - d.y) / 6))
+      if (over.value?.ideas) { /* hovering the ideas drop spot: hold still */ }
+      else if (d.y < edge + 40) window.scrollBy(0, -Math.ceil((edge + 40 - d.y) / 6))
       else if (d.y > window.innerHeight - edge - 60) window.scrollBy(0, Math.ceil((d.y - (window.innerHeight - edge - 60)) / 6))
       const strip = opts.strip?.value
       if (strip) {

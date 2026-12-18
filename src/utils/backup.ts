@@ -96,6 +96,7 @@ function parseTrip(raw: unknown, i: number): Trip {
     start: r.start as string, end: r.end as string, colorIndex: r.colorIndex as number,
     ...(normalizeHex(r.color) ? { color: normalizeHex(r.color) as string } : {}), // an unusable colour is dropped, the trip keeps its preset
     ...(isValidPlace(r.place) ? { place: { lat: r.place.lat, lon: r.place.lon } } : {}),
+    ...(r.todosShared === true ? { todosShared: true } : {}),
     activities, ideas, todos, ...(booklet ? { booklet } : {}), createdAt: r.createdAt as number,
   }
 }

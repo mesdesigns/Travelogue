@@ -12,6 +12,11 @@ export default {
   saveChanges: 'Save changes',
   concludeTrip: 'Conclude trip',
   holdToDelete: 'Hold to delete trip',
+  todosShare: {
+    label: 'Share to-dos',
+    on: 'To-dos sync with your other devices and your travel partner.',
+    off: 'To-dos stay on this device only.',
+  },
   share: {
     label: 'Share with travel partner',
     on: 'You and {name} both see and edit this trip. If you stop sharing or delete it, their copy stays.',
@@ -41,6 +46,7 @@ export default {
     remove: 'Remove from saved colours',
     removed: 'Colour removed',
     hexInvalid: 'Use a hex code like #2a9d8f.',
+    empty: 'Mix a colour for this trip. Colours you add are kept here for your next trips.',
     sameNote: 'Trips with exactly the same colour share their waiting ideas.',
   },
   calendar: {

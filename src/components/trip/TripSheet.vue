@@ -59,13 +59,13 @@ function save() {
   const destination = form.destination.trim()
   if (props.mode === 'add') {
     const fields = colorFields(form.color)
-    if (fields.color) settings.rememberColor(fields.color)
+    settings.rememberColor(form.color)
     const created = trips.addTrip({ destination, start: form.start, end: form.end, ...fields })
     emit('close')
     router.push({ name: 'today', params: { id: created.id } })
   } else if (trip.value) {
     const fields = colorFields(form.color)
-    if (fields.color) settings.rememberColor(fields.color)
+    settings.rememberColor(form.color)
     const patch: Parameters<typeof trips.updateTrip>[1] = { start: form.start, end: form.end, colorIndex: fields.colorIndex, color: fields.color }
     if (destination !== trip.value.destination) patch.destination = destination
     trips.updateTrip(trip.value.id, patch)
@@ -77,6 +77,12 @@ const sharingAvailable = computed(() => !!trip.value && (!!settings.state.partne
 const shared = computed({
   get: () => !!trip.value?.shared,
   set: (on: boolean) => { if (trip.value) trips.setShared(trip.value.id, on) },
+})
+/** To-dos are kept on this device unless switched on. Offered when there is somewhere to share them (an account or a partner). */
+const todosAvailable = computed(() => !!trip.value && (!!settings.state.account || !!settings.state.partner || !!trip.value.todosShared))
+const todosShared = computed({
+  get: () => !!trip.value?.todosShared,
+  set: (on: boolean) => { if (trip.value) trips.setTodosShared(trip.value.id, on) },
 })
 const concludeOpen = computed(() => (trip.value ? canConclude(trip.value) : false))
 const concludeFrom = computed(() => (trip.value ? formatDayMonth(addDays(trip.value.end, 1), locale.value) : ''))
@@ -133,9 +139,11 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
 
       <div class="h-0.5 w-full rounded-full bg-line" aria-hidden="true" />
 
-      <TripColorSwatches v-model="form.color" />
+      <TripColorSwatches v-model="form.color" :keep="trip ? tripColor(trip) : undefined" />
 
       <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share" />
+
+      <SettingsToggleRow v-if="mode === 'edit' && todosAvailable" v-model="todosShared" :label="t('trips.todosShare.label')" :description="todosShared ? t('trips.todosShare.on') : t('trips.todosShare.off')" data-testid="trip-todos-share" />
 
       <div class="flex flex-col gap-3">
         <template v-if="mode === 'add'">

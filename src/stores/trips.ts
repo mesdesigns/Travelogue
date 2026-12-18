@@ -31,7 +31,8 @@ export const useTripsStore = defineStore('trips', () => {
   /** Shared trips: the server revision this device last saw per trip, and trips whose sharing must still be ended on the server. */
   const sharedRevs = ref<Record<string, number>>(saved.sharedRevs && typeof saved.sharedRevs === 'object' ? { ...saved.sharedRevs } : {})
   const sharedDeletes = ref<string[]>(Array.isArray(saved.sharedDeletes) ? [...saved.sharedDeletes] : [])
-  const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined })
+  // To-dos that stay on this device are not part of the trip's "last edit": ticking one must not make this copy win over another device's.
+  const sigOf = (t: Trip) => JSON.stringify({ ...t, updatedAt: undefined, todos: t.todosShared ? t.todos : undefined })
   const sigs = new Map<string, string>(trips.value.map((t) => [t.id, sigOf(t)]))
   let poolSig = JSON.stringify(pool.value)
 
@@ -61,16 +62,26 @@ export const useTripsStore = defineStore('trips', () => {
     })
   }, { deep: true })
 
+  /** What leaves this device: to-dos only when the trip's to-dos are shared. */
+  const outbound = (t: Trip): Trip => (t.todosShared ? t : { ...t, todos: [] })
+  /** A copy that came in from sync: to-dos that are not shared never come from elsewhere, they stay as they are here. */
+  function withLocalTodos(incoming: Trip, local?: Trip): Trip {
+    if (!incoming.todosShared) return { ...incoming, todos: local?.todos ?? [] }
+    if (local && !local.todosShared) { const have = new Set(incoming.todos.map((x) => x.id)); return { ...incoming, todos: [...incoming.todos, ...local.todos.filter((x) => !have.has(x.id))] } }
+    return incoming
+  }
+
   /** The part of the data that is shared between devices. */
   function snapshot(): TripsSnapshot {
     stampChanges()
-    return { version: 1, trips: trips.value.filter((t) => !t.shared), pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
+    return { version: 1, trips: trips.value.filter((t) => !t.shared).map(outbound), pool: pool.value, poolUpdatedAt: poolUpdatedAt.value, deleted: deleted.value }
   }
   /** Takes over a merged snapshot from sync. Does not count as a local edit (no new timestamps). */
   function applySnapshot(next: TripsSnapshot) {
     const mine = trips.value.filter((t) => t.shared) // shared trips travel through their own channel
     const mineIds = new Set(mine.map((t) => t.id))
-    const incoming = next.trips.filter((t) => !mineIds.has(t.id))
+    const before = new Map(trips.value.map((t) => [t.id, t]))
+    const incoming = next.trips.filter((t) => !mineIds.has(t.id)).map((t) => withLocalTodos(t, before.get(t.id)))
     sigs.clear()
     for (const t of [...incoming, ...mine]) sigs.set(t.id, sigOf(t))
     poolSig = JSON.stringify(next.pool)
@@ -99,7 +110,7 @@ export const useTripsStore = defineStore('trips', () => {
   }
   /** Sync: takes a partner's copy (new or newer) without counting it as a local edit. */
   function adoptSharedTrip(remote: Trip) {
-    const next = migrateTripCategories({ ...remote, shared: true })
+    const next = migrateTripCategories({ ...withLocalTodos(remote, byId(remote.id)), shared: true })
     const i = trips.value.findIndex((t) => t.id === next.id)
     if (i >= 0) trips.value[i] = next; else trips.value.push(next)
     sigs.set(next.id, sigOf(next))
@@ -221,6 +232,11 @@ export const useTripsStore = defineStore('trips', () => {
     removeIdea(tripId, ideaId)
   }
 
+  /** Switches whether this trip's to-dos are shared (other devices, travel partner). Off keeps them on this device only. */
+  function setTodosShared(id: string, on: boolean) {
+    const t = byId(id); if (!t || !!t.todosShared === on) return
+    t.todosShared = on || undefined
+  }
   function addTodo(tripId: string, title: string): Todo | undefined {
     const t = byId(tripId); if (!t || !title.trim()) return
     const todo: Todo = { id: uid(), title: title.trim(), done: false }
@@ -311,6 +327,6 @@ export const useTripsStore = defineStore('trips', () => {
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
+    outbound, setTodosShared, addTodo, toggleTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }
 })

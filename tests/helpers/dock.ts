@@ -1,0 +1,24 @@
+import type { Page } from '@playwright/test'
+
+/** The Planner's "Ideas" chip toggles the idea drawer (it is data-drawer-ignore, like the old round button was). */
+export const ideasChip = (page: Page) => page.getByRole('button', { name: /^Ideas, \d+ saved$/ })
+export const openIdeas = (page: Page) => ideasChip(page).click()
+
+/** The dock shortcut by keyboard: focus the tab you are on and press Up (Today = add activity, Planner = idea drawer, Stamps = conclude). */
+export async function dockShortcut(page: Page) {
+  const tab = page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]')
+  await tab.focus()
+  await tab.press('ArrowUp')
+}
+
+/** The same shortcut by touch/mouse: hold the current tab, then swipe up. */
+export async function dockSwipeUp(page: Page, { hold = 320, rise = 90 } = {}) {
+  const box = (await page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]').boundingBox())!
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(hold)
+  await page.mouse.move(x, y - rise / 2, { steps: 4 })
+  await page.mouse.move(x, y - rise, { steps: 4 })
+  await page.mouse.up()
+}

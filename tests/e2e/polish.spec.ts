@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dockShortcut, openIdeas } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -23,7 +24,7 @@ test.describe('natural language ideas and tags', () => {
   test('a sentence becomes a tagged idea that remembers its time and plans into the evening', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await drawer.getByLabel('New idea').fill('Go to "Musée d’Orsay" at 17:30')
     await expect(drawer.getByTestId('idea-preview')).toHaveText('Adds: Musée d’Orsay · Sights & culture · Evening 17:30')
@@ -45,7 +46,7 @@ test.describe('natural language ideas and tags', () => {
   test('plain text stays plain, and a tag picked by hand beats the guess', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await drawer.getByLabel('New idea').fill('Louvre')
     await expect(drawer.getByTestId('idea-preview')).toHaveCount(0)
@@ -63,9 +64,9 @@ test.describe('natural language ideas and tags', () => {
   test('the tag list is the merged set', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
-    const labels = await page.getByRole('region', { name: 'Idea drawer' }).getByRole('radio').allInnerTexts()
-    expect(labels.map((l) => l.trim())).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
+    await openIdeas(page)
+    const labels = await page.getByRole('region', { name: 'Idea drawer' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    expect(labels).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
   })
 })
 
@@ -73,7 +74,7 @@ test.describe('time picker', () => {
   test('part of the day first, exact time optional', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1')
-    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     await dialog.getByLabel('What are you doing?').fill('Boat trip')
     await dialog.getByRole('button', { name: 'Afternoon' }).click()
@@ -90,7 +91,7 @@ test.describe('time picker', () => {
     await seed(page, [trip('t1')])
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/#/trip/t1')
-    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     await expect(dialog.getByRole('button', { name: 'Evening' })).toBeVisible()
     for (const l of [dialog.getByRole('button', { name: 'No time' }), dialog.getByRole('button', { name: 'Evening' }), dialog.getByRole('button', { name: 'Hour later' })]) {

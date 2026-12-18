@@ -54,11 +54,10 @@ const hasPlanned = computed(() => progress.value.total > 0)
 const announcement = ref('')
 const main = ref<HTMLElement | null>(null)
 const toast = useToastStore()
-// Round nav button = stamp the next planned activity (same tap, animation, undo and haptic as tapping the ticket itself)
+// Dock shortcut (hold Stamps, swipe up) = conclude the trip. Before the trip is over it says when that becomes possible.
 useTripNavAction(() => {
-  const next = main.value?.querySelector<HTMLButtonElement>('[data-stamp-ticket]:not([data-phase="gone"]):not([data-phase="done"]) button[aria-pressed="false"]:not([disabled])')
-  if (next) next.click()
-  else toast.show(t('stamps.nothingToStamp'))
+  if (concludeOpen.value) conclude()
+  else toast.show(t('stamps.concludeLater', { date: concludeFrom.value }))
 })
 
 function onStamped(a: Activity) {

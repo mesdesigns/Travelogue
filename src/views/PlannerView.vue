@@ -12,6 +12,8 @@ import { useTripsStore } from '@/stores/trips'
 import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useDragToDay'
 import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
+import { useHideDock } from '@/composables/useDockHidden'
+import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
@@ -81,6 +83,9 @@ const { drag, over, attach } = useDragToDay({
   },
 })
 onMounted(() => { attach(); nextTick(() => strip.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })) })
+// While an activity is being dragged, a small ideas tray takes the dock's place: drop it there to turn it back into an idea.
+const draggingActivity = computed(() => drag.value?.kind === 'activity')
+useHideDock(draggingActivity)
 const dragged = computed(() => {
   if (!drag.value || !trip.value) return null
   return drag.value.kind === 'idea' ? trip.value.ideas.find((i) => i.id === drag.value!.id) : trip.value.activities.find((a) => a.id === drag.value!.id)
@@ -130,7 +135,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     </section>
 
     <IdeasDrawer
-      :open="ideasOpen" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen"
+      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen"
       @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />
 
@@ -138,6 +143,17 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     <AddActivitySheet :open="sheet.open" :trip-id="trip.id" :mode="sheet.mode" :activity-id="sheet.activityId" :idea-id="sheet.ideaId" :default-date="selected" @close="sheet.open = false" />
 
     <Teleport to="body">
+      <Transition enter-active-class="transition duration-[260ms] ease-emphasized-decelerate" enter-from-class="translate-y-6 opacity-0" leave-active-class="transition duration-150" leave-to-class="translate-y-6 opacity-0">
+        <div v-if="draggingActivity" class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto w-full max-w-[480px] px-8" style="padding-bottom: max(20px, env(safe-area-inset-bottom))">
+          <div
+            data-drop-ideas data-testid="ideas-tray" aria-hidden="true"
+            class="pointer-events-auto flex h-[76px] items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink bg-card px-4 text-base text-ink shadow-xl transition-[transform,background-color,box-shadow] duration-200 ease-spring-soft"
+            :class="over?.ideas ? 'scale-[1.03] bg-ink text-on-accent ring-2 ring-ink ring-offset-4 ring-offset-bg' : ''"
+          >
+            <PhLightbulb :size="28" aria-hidden="true" />{{ t('planner.drag.toIdeas') }}
+          </div>
+        </div>
+      </Transition>
       <div v-if="drag && dragged" aria-hidden="true" class="drag-ghost pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
         :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
         <span class="truncate text-base text-ink">{{ dragged.title }}</span>

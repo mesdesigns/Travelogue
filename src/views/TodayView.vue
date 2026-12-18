@@ -131,7 +131,10 @@ function toggleTodo(id: string) {
     </section>
 
     <section class="flex flex-col gap-3" aria-labelledby="todo-heading">
-      <h2 id="todo-heading" class="mb-1 text-base text-ink">{{ t('today.todo.title') }}</h2>
+      <div class="mb-1 flex items-baseline justify-between gap-3">
+        <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
+        <p class="text-xs text-muted" data-testid="todo-scope">{{ trip.todosShared ? t('today.todo.scopeShared') : t('today.todo.scopeLocal') }}</p>
+      </div>
       <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" enter-active-class="transition-all duration-300 ease-emphasized-decelerate" enter-from-class="translate-y-2 opacity-0" leave-active-class="transition-all duration-300 ease-in" leave-to-class="-translate-x-4 opacity-0" move-class="transition-transform duration-300">
         <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" /></li>
       </TransitionGroup>

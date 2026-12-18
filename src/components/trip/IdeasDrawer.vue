@@ -6,6 +6,7 @@ import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
+import { useHideDock } from '@/composables/useDockHidden'
 import { useOutsideTap } from '@/composables/useOutsideTap'
 import { parseIdeaText } from '@/utils/ideaText'
 import { periodOf } from '@/utils/planner'
@@ -16,6 +17,7 @@ import { periodOf } from '@/utils/planner'
 const props = defineProps<{ open: boolean; ideas: Idea[]; dimmed?: boolean; draggingId?: string; keyboardOpen?: boolean }>()
 const emit = defineEmits<{ close: []; add: [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
 const { t } = useI18n()
+useHideDock(computed(() => props.open)) // the drawer takes the dock's place
 
 const swipe = useSwipeDismiss(() => emit('close'))
 const drawer = ref<HTMLElement | null>(null)
@@ -59,7 +61,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       :aria-label="t('planner.drawer.title')"
       class="fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 transition-[opacity,transform] duration-[340ms] sm:px-[22px]"
       :class="dimmed ? 'pointer-events-none translate-y-[62%] opacity-50' : ''"
-      :style="{ bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'calc(max(24px, env(safe-area-inset-bottom)) + 82px)' }"
+      :style="{ bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'max(16px, env(safe-area-inset-bottom))' }"
       @keydown.esc.stop="emit('close')"
     >
       <div class="flex max-h-[min(360px,60dvh)] flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl" :style="swipe.style.value">

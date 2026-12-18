@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mixColor } from '../helpers/color'
 
 const trip = (id: string, destination: string, code: string, start: string, end: string, colorIndex = 0, booklet = false) => ({
   id, destination, code, start, end, colorIndex, activities: [], ideas: [], todos: [], createdAt: 1,
@@ -27,7 +28,7 @@ test('empty state: callouts and add-trip flow persists across reload', async ({ 
   await dialog.getByTestId('trip-save').click()
   await expect(dialog.getByRole('alert')).toContainText('Enter a destination')
   await dialog.getByLabel('Destination').fill('Lisbon')
-  await dialog.getByRole('radio', { name: 'Blue' }).click()
+  await mixColor(dialog, '#2a4d8f')
   await dialog.getByTestId('trip-save').click()
   await expect(page).toHaveURL(/#\/trip\/.+/)
   await page.goto('/#/')

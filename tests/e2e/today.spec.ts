@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dockShortcut } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -20,13 +21,12 @@ async function seed(page: Page, trip: ReturnType<typeof makeTrip>) {
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
 test.describe('today', () => {
-  test('the round nav button on Today adds an activity; settings are reached from Home only', async ({ page }) => {
+  test('the dock shortcut on Today (focus the tab, press Up) adds an activity; settings are reached from Home only', async ({ page }) => {
     await seed(page, makeTrip())
     await page.clock.install({ time: new Date(new Date().setHours(20, 30, 0, 0)) })
     await page.goto('/#/trip/t1')
     await expect(page.getByRole('button', { name: 'Profile and settings' })).toHaveCount(0)
-    const nav = page.getByRole('navigation', { name: 'Trip navigation' })
-    await nav.getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     // starts in the current part of the day (evening) so a spontaneous plan is ready to save
     await expect(dialog.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '19:00')
@@ -41,11 +41,11 @@ test.describe('today', () => {
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   })
 
-  test('the round nav button in the morning adds an activity without a time', async ({ page }) => {
+  test('the dock shortcut in the morning adds an activity without a time', async ({ page }) => {
     await seed(page, makeTrip())
     await page.clock.install({ time: new Date(new Date().setHours(8, 0, 0, 0)) })
     await page.goto('/#/trip/t1')
-    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     await expect(page.getByRole('dialog', { name: 'Add activity' }).getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '')
   })
 

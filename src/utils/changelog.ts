@@ -10,6 +10,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.2.0',
+    date: '2026-12-18',
+    changes: [
+      'To-dos now stay on your device. Switch on “Share to-dos” in a trip to sync them.',
+      'Hold the tab you are on and swipe up: add an activity (Today), open the idea drawer (Planner) or conclude the trip (Stamps). The round button is gone.',
+      'The dock steps aside while the keyboard or a drawer is open.',
+      'Turn an activity back into an idea: drag it onto the ideas tray in the Planner, or use the new button when editing it.',
+      'Trip colours are yours: mix one and it becomes a swatch for next time.',
+      'Booklets are marked as beta.',
+    ],
+  },
+  {
     version: '0.1.0',
     date: '2026-12-17',
     changes: [
