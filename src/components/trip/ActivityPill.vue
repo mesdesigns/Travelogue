@@ -28,21 +28,19 @@ const time = computed(() => formatTime(props.activity.time, true, locale.value))
     <span v-if="number != null" class="flex size-9 shrink-0 items-center justify-center self-stretch rounded-full bg-[#403b36] text-base text-on-accent" aria-hidden="true">{{ number }}</span>
     <span class="flex min-w-0 flex-1 flex-col justify-center">
       <span class="truncate text-base text-ink">{{ activity.title }}</span>
-      <span class="flex items-center justify-between gap-2 text-sm text-muted">
-        <span class="flex min-w-0 items-center gap-1.5">
-          <span class="size-2 shrink-0 rounded-full" :style="{ background: CATEGORY_COLORS[activity.category] }" aria-hidden="true" />
-          <span class="truncate">{{ t(`planner.categories.${activity.category}`) }}</span>
-        </span>
-        <span v-if="time" class="shrink-0">{{ time }}</span>
+      <span class="flex min-w-0 items-center gap-1.5 text-sm text-muted">
+        <span class="size-2 shrink-0 rounded-full" :style="{ background: CATEGORY_COLORS[activity.category] }" aria-hidden="true" />
+        <span class="truncate">{{ t(`planner.categories.${activity.category}`) }}</span>
       </span>
     </span>
+    <span v-if="time" class="shrink-0 self-center rounded-full bg-card-deep px-2.5 py-1 text-sm tabular-nums text-ink">{{ time }}</span>
     <PhCheckCircle v-if="activity.done" :size="22" weight="fill" class="shrink-0 text-[#3f6a2e]" :aria-label="t('planner.item.done')" />
   </button>
   <a
     v-if="showLink && activity.link"
     :href="activity.link" target="_blank" rel="noopener noreferrer"
     :aria-label="t('planner.sheet.openLink')"
-    class="press flex min-w-11 shrink-0 items-center justify-center text-ink active:bg-card-deep"
+    class="press flex min-w-11 shrink-0 items-center justify-center pr-1 text-ink active:bg-card-deep"
   >
     <span class="flex size-9 items-center justify-center rounded-full bg-card-deep"><PhMapPin :size="20" weight="fill" aria-hidden="true" /></span>
   </a>
