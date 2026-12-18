@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted } from 'vue'
+import { scrollBehavior } from '@/utils/motion'
 
 /**
  * Exposes the on-screen keyboard height as the CSS variable --keyboard-inset so fixed UI
@@ -14,7 +15,7 @@ export function useKeyboardInset() {
   }
   const onFocusIn = (e: FocusEvent) => {
     const el = e.target as HTMLElement
-    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 300)
   }
   onMounted(() => { vv?.addEventListener('resize', update); vv?.addEventListener('scroll', update); document.addEventListener('focusin', onFocusIn); update() })
   onBeforeUnmount(() => { vv?.removeEventListener('resize', update); vv?.removeEventListener('scroll', update); document.removeEventListener('focusin', onFocusIn) })

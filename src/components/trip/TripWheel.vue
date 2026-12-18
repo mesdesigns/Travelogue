@@ -6,6 +6,7 @@ import TripPill from './TripPill.vue'
 import { formatRange } from '@/utils/dates'
 import { useTripsStore } from '@/stores/trips'
 import { haptic } from '@/utils/haptics'
+import { prefersReducedMotion } from '@/utils/motion'
 import {
   cardVisual, clampIndex, flingTarget, isSettled, nearestIndex, rubberBand, stepSpring, VelocityTracker, type SpringState,
 } from '@/utils/wheelPhysics'
@@ -42,8 +43,7 @@ let lastNearest = 0
 let animating = false
 let lastEmitted: string | null = null // our own select events must not be mistaken for outside changes
 
-const reducedMotion = () =>
-  document.documentElement.classList.contains('reduce-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = prefersReducedMotion
 
 function render() {
   props.trips.forEach((tr, i) => {

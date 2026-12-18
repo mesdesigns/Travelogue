@@ -12,7 +12,7 @@ withDefaults(defineProps<{ title: string; body?: string; dashed?: boolean }>(), 
     <PhInfo :size="32" weight="regular" class="shrink-0 text-muted" aria-hidden="true" />
     <p class="min-w-0 text-base">
       {{ title }}
-      <span v-if="body" class="block text-[15px] text-ink">{{ body }}</span>
+      <span v-if="body" class="block text-[0.9375rem] text-ink">{{ body }}</span>
     </p>
   </div>
 </template>

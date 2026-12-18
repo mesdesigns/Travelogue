@@ -69,7 +69,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
             <span class="h-1 w-[190px] max-w-full rounded-full bg-surface" aria-hidden="true" />
           </button>
           <div class="-mt-3 flex items-baseline justify-between gap-2 pb-1">
-            <h2 class="font-display text-[30px] leading-none text-on-accent">{{ t('planner.drawer.title') }}</h2>
+            <h2 class="font-display text-[1.875rem] leading-none text-on-accent">{{ t('planner.drawer.title') }}</h2>
             <p class="text-xs text-on-dark-muted">{{ t('planner.drawer.hint') }}</p>
           </div>
         </div>
@@ -80,7 +80,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
               ref="input" v-model="text" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
               :placeholder="t('planner.drawer.placeholder')"
               class="h-12 w-full rounded-[10px] border border-bg bg-bg px-2.5 text-ink outline-none placeholder:text-outline focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-accent"
-              style="font-size: max(16px, 0.75rem)"
+              style="font-size: max(16px, 1rem)"
             >
           </label>
           <button type="submit" :aria-label="t('planner.drawer.add')" class="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-outline text-ink transition-colors active:bg-[#b3aaa0]">
@@ -88,7 +88,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
           </button>
         </form>
         <p v-if="changed" class="-my-1 text-xs text-on-dark-muted" role="status" aria-live="polite" data-testid="idea-preview">{{ t('planner.drawer.preview', { idea: preview }) }}</p>
-        <CategoryChips :model-value="finalCategory" dark @update:model-value="pick" />
+        <CategoryChips :model-value="finalCategory" dark icon-only @update:model-value="pick" />
         <ul v-if="ideas.length" :aria-label="t('planner.drawer.list')" class="grid auto-cols-[156px] grid-flow-col grid-rows-2 gap-[7px] overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll" style="touch-action: pan-x pan-y">
           <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>
         </ul>

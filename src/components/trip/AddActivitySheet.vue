@@ -87,7 +87,7 @@ function remove() {
 <template>
   <BottomSheet :open="open" :title="sheetTitle" @close="emit('close')">
     <form class="flex flex-col gap-6 pb-2" novalidate @submit.prevent="submit">
-      <h2 class="font-display text-[28px] leading-none text-ink">{{ sheetTitle }}</h2>
+      <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ sheetTitle }}</h2>
 
       <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
 

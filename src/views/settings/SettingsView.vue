@@ -63,7 +63,7 @@ const groups = computed(() => [
   <main class="safe-top flex min-h-dvh flex-col gap-6 bg-bg px-8 pb-28">
     <header class="flex items-center">
       <BackButton @click="back" />
-      <h1 class="min-w-0 flex-1 font-display text-[clamp(28px,9vw,36px)] leading-tight text-ink">{{ t('settings.title') }}</h1>
+      <h1 class="min-w-0 flex-1 [overflow-wrap:anywhere] font-display text-[clamp(1.75rem,9vw,2.25rem)] leading-tight text-ink">{{ t('settings.title') }}</h1>
     </header>
 
     <div class="flex w-full flex-col" :class="account && 'gap-2'">

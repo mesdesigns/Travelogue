@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { haptic } from '@/utils/haptics'
+import { prefersReducedMotion } from '@/utils/motion'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhArrowCounterClockwise } from '@phosphor-icons/vue'
@@ -36,8 +37,7 @@ const undoBtn = ref<HTMLButtonElement | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined
 let stampedAt = 0
 
-const reduced = () =>
-  settings.state.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+const reduced = () => settings.state.reduceMotion || prefersReducedMotion()
 
 const stamped = computed(() => props.activity.done)
 /** The stamp is visible while animating and whenever the activity is stored as done. */

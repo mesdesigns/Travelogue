@@ -34,7 +34,7 @@ function roving(e: KeyboardEvent, list: readonly unknown[], current: number, pic
 <template>
   <BottomSheet :open="open" :title="t('settings.profile.pictureTitle')" @close="emit('close')">
     <div class="flex flex-col gap-6 pb-2">
-      <h2 class="font-display text-[28px] leading-none text-ink">{{ t('settings.profile.pictureTitle') }}</h2>
+      <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ t('settings.profile.pictureTitle') }}</h2>
       <div class="flex justify-center"><ProfileAvatar :avatar="settings.state.profile.avatar" :size="112" /></div>
 
       <div role="radiogroup" :aria-label="t('settings.profile.glyph')" class="grid grid-cols-4 gap-2">
