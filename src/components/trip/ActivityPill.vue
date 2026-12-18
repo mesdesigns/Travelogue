@@ -16,7 +16,7 @@ const time = computed(() => formatTime(props.activity.time, true, locale.value))
 </script>
 
 <template>
-  <div class="flex items-stretch overflow-hidden rounded-2xl bg-surface" :class="dragging ? 'opacity-40 outline-2 -outline-offset-2 outline-dashed outline-ink' : ''">
+  <div class="flex items-stretch overflow-hidden rounded-2xl bg-surface transition-[background-color] duration-200" :class="dragging ? 'drag-slot dashed-frame' : ''">
   <button
     type="button"
     :data-draggable="draggable ? 'activity' : undefined"

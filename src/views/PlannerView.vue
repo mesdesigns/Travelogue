@@ -117,14 +117,14 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
         <div
           v-if="periods[p].length || drag"
           :data-drop-date="selected" :data-drop-period="p"
-          class="flex flex-col gap-6 rounded-2xl transition-[box-shadow,background-color] duration-200 ease-spring-soft"
-          :class="isOver(selected, p) ? 'bg-ink/5 ring-2 ring-ink ring-offset-4 ring-offset-bg' : ''"
+          class="drop-zone dashed-frame flex flex-col gap-6 rounded-2xl"
+          :class="[drag ? 'is-dragging' : '', isOver(selected, p) ? 'is-over' : '']"
         >
           <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
           <ul v-if="periods[p].length" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
             <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" draggable show-link :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
           </ul>
-          <div v-else class="flex min-h-[78px] items-center rounded-2xl border border-dashed border-ink px-3 text-base text-ink">
+          <div v-else class="flex min-h-[78px] items-center justify-center rounded-2xl bg-ink/[0.03] px-3 text-center text-base text-muted">
             {{ t('planner.dropHere', { period: t(`planner.period.${p}`).toLowerCase() }) }}
           </div>
         </div>
@@ -148,8 +148,8 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
         <div v-if="draggingActivity" class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto w-full max-w-[480px] px-8" style="padding-bottom: max(20px, env(safe-area-inset-bottom))">
           <div
             data-drop-ideas data-testid="ideas-tray" aria-hidden="true"
-            class="pointer-events-auto flex h-[76px] items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink bg-card px-4 text-base text-ink shadow-xl transition-[transform,background-color,box-shadow] duration-200 ease-spring-soft"
-            :class="over?.ideas ? 'scale-[1.03] bg-ink text-on-accent ring-2 ring-ink ring-offset-4 ring-offset-bg' : ''"
+            class="dashed-frame pointer-events-auto flex h-[76px] items-center justify-center gap-3 rounded-2xl bg-card px-4 text-base text-ink shadow-lg transition-[transform,background-color,color,box-shadow] duration-200 ease-spring-soft [--frame-inset:6px] [--frame-radius:12px]"
+            :class="over?.ideas ? 'scale-[1.03] bg-ink text-on-accent shadow-2xl [--frame-color:var(--color-on-accent)]' : ''"
           >
             <PhLightbulb :size="28" aria-hidden="true" />{{ t('planner.drag.toIdeas') }}
           </div>

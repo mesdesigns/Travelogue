@@ -14,8 +14,8 @@ const { t } = useI18n()
     data-draggable="idea"
     :data-id="idea.id"
     :aria-description="t('planner.item.dragHint')"
-    class="relative flex min-h-12 w-[156px] shrink-0 select-none flex-col items-start justify-center overflow-hidden rounded-lg bg-bg px-[11px] py-[7px] text-left [-webkit-touch-callout:none] transition-opacity"
-    :class="dragging ? 'opacity-40' : ''"
+    class="relative flex min-h-12 w-[156px] shrink-0 select-none flex-col items-start justify-center overflow-hidden rounded-lg bg-bg px-[11px] py-[7px] text-left [-webkit-touch-callout:none] transition-[background-color]"
+    :class="dragging ? 'drag-slot dashed-frame' : ''"
   >
     <span class="max-w-[118px] truncate text-xs leading-tight text-ink">{{ idea.title }}</span>
     <span class="text-xs leading-tight text-muted">{{ idea.time ? `${idea.time} · ` : '' }}{{ t(`planner.categories.${idea.category}`) }}</span>

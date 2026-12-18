@@ -20,8 +20,8 @@ defineProps<{
     :aria-label="label"
     :data-drop-date="dropDate"
     :data-drop-ideas="dropIdeas ? '' : undefined"
-    class="press pop-selected relative flex h-[71px] w-14 shrink-0 flex-col items-center rounded-xl pt-2 transition-[box-shadow] duration-[250ms] ease-emphasized"
-    :class="[selected ? 'bg-dark text-on-dark-muted' : 'bg-chip text-ink', over ? 'scale-105 ring-2 ring-ink' : '']"
+    class="press pop-selected relative flex h-[71px] w-14 shrink-0 flex-col items-center rounded-xl pt-2 transition-[box-shadow,scale] duration-[250ms] ease-emphasized"
+    :class="[selected ? 'bg-dark text-on-dark-muted' : 'bg-chip text-ink', over ? 'scale-105 shadow-lg ring-2 ring-ink/70 ring-offset-2 ring-offset-bg' : '']"
     @click="haptic('tick')"
   >
     <span class="text-sm leading-tight">{{ top }}</span>
