@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 // Every piece of text must follow the Text size setting (no fixed-px font sizes), including inputs, which stay >= 16px for iOS.
-const trip = { id: 't1', destination: 'Lisbon', code: 'LIS', start: '2026-12-16', end: '2026-12-20', colorIndex: 3, createdAt: 1, activities: [{ id: 'a1', title: 'Tram 28', date: '2026-12-17', time: '10:00', category: 'sight', done: false }], ideas: [], todos: [] }
+const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const trip = { id: 't1', destination: 'Lisbon', code: 'LIS', start: day(-1), end: day(3), colorIndex: 3, createdAt: 1, activities: [{ id: 'a1', title: 'Tram 28', date: day(0), time: '10:00', category: 'sight', done: false }], ideas: [], todos: [] }
 const sizeOf = async (page: import('@playwright/test').Page, sel: string) =>
   page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
 
