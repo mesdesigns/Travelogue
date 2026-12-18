@@ -115,7 +115,7 @@ function toggleTodo(id: string) {
       </div>
       <div v-if="activities.length" class="flex flex-col gap-3">
         <ol class="flex flex-col gap-3" :aria-label="t('today.activities')">
-          <li v-for="(a, i) in activities" :key="a.id"><ActivityPill :activity="a" :number="i + 1" @open="openEdit(a.id)" /></li>
+          <li v-for="(a, i) in activities" :key="a.id"><ActivityPill :activity="a" :number="i + 1" show-link @open="openEdit(a.id)" /></li>
         </ol>
         <ActionButton @click="openAdd">
           <template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}
@@ -141,7 +141,7 @@ function toggleTodo(id: string) {
           <input
             v-model="newTodo" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" :placeholder="t('today.todo.placeholder')"
             class="h-12 w-full rounded-[10px] border border-card-deep bg-card px-3 text-ink outline-none placeholder:text-[#7d746a] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            style="font-size: max(16px, 0.75rem)"
+            style="font-size: max(16px, 1rem)"
           >
         </label>
         <button type="submit" :aria-label="t('today.todo.add')" class="press flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-card-deep text-ink transition-colors active:bg-line"><PhPlus :size="24" aria-hidden="true" /></button>
