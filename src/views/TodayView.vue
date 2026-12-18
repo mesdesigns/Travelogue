@@ -13,6 +13,7 @@ import TripSheet from '@/components/trip/TripSheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { activitiesOn, focusDay, periodOf, DEFAULT_PERIOD_TIME } from '@/utils/planner'
 
@@ -157,7 +158,7 @@ function toggleTodo(id: string) {
     </section>
 
 
-    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" :default-date="focus.date" :default-time="addTime" @close="addOpen = false" />
+    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" :default-date="focus.date" :default-time="addTime" :pull="pullOf('today')" @close="addOpen = false" />
     <AddActivitySheet :open="editOpen" :trip-id="trip.id" :mode="sheetMode === 'edit' ? 'edit' : 'add'" :activity-id="activityId" @close="editOpen = false" />
     <TripSheet :open="tripOpen" mode="edit" :trip-id="trip.id" @close="tripOpen = false" />
   </main>

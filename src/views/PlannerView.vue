@@ -15,6 +15,7 @@ import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useHideDock } from '@/composables/useDockHidden'
 import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { pullOf } from '@/composables/useDockPull'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
 import { activitiesOn, dayNumberOf, groupByPeriod, PERIODS, tripDays } from '@/utils/planner'
@@ -135,7 +136,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     </section>
 
     <IdeasDrawer
-      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen"
+      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('planner')"
       @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />
 

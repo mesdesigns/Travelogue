@@ -114,6 +114,14 @@ body {
 /* Bottom sheets rise with a springy settle (M3E spatial spring); backdrop fades separately. */
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet-in { animation: sheet-in 520ms var(--ease-spring) backwards; }
+/* ...and slide back down when they close (also when a dock pull is let go too early). Duration matches the backdrop fade. */
+.sheet-leave-active .sheet-panel { transition: transform 300ms var(--ease-emphasized-accelerate); }
+.sheet-leave-to .sheet-panel { transform: translateY(100%) !important; }
+
+/* The idea drawer floats above the dock: it slides up from below the screen and back down, following the dock pull in between. */
+.drawer-slide { transition: transform 460ms var(--ease-emphasized-decelerate), opacity 300ms var(--ease-spring-soft); }
+.drawer-slide.drawer-leave { transition: transform 260ms var(--ease-emphasized), opacity 260ms; }
+.drawer-gone { transform: translateY(calc(100% + 40px)) !important; }
 
 /* Printing a booklet ("Save as PDF"): only the content, on white paper, with colours kept. */
 @media print {

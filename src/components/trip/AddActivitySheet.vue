@@ -18,7 +18,7 @@ import { tripDays } from '@/utils/planner'
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
 // The day strip doubles as the keyboard / screen-reader alternative to dragging.
-const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string; defaultTime?: string }>()
+const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string; defaultTime?: string; pull?: number }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 const store = useTripsStore()
@@ -92,7 +92,7 @@ function remove() {
 </script>
 
 <template>
-  <BottomSheet :open="open" :title="sheetTitle" @close="emit('close')">
+  <BottomSheet :open="open" :title="sheetTitle" :pull="pull" @close="emit('close')">
     <form class="flex flex-col gap-6 pb-2" novalidate @submit.prevent="submit">
       <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ sheetTitle }}</h2>
 
