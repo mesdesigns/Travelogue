@@ -116,7 +116,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
         >
           <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
           <ul v-if="periods[p].length" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
-            <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" draggable :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
+            <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" draggable show-link :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
           </ul>
           <div v-else class="flex min-h-[78px] items-center rounded-2xl border border-dashed border-ink px-3 text-base text-ink">
             {{ t('planner.dropHere', { period: t(`planner.period.${p}`).toLowerCase() }) }}

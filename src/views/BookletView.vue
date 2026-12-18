@@ -98,7 +98,7 @@ const goHome = () => router.push({ name: 'home' })
     <dl class="grid grid-cols-3 gap-3 text-on-dark-muted" :aria-label="t('booklets.view.stats')">
       <div v-for="s in stats" :key="s.key" class="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-ink p-4">
         <dt class="order-2 text-xs">{{ s.label }}</dt>
-        <dd class="order-1 text-[30px] font-semibold leading-tight">{{ s.value }}</dd>
+        <dd class="order-1 text-[1.875rem] font-semibold leading-tight">{{ s.value }}</dd>
       </div>
     </dl>
 

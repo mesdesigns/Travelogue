@@ -237,6 +237,14 @@ test('help and about are readable', async ({ page }) => {
   await expect(page.getByText('0.1.0')).toBeVisible()
 })
 
+test('what’s new lists releases from the settings menu', async ({ page }) => {
+  await seed(page)
+  await page.goto('/#/settings')
+  await page.getByRole('link', { name: 'What’s new' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What’s new' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /Version 0\.1\.0/ })).toBeVisible()
+})
+
 test('stored files: listed with sizes, opens read-only text, photos hidden', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))

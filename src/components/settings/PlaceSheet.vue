@@ -75,7 +75,7 @@ const status = (b: { destination: string; place?: unknown }) => (isValidPlace(b.
 <template>
   <BottomSheet :open="open && books.length > 0" :title="t('settings.map.sheetTitle')" @close="emit('close')">
     <div class="flex flex-col gap-5 pb-2">
-      <h2 class="font-display text-[28px] leading-none text-ink">{{ t('settings.map.sheetTitle') }}</h2>
+      <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ t('settings.map.sheetTitle') }}</h2>
 
       <div role="radiogroup" :aria-label="t('settings.map.pick')" class="flex max-h-44 flex-col gap-1 overflow-y-auto thin-scroll">
         <button

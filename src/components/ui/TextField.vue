@@ -54,7 +54,7 @@ const id = useId()
         :class="tone === 'dark'
           ? 'h-[56px] min-h-[48px] rounded-[14px] p-[14px] text-on-dark placeholder:text-line disabled:cursor-not-allowed'
           : 'h-12 min-h-12 rounded-[10px] px-2.5 py-3 text-base text-stamp placeholder:text-outline sm:text-sm'"
-        :style="{ fontSize: tone === 'dark' ? '17px' : 'max(16px, 0.75rem)' }"
+        :style="{ fontSize: tone === 'dark' ? 'max(17px, 1.0625rem)' : 'max(16px, 1rem)' }"
       />
       <!-- 16px minimum avoids iOS Safari zooming the page on focus -->
       <span aria-hidden="true" class="pointer-events-none absolute opacity-0 peer-focus:opacity-100"

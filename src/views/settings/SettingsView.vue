@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhCloud } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhCloud, PhSparkle } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import BackButton from '@/components/ui/BackButton.vue'
@@ -53,6 +53,7 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.support'), items: [
     { to: '/settings/help', icon: PhQuestion, text: t('settings.menu.help') },
+    { to: '/settings/whats-new', icon: PhSparkle, text: t('settings.menu.whatsNew') },
     { to: '/settings/about', icon: PhInfo, text: t('settings.menu.about') },
   ] },
 ])
@@ -62,7 +63,7 @@ const groups = computed(() => [
   <main class="safe-top flex min-h-dvh flex-col gap-6 bg-bg px-8 pb-28">
     <header class="flex items-center">
       <BackButton @click="back" />
-      <h1 class="min-w-0 flex-1 font-display text-[clamp(28px,9vw,36px)] leading-tight text-ink">{{ t('settings.title') }}</h1>
+      <h1 class="min-w-0 flex-1 [overflow-wrap:anywhere] font-display text-[clamp(1.75rem,9vw,2.25rem)] leading-tight text-ink">{{ t('settings.title') }}</h1>
     </header>
 
     <div class="flex w-full flex-col" :class="account && 'gap-2'">

@@ -7,7 +7,7 @@ import CategoryIcon from './CategoryIcon.vue'
 
 // Category choice chips (radio group). `dark` is the variant used on the dark ideas drawer.
 const model = defineModel<Category>({ required: true })
-defineProps<{ dark?: boolean; wrap?: boolean }>()
+defineProps<{ dark?: boolean; wrap?: boolean; iconOnly?: boolean }>()
 const { t } = useI18n()
 
 const order = CATEGORIES
@@ -22,19 +22,20 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="t('planner.categoryLabel')" class="thin-scroll" :class="wrap ? 'grid grid-cols-3 gap-2' : 'flex gap-2 overflow-x-auto pb-1'" @keydown="onKey">
+  <div role="radiogroup" :aria-label="t('planner.categoryLabel')" class="thin-scroll" :class="wrap ? 'grid grid-cols-3 gap-2' : iconOnly ? 'grid grid-cols-6 gap-1.5' : 'flex gap-2 overflow-x-auto pb-1'" @keydown="onKey">
     <button
-      v-for="c in CATEGORIES" :key="c" type="button" role="radio" :aria-checked="model === c" :tabindex="model === c ? 0 : -1"
-      class="press pop-selected flex shrink-0 items-center text-sm"
+      v-for="c in CATEGORIES" :key="c" type="button" role="radio" :aria-checked="model === c" :aria-label="iconOnly ? t(`planner.categories.${c}`) : undefined" :title="iconOnly ? t(`planner.categories.${c}`) : undefined" :tabindex="model === c ? 0 : -1"
+      class="press pop-selected flex items-center text-sm"
       :class="[
-        wrap ? 'min-h-[76px] min-w-0 flex-col justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center leading-tight' : 'min-h-12 gap-1.5 rounded-full px-3',
+        iconOnly ? 'min-w-0 justify-center' : 'shrink-0',
+        wrap ? 'min-h-[76px] min-w-0 flex-col justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center leading-tight' : iconOnly ? 'min-h-12 rounded-full' : 'min-h-12 gap-1.5 rounded-full px-3',
         model === c ? (dark ? 'bg-on-accent text-ink' : 'bg-ink text-on-accent') : (dark ? 'bg-[#3d3730] text-on-accent' : 'bg-card-deep text-ink'),
       ]"
       @click="model = c; haptic('select')"
     >
-      <span v-if="!wrap" class="size-2.5 rounded-full" :style="{ background: CATEGORY_COLORS[c] }" aria-hidden="true" />
-      <CategoryIcon :category="c" :size="wrap ? 24 : 18" />
-      <span :class="wrap ? 'max-w-full break-words' : ''">{{ t(`planner.categories.${c}`) }}</span>
+      <span v-if="!wrap && !iconOnly" class="size-2.5 rounded-full" :style="{ background: CATEGORY_COLORS[c] }" aria-hidden="true" />
+      <CategoryIcon :category="c" :size="wrap ? 24 : iconOnly ? 22 : 18" />
+      <span v-if="!iconOnly" :class="wrap ? 'max-w-full break-words' : ''">{{ t(`planner.categories.${c}`) }}</span>
     </button>
   </div>
 </template>

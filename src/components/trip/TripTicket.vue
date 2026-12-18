@@ -18,7 +18,7 @@ const fg = computed(() => onColor(bg.value)) // white on dark colours, dark brow
     <span class="ticket relative flex min-h-[92px] w-full items-stretch overflow-hidden rounded-3xl bg-card text-left">
       <!-- stub: trip colour, code and dates -->
       <span class="relative flex w-[124px] shrink-0 flex-col items-center justify-center gap-1 px-2 py-3 text-center" :style="{ background: bg, color: fg }">
-        <span class="text-[28px] font-extrabold leading-none" style="font-variation-settings: 'opsz' 96, 'wdth' 100">{{ trip.code }}</span>
+        <span class="text-[1.75rem] font-extrabold leading-none" style="font-variation-settings: 'opsz' 96, 'wdth' 100">{{ trip.code }}</span>
         <span class="text-xs leading-tight">{{ subtitle }}</span>
         <span class="pointer-events-none absolute inset-0 shadow-[inset_0_-12px_16px_-8px_#00000026]" aria-hidden="true" />
       </span>
