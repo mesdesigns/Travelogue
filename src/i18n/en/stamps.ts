@@ -16,7 +16,6 @@ export default {
   empty: { title: 'Nothing to stamp yet', body: 'Plan some activities, then stamp them here once you have done them.' },
   allDone: { title: 'Everything is stamped', body: 'When your trip is over, conclude it to turn it into a booklet.' },
   conclude: 'Conclude trip',
-  nothingToStamp: 'Nothing left to stamp',
   concludeLater: 'You can conclude this trip from {date}, once it is over.',
   concludeHint: 'Ends the trip and keeps it as a booklet. You will confirm on the next screen.',
   notFound: 'This trip could not be found.',

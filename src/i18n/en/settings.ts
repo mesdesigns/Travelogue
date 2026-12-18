@@ -23,7 +23,7 @@ export default {
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
     partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', region: 'Language',
-    reminders: 'Reminders', cloud: 'Cloud data', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
+    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
   },
 
   accessibility: {

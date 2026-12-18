@@ -64,13 +64,13 @@ async function syncShared(): Promise<void> {
         const known = trips.sharedRevs[t.id]
         if (!row) {
           if (known !== undefined) { trips.unshareLocal(t.id); continue } // the server lost it (link ended): keep it as a personal trip
-          await insertSharedTrip(t); trips.sharedRevs[t.id] = 1
+          await insertSharedTrip(trips.outbound(t)); trips.sharedRevs[t.id] = 1
         } else if (row.deleted) {
           if (known !== undefined) continue // handled above
-          await updateSharedTrip(t.id, row.rev, { data: t, deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 // shared again
+          await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 // shared again
         } else {
           const remote = parseTrip(row.data, t.id)
-          if (!remote || stampOf(t) > stampOf(remote)) { await updateSharedTrip(t.id, row.rev, { data: t, deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 }
+          if (!remote || stampOf(t) > stampOf(remote)) { await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 }
         }
       }
       return

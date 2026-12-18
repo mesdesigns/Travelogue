@@ -34,7 +34,7 @@ export default {
     addTitle: 'Add activity', editTitle: 'Edit activity', ideaTitle: 'Plan this idea',
     linkLabel: 'Link (optional)', linkPlaceholder: 'Paste a Google Maps or website link', linkInvalid: 'Enter a web address, like maps.google.com/…', openLink: 'Open link',
     titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
-    dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity',
+    dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity', toIdea: 'Move back to ideas',
     deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
     saved: 'Activity saved', added: 'Activity added', planned: 'Planned on {date}',
   },
@@ -45,5 +45,5 @@ export default {
     label: 'Time', partOfDay: 'Part of the day', exact: 'Exact time',
     hour: 'Hour', minutes: 'Minutes', hourEarlier: 'Hour earlier', hourLater: 'Hour later', minutesEarlier: 'Minutes earlier', minutesLater: 'Minutes later',
   },
-  drag: { moved: 'Dragging {title}', dropOn: 'Drop on a day' },
+  drag: { moved: 'Dragging {title}', dropOn: 'Drop on a day', toIdeas: 'Drop here to make it an idea again' },
 }

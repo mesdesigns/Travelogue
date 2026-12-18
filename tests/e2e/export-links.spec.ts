@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { dockShortcut } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -22,7 +23,7 @@ test.describe('activity links', () => {
   test('a link is checked before it is saved', async ({ page }) => {
     await seed(page, base())
     await page.goto('/#/trip/t1')
-    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     const dialog = page.getByRole('dialog', { name: 'Add activity' })
     await dialog.getByLabel('What are you doing?').fill('Louvre')
     await dialog.getByLabel('Link (optional)').fill('louvre museum')

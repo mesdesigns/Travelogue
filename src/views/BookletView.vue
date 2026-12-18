@@ -14,6 +14,7 @@ import { deliverFiles } from '@/utils/backup'
 import BackButton from '@/components/ui/BackButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import BookletCover from '@/components/trip/BookletCover.vue'
+import BetaBadge from '@/components/ui/BetaBadge.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import StampTicket from '@/components/trip/StampTicket.vue'
 
@@ -90,6 +91,7 @@ const goHome = () => router.push({ name: 'home' })
         <BackButton data-no-print @click="goHome" />
         <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-ink">{{ title }}</h1>
       </div>
+      <BetaBadge class="ml-14 self-start" />
       <p class="sr-only">{{ t('booklets.view.subtitle', { range }) }}</p>
     </header>
 

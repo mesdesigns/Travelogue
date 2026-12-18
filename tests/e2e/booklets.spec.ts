@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mixColor } from '../helpers/color'
 
 const TRIP = {
   id: 't1', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-05', colorIndex: 3, createdAt: 1,
@@ -233,7 +234,7 @@ test.describe('idea drawer', () => {
     await page.getByRole('grid').getByRole('button', { name: /^\w+day 10 February/ }).click()
     await page.getByRole('grid').getByRole('button', { name: /^\w+day 12 February/ }).click()
     await page.getByRole('button', { name: 'Apply' }).click()
-    await page.getByRole('radio').nth(3).click() // colour 4 of 8 = index 3
+    await mixColor(page.getByRole('dialog', { name: 'Add trip' }), '#2a4d8f') // the same blue the waiting ideas came from
     await page.getByTestId('trip-save').click()
     await expect.poll(async () => (await pool(page)).map((i: { id: string }) => i.id)).toEqual(['p3'])
     const t = await page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])

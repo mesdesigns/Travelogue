@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { parseLink } from '@/utils/links'
+import { PhLightbulb } from '@phosphor-icons/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -77,6 +78,12 @@ function submit() {
   }
   emit('close')
 }
+/** Edit mode: takes the activity off the plan and back into the idea drawer (toast offers undo). A stamped one stays: it already happened. */
+function toIdea() {
+  if (props.mode !== 'edit' || !existing.value || existing.value.done) return
+  actions.activityToIdeas(existing.value)
+  emit('close')
+}
 function remove() {
   if (props.mode === 'edit' && existing.value) actions.deleteActivity(existing.value)
   else if (props.mode === 'idea' && idea.value) actions.deleteIdea(idea.value)
@@ -116,6 +123,9 @@ function remove() {
 
       <div class="flex flex-col gap-2">
         <ActionButton type="submit">{{ submitLabel }}</ActionButton>
+        <ActionButton v-if="mode === 'edit' && existing && !existing.done" type="button" data-testid="activity-to-idea" @click="toIdea">
+          <template #icon><PhLightbulb :size="24" /></template>{{ t('planner.sheet.toIdea') }}
+        </ActionButton>
         <button v-if="mode !== 'add'" type="button" class="min-h-12 self-center px-3 text-base text-danger underline underline-offset-4" @click="remove">
           {{ mode === 'idea' ? t('planner.sheet.deleteIdea') : t('planner.sheet.deleteActivity') }}
         </button>

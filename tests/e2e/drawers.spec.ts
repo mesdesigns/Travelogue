@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openIdeas } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -20,7 +21,7 @@ test.describe('closing drawers by tapping outside', () => {
   test('the idea drawer closes when the page outside it is tapped, and stays open for taps inside', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await expect(drawer).toBeVisible()
     await drawer.getByRole('heading', { name: 'Idea drawer' }).click() // inside: stays
@@ -32,8 +33,7 @@ test.describe('closing drawers by tapping outside', () => {
   test('the idea drawer button still toggles it (the outside tap must not reopen or fight the toggle)', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
-    const toggle = page.getByRole('button', { name: 'Open idea drawer' })
-    await toggle.click()
+    await openIdeas(page)
     await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
     await page.getByRole('button', { name: /^Ideas, 1 saved/ }).click()
     await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeHidden()
@@ -44,7 +44,7 @@ test.describe('closing drawers by tapping outside', () => {
   test('the idea drawer does not close while an idea is being dragged or scrolled', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
-    await page.getByRole('button', { name: 'Open idea drawer' }).click()
+    await openIdeas(page)
     const drawer = page.getByRole('region', { name: 'Idea drawer' })
     await expect(drawer).toBeVisible()
     await page.mouse.move(200, 150); await page.mouse.down(); await page.mouse.move(200, 220, { steps: 6 }); await page.mouse.up() // a scroll, not a tap

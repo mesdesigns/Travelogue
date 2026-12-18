@@ -16,7 +16,7 @@ const fmt = (iso: string) => new Intl.DateTimeFormat(locale.value, { day: 'numer
         <section :aria-labelledby="`wn-${e.version}`">
           <h2 :id="`wn-${e.version}`" class="flex flex-wrap items-baseline gap-x-2 px-3 text-base font-medium text-ink">
             {{ t('settings.whatsNew.version', { version: e.version }) }}
-            <span v-if="e.version === APP_VERSION" class="rounded-full bg-accent px-2 py-0.5 text-xs text-ink">{{ t('settings.whatsNew.current') }}</span>
+            <span v-if="e.version === APP_VERSION" class="rounded-full bg-accent px-2 py-0.5 text-xs text-on-accent">{{ t('settings.whatsNew.current') }}</span>
           </h2>
           <p class="px-3 pb-2 text-sm text-muted"><time :datetime="e.date">{{ fmt(e.date) }}</time></p>
           <ul class="list-disc border-t border-accent py-3 pl-8 pr-3 text-sm text-ink">

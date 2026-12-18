@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhCloud, PhSparkle } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle } from '@phosphor-icons/vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import BackButton from '@/components/ui/BackButton.vue'
@@ -14,7 +14,6 @@ import AvatarSheet from '@/components/settings/AvatarSheet.vue'
 import { shortServer } from '@/utils/server'
 import { cleanDisplayName, DISPLAY_NAME_MAX } from '@/utils/avatar'
 import { useSettingsStore } from '@/stores/settings'
-import { cloud } from '@/services/config'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -48,7 +47,6 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.data'), items: [
     ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
-    ...(account.value && cloud.enabled ? [{ to: '/settings/cloud', icon: PhCloud, text: t('settings.menu.cloud') }] : []),
     { to: '/settings/privacy', icon: PhShieldCheck, text: t('settings.menu.privacy') },
   ] },
   { label: t('settings.sections.support'), items: [

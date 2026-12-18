@@ -34,7 +34,6 @@ test('header and bottom nav do not move or remount when switching tabs', async (
     back: await box(page, 'header button'),
     badge: await box(page, 'header > span'),
     nav: await box(page, 'nav[aria-label="Trip navigation"]'),
-    action: await box(page, 'nav[aria-label="Trip navigation"] > button'),
   })
   const base = await read()
 

@@ -7,6 +7,7 @@ import ActionButton from '@/components/ui/ActionButton.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import TripWheel from '@/components/trip/TripWheel.vue'
+import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCard from '@/components/trip/BookletCard.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
 import { useTripsStore } from '@/stores/trips'
@@ -64,7 +65,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <hr class="mx-2 h-px border-0 bg-line" />
 
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
-      <h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2>
+      <div class="flex items-center gap-2"><h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
       <div v-if="trips.booklets.length" class="thin-scroll -mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8" data-testid="booklets">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>

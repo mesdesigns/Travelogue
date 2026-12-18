@@ -62,7 +62,7 @@ describe('trips store sync bookkeeping', () => {
     const first = s.byId(t.id)!.updatedAt!
     expect(first).toBeGreaterThan(0)
     await new Promise((r) => setTimeout(r, 5))
-    s.addTodo(t.id, 'passport')
+    s.addActivity(t.id, { title: 'Louvre', date: '2027-01-01', category: 'culture' })
     expect(s.snapshot().trips[0].updatedAt!).toBeGreaterThan(first)
 
     const remote = snap({ trips: [trip('x', 7)] })
@@ -72,5 +72,46 @@ describe('trips store sync bookkeeping', () => {
 
     s.deleteTrip('x')
     expect(s.snapshot().deleted.x).toBeGreaterThan(0)
+  })
+})
+
+describe('to-dos are local unless shared', () => {
+  const fresh = () => { localStorage.clear(); setActivePinia(createPinia()); return useTripsStore() }
+  const add = (s: ReturnType<typeof useTripsStore>) => s.addTrip({ destination: 'Paris', start: '2027-01-01', end: '2027-01-03', colorIndex: 0 })
+
+  it('a new trip keeps its to-dos out of the snapshot', () => {
+    const s = fresh(); const t = add(s)
+    s.addTodo(t.id, 'passport')
+    expect(s.byId(t.id)!.todos).toHaveLength(1)
+    expect(s.snapshot().trips[0].todos).toEqual([])
+  })
+  it('ticking a local to-do is not an edit of the trip (it must not win a merge)', async () => {
+    const s = fresh(); const t = add(s)
+    await nextTick()
+    const before = s.snapshot().trips[0].updatedAt!
+    await new Promise((r) => setTimeout(r, 5))
+    const td = s.addTodo(t.id, 'passport')!
+    s.toggleTodo(t.id, td.id)
+    expect(s.snapshot().trips[0].updatedAt).toBe(before)
+  })
+  it('sharing them puts them in the snapshot, and un-sharing takes them out again', () => {
+    const s = fresh(); const t = add(s)
+    s.addTodo(t.id, 'passport')
+    s.setTodosShared(t.id, true)
+    expect(s.snapshot().trips[0].todos).toHaveLength(1)
+    s.setTodosShared(t.id, false)
+    expect(s.snapshot().trips[0].todos).toEqual([])
+  })
+  it('a merged copy from elsewhere never wipes the local to-dos', () => {
+    const s = fresh(); const t = add(s)
+    s.addTodo(t.id, 'passport')
+    s.applySnapshot(snap({ trips: [{ ...trip(t.id, Date.now() + 1000, 'Paris'), todos: [] }] }))
+    expect(s.byId(t.id)!.todos.map((x) => x.title)).toEqual(['passport'])
+  })
+  it('shared to-dos come in from elsewhere and join the local ones', () => {
+    const s = fresh(); const t = add(s)
+    s.addTodo(t.id, 'passport')
+    s.applySnapshot(snap({ trips: [{ ...trip(t.id, Date.now() + 1000, 'Paris'), todosShared: true, todos: [{ id: 'r1', title: 'tickets', done: false }] }] }))
+    expect(s.byId(t.id)!.todos.map((x) => x.title).sort()).toEqual(['passport', 'tickets'])
   })
 })

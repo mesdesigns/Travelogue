@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dockShortcut } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -20,7 +21,7 @@ const NATIVE = 'select, input[type=time], input[type=date], input[type=color], i
 test.describe('no system pickers', () => {
   for (const [name, url, open] of [
     ['today', '/#/trip/t1', async (p: Page) => { void p }],
-    ['add activity (time picker)', '/#/trip/t1', async (p: Page) => { await p.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click() }],
+    ['add activity (time picker)', '/#/trip/t1', async (p: Page) => { await dockShortcut(p) }],
     ['planner + ideas', '/#/trip/t1/planner?ideas=1', async (p: Page) => { void p }],
     ['edit trip + calendar', '/#/', async (p: Page) => { await p.getByTestId('add-trip').click(); await p.getByTestId('date-field').click() }],
     ['settings', '/#/settings', async (p: Page) => { void p }],
@@ -39,7 +40,7 @@ test.describe('no system pickers', () => {
   test('time picker: the − / + buttons set a time that is saved with the activity', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await page.getByRole('navigation', { name: 'Trip navigation' }).getByRole('button', { name: 'Add activity' }).click()
+    await dockShortcut(page)
     await page.getByLabel('What are you doing?').fill('Dinner')
     await page.getByRole('button', { name: 'Evening' }).click()
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Hour later' }).click()

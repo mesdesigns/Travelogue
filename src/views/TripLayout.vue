@@ -8,6 +8,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader.vue'
 import BottomNavbar from '@/components/trip/BottomNavbar.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
+import { dockHiddenByOverlay } from '@/composables/useDockHidden'
 import { provideTripNav } from '@/composables/useTripNav'
 import { haptic } from '@/utils/haptics'
 
@@ -17,6 +18,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useTripsStore()
 const keyboardOpen = useKeyboardOpen()
+// The dock steps aside while the keyboard is up and while any drawer, sheet or drag is open.
+const dockHidden = computed(() => keyboardOpen.value || dockHiddenByOverlay.value)
 const action = provideTripNav()
 
 const trip = computed(() => store.byId(props.id))
@@ -57,8 +60,8 @@ const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', para
     </RouterView>
     </div>
 
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform duration-150"
-      :class="keyboardOpen ? 'translate-y-[200%]' : ''" :inert="keyboardOpen || undefined" style="padding-bottom: max(28px, env(safe-area-inset-bottom))">
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-gradient-to-t from-bg from-60% to-transparent px-8 pt-6 transition-transform duration-[260ms] ease-emphasized"
+      :class="dockHidden ? 'translate-y-[200%]' : ''" :inert="dockHidden || undefined" :aria-hidden="dockHidden || undefined" data-testid="dock" style="padding-bottom: max(28px, env(safe-area-inset-bottom))">
       <div class="pointer-events-auto">
         <BottomNavbar :trip-id="trip.id" :active="tab" :color-index="trip.colorIndex" :color="trip.color" @action="action?.()" />
       </div>

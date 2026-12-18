@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dockShortcut } from '../helpers/dock'
 
 const TRIP = {
   id: 't1', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-05', colorIndex: 0, createdAt: 1,
@@ -69,18 +70,6 @@ test.describe('stamps by day', () => {
     await ticket(page, 'Tomorrow tower').click({ force: true })
     await page.waitForTimeout(400)
     expect((await stored(page)).activities[3].done).toBe(false)
-  })
-
-  test('the round nav button skips greyed future days', async ({ page }) => {
-    await seed(page, { ...MULTI, activities: MULTI.activities.filter((a) => a.date > '2027-01-03') })
-    await page.goto('/#/trip/t1/stamps')
-    const fab = page.getByRole('button', { name: 'Stamp next activity' })
-    await fab.click()
-    await expect.poll(async () => (await stored(page)).activities.map((a: { done: boolean }) => a.done)).toEqual([true, false, false])
-    await page.waitForTimeout(300)
-    await fab.click() // nothing stampable left today: it says so and does not stamp tomorrow's
-    await expect(page.getByText('Nothing left to stamp')).toBeVisible()
-    expect((await stored(page)).activities.map((a: { done: boolean }) => a.done)).toEqual([true, false, false])
   })
 
   test('before the trip every day is greyed', async ({ page }) => {
@@ -187,22 +176,19 @@ test.describe('stamps screen', () => {
     await expect(page.getByRole('button', { name: 'Add activity' })).toHaveCount(0)
   })
 
-  test('the round nav button stamps the next planned activity, one by one', async ({ page }) => {
-    await seed(page)
+  test('the dock shortcut on Stamps concludes the trip once it is over', async ({ page }) => {
+    await seed(page, TRIP, new Date(2027, 0, 6, 9))
     await page.goto('/#/trip/t1/stamps')
-    const fab = page.getByRole('button', { name: 'Stamp next activity' })
-    await fab.click()
-    await expect.poll(async () => (await stored(page)).activities.map((a: { done: boolean }) => a.done)).toEqual([true, false, false, true])
-    await page.waitForTimeout(300)
-    await fab.click() // the second planned one, not the one that was just stamped
-    await expect.poll(async () => (await stored(page)).activities.map((a: { done: boolean }) => a.done)).toEqual([true, true, false, true])
+    await dockShortcut(page)
+    await expect(page).toHaveURL(/booklet\/new$/)
   })
 
-  test('the round nav button says so when nothing is left to stamp', async ({ page }) => {
-    await seed(page, { ...TRIP, activities: TRIP.activities.map((a) => ({ ...a, done: true, doneAt: 5 })) })
+  test('before the trip is over the dock shortcut says when concluding becomes possible', async ({ page }) => {
+    await seed(page)
     await page.goto('/#/trip/t1/stamps')
-    await page.getByRole('button', { name: 'Stamp next activity' }).click()
-    await expect(page.getByText('Nothing left to stamp')).toBeVisible()
+    await dockShortcut(page)
+    await expect(page.getByRole('status').filter({ hasText: 'You can conclude this trip from 6 January' })).toBeVisible()
+    await expect(page).toHaveURL(/stamps$/)
   })
 
   test('empty trip shows an empty state and no booklet shortcut', async ({ page }) => {

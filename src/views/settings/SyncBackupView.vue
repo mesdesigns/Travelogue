@@ -7,8 +7,10 @@ import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
 import SyncStatusCard from '@/components/settings/SyncStatusCard.vue'
+import CloudCopy from '@/components/settings/CloudCopy.vue'
 import BackupImport from '@/components/settings/BackupImport.vue'
 import { useBackup } from '@/components/settings/useBackup'
+import { cloud } from '@/services/config'
 import { backend } from '@/services/backend'
 import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
@@ -17,6 +19,7 @@ const { t } = useI18n()
 const settings = useSettingsStore()
 const toast = useToastStore()
 const { exportData } = useBackup()
+const cloudCopy = ref<InstanceType<typeof CloudCopy> | null>(null)
 const importer = ref<InstanceType<typeof BackupImport> | null>(null)
 
 // Connected until a sync attempt fails (or the device reports it is offline); a successful sync reconnects.
@@ -47,7 +50,9 @@ async function syncNow() {
     settings.state.sync.lastSyncedAt = await backend.syncNow()
     now.value = Date.now()
     connected.value = true
+    settings.state.sync.lastError = undefined
     toast.show(t('settings.sync.synced'))
+    cloudCopy.value?.load()
   } catch {
     connected.value = false
     toast.show(t('settings.sync.syncFailed'), { duration: 6000 })
@@ -75,6 +80,7 @@ async function syncNow() {
         {{ t('settings.sync.restore') }}
       </SettingsRow>
     </SettingsSection>
+    <CloudCopy v-if="cloud.enabled" ref="cloudCopy" />
     <BackupImport ref="importer" />
   </SettingsPage>
 </template>

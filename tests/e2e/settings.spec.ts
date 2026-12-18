@@ -245,6 +245,23 @@ test('what’s new lists releases from the settings menu', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: /Version 0\.1\.0/ })).toBeVisible()
 })
 
+test('what’s new: the “Current” pill is readable (contrast >= 4.5:1)', async ({ page }) => {
+  await seed(page)
+  await page.goto('/#/settings/whats-new')
+  const pill = page.getByText('Current', { exact: true })
+  await expect(pill).toBeVisible()
+  const ratio = await pill.evaluate((el) => {
+    const lum = (c: string) => {
+      const [r, g, b] = (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const s = getComputedStyle(el)
+    const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x)
+    return (a + 0.05) / (b + 0.05)
+  })
+  expect(ratio).toBeGreaterThanOrEqual(4.5)
+})
+
 test('stored files: listed with sizes, opens read-only text, photos hidden', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true }))

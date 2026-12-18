@@ -10,6 +10,7 @@ import { stampProgress } from '@/utils/stamps'
 import { canConclude } from '@/utils/dates'
 import BackButton from '@/components/ui/BackButton.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
+import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCover from '@/components/trip/BookletCover.vue'
 
 // Figma: create-booklet (156:12021). Concluding a trip is deliberate: pick a cover, review the summary and
@@ -88,6 +89,7 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
     <header class="flex items-center gap-2">
       <BackButton @click="goBack" />
       <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-ink">{{ t('booklets.create.title') }}</h1>
+      <BetaBadge />
     </header>
 
     <BookletCover :src="cover" :alt="t('booklets.create.coverAlt')" :label="trip.destination" :color-index="trip.colorIndex" :color="trip.color">

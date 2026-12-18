@@ -11,32 +11,33 @@ import { hexToHsl, hslToHex, normalizeHex, usableColor } from '@/utils/tripColor
 import { onColor } from '@/utils/brand'
 import TextField from '@/components/ui/TextField.vue'
 
-// Figma: trip-color-swatches, extended with custom colours. One radio group: the 8 presets, the custom colours used
-// before (they follow the person to every device), and a last "custom colour" tile that opens a small mixer.
-// The value is the colour itself (#rrggbb); a preset is simply one of the 8 hex values.
+// Figma: trip-color-swatches. There are no ready-made colours: the swatches are the colours this person mixed before
+// (they follow the person to every device), and a last tile mixes a new one. Done / saving a trip adds the colour as a swatch.
+// The value is the colour itself (#rrggbb). `keep` pins the colour a trip already has, so it can be picked again after trying another.
+const props = defineProps<{ keep?: string }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
 const settings = useSettingsStore()
 const toast = useToastStore()
 const refs = ref<HTMLElement[]>([])
 
-const presets = TRIP_COLORS as readonly string[]
-const isPreset = (hex: string) => presets.includes(hex)
-const current = computed(() => normalizeHex(model.value) ?? presets[0])
-/** Saved custom colours; the colour of the trip being edited is always among them, so it can be picked again. */
+const fallback = TRIP_COLORS[0] as string
+const current = computed(() => normalizeHex(model.value) ?? fallback)
+const pinned = computed(() => normalizeHex(props.keep))
+/** The colours this person added (plus the trip's own colour). Nothing is offered that they did not choose themselves. */
 const saved = computed(() => {
-  const list = settings.state.customColors.filter((c) => !isPreset(c))
-  if (!isPreset(current.value) && !list.includes(current.value)) list.unshift(current.value)
-  return list.slice(0, MAX_CUSTOM_COLORS)
+  const list = [...settings.state.customColors]
+  const pin = pinned.value
+  if (pin && !list.includes(pin)) list.unshift(pin)
+  return list.slice(0, MAX_CUSTOM_COLORS + (pin ? 1 : 0))
 })
 type Option = { kind: 'color'; hex: string; label: string } | { kind: 'tile' }
 const options = computed<Option[]>(() => [
-  ...presets.map((hex, i) => ({ kind: 'color' as const, hex, label: t(`trips.colors[${i}]`) })),
   ...saved.value.map((hex) => ({ kind: 'color' as const, hex, label: t('trips.custom.saved', { hex }) })),
   { kind: 'tile' as const },
 ])
-/** The tile stands for the colour being mixed: it shows it (and is checked) while it is not one of the other swatches. */
-const tileChecked = computed(() => !isPreset(current.value) && !saved.value.includes(current.value) || (editing.value && !isPreset(current.value)))
+/** The tile stands for the colour being mixed: it shows it (and is checked) while it is not one of the swatches, or while the mixer is open. */
+const tileChecked = computed(() => !saved.value.includes(current.value) || editing.value)
 const checkedIndex = computed(() => {
   const i = options.value.findIndex((o) => o.kind === 'color' && o.hex === current.value)
   return i >= 0 && !tileChecked.value ? i : options.value.length - 1
@@ -86,7 +87,7 @@ function onHexBlur() {
 
 async function choose(o: Option, index: number) {
   haptic('select')
-  if (o.kind === 'color') { model.value = o.hex; adjusted.value = false; hsl.value = hexToHsl(o.hex); hexText.value = o.hex; if (isPreset(o.hex)) editing.value = false; return }
+  if (o.kind === 'color') { model.value = o.hex; adjusted.value = false; hsl.value = hexToHsl(o.hex); hexText.value = o.hex; editing.value = false; return }
   syncFromModel()
   editing.value = true
   await nextTick()
@@ -96,19 +97,19 @@ function move(delta: number) {
   const n = options.value.length
   const next = (checkedIndex.value + delta + n) % n
   const o = options.value[next]
-  if (o.kind === 'color') { model.value = o.hex; if (isPreset(o.hex)) editing.value = false } else { syncFromModel(); editing.value = true }
+  if (o.kind === 'color') { model.value = o.hex; editing.value = false } else { syncFromModel(); editing.value = true }
   refs.value[next]?.focus()
 }
 function onKey(e: KeyboardEvent) {
   const map: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
   if (e.key in map) { e.preventDefault(); move(map[e.key]) }
 }
-function close() { editing.value = false; haptic('tick') }
+function close() { editing.value = false; settings.rememberColor(current.value); haptic('tick') }
 const canForget = computed(() => settings.state.customColors.includes(current.value))
 function forget() {
   const hex = current.value
   settings.forgetColor(hex)
-  model.value = presets[0]
+  model.value = settings.state.customColors[0] ?? fallback
   editing.value = false
   toast.show(t('trips.custom.removed'), { undo: () => { settings.rememberColor(hex); model.value = hex } })
 }
@@ -176,6 +177,7 @@ const sliderStyle = computed(() => {
         </div>
       </div>
     </div>
-    <p v-if="!isPreset(current)" class="text-center text-xs text-muted">{{ t('trips.custom.sameNote') }}</p>
+    <p v-if="!saved.length && !editing" class="text-center text-xs text-muted" data-testid="color-empty-hint">{{ t('trips.custom.empty') }}</p>
+    <p v-else class="text-center text-xs text-muted">{{ t('trips.custom.sameNote') }}</p>
   </div>
 </template>
