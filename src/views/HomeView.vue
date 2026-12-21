@@ -15,6 +15,8 @@ import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
 import { useInShell } from '@/composables/useShell'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
+import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
+import { parseAvatar } from '@/utils/avatar'
 import { formatRange } from '@/utils/dates'
 import { orderTrips } from '@/utils/tripOrder'
 import { haptic } from '@/utils/haptics'
@@ -24,6 +26,7 @@ const router = useRouter()
 const trips = useTripsStore()
 const settings = useSettingsStore()
 const inShell = useInShell()
+const photo = computed(() => parseAvatar(settings.state.profile.avatar).image)
 const sheetOpen = ref(false)
 const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.wheelSort))
 const byColor = computed(() => settings.state.wheelSort === 'color')
@@ -78,7 +81,8 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       <div class="flex h-[42px] items-center justify-between gap-2">
         <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
-          <PhUserCircle :size="42" weight="regular" class="text-ink" aria-hidden="true" />
+          <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />
+          <PhUserCircle v-else :size="42" weight="regular" class="text-ink" aria-hidden="true" />
         </RoundIconButton>
       </div>
       <h2 class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
