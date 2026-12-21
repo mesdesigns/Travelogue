@@ -21,18 +21,18 @@ const currentTripId = computed(() => (route.path.startsWith('/trip/') ? String(r
 // Keyboard shortcuts (listed in the dialog opened with ?). Tabs and trip switching only apply on a trip screen.
 const helpOpen = ref(false)
 provideShellActions({ openShortcuts: () => { helpOpen.value = true } })
-const TABS = ['today', 'planner', 'stamps'] as const
-const tabName = computed(() => (TABS as readonly string[]).includes(String(route.name)) ? String(route.name) : 'today')
+const TABS = ['days', 'stamps'] as const
+const tabName = computed(() => (TABS as readonly string[]).includes(String(route.name)) ? String(route.name) : 'days')
 const goTab = (name: (typeof TABS)[number]) => { if (currentTripId.value) router.push({ name, params: { id: currentTripId.value } }) }
 function goTrip(step: number) {
   const list = ordered.value
   if (!list.length) return
   const i = list.findIndex((x) => x.id === currentTripId.value)
   const next = list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]
-  if (next.id !== currentTripId.value) router.push({ name: currentTripId.value ? tabName.value : 'today', params: { id: next.id } })
+  if (next.id !== currentTripId.value) router.push({ name: currentTripId.value ? tabName.value : 'days', params: { id: next.id } })
 }
 useShortcuts(() => ({
-  '1': () => goTab('today'), '2': () => goTab('planner'), '3': () => goTab('stamps'),
+  '1': () => goTab('days'), '2': () => goTab('stamps'),
   '[': () => goTrip(-1), ']': () => goTrip(1),
   h: () => router.push('/'), ',': () => router.push('/settings'),
   n: () => primaryShortcut.value?.(),

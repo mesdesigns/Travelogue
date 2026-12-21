@@ -27,7 +27,7 @@ const store = useTripsStore()
 const trip = computed(() => store.byId(props.id))
 watchEffect(() => {
   if (!trip.value) void router.replace({ name: 'home' })
-  else if (!trip.value.booklet) void router.replace({ name: 'today', params: { id: props.id } })
+  else if (!trip.value.booklet) void router.replace({ name: 'days', params: { id: props.id } })
 })
 
 const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))

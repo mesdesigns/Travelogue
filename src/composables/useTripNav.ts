@@ -16,3 +16,6 @@ export function useTripNavAction(fn: Action) {
   onMounted(() => { if (action) action.value = fn })
   onBeforeUnmount(() => { if (action && action.value === fn) action.value = null })
 }
+
+/** Days screen mode, so the dock can name what its shortcut does (view: add an activity, edit: the idea drawer). */
+export const daysMode = ref<'view' | 'edit'>('view')

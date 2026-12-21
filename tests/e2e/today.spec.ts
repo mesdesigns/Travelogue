@@ -67,29 +67,32 @@ test.describe('today', () => {
       { id: 'c', title: 'Tomorrow thing', date: plus(1), category: 'other', done: false },
     ] }))
     await page.goto('/#/trip/t1')
-    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Days', level: 1 })).toBeVisible()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // mid-trip: the calm view
     await expect(page.getByRole('banner').getByText('Paris', { exact: true })).toBeVisible()
     await expect(page.getByText('Day 2 of 5')).toBeVisible()
-    const items = page.getByRole('list', { name: 'Activities' }).getByRole('listitem')
+    const items = page.getByRole('group', { name: 'Activities' }).getByRole('listitem')
     await expect(items).toHaveCount(2)
     await expect(items.nth(0)).toContainText('Coffee')
     await expect(items.nth(1)).toContainText('Lunch')
     await expect(page.getByText('Tomorrow thing')).toHaveCount(0)
   })
 
-  test('before the trip: countdown, first day label and empty state', async ({ page }) => {
+  test('before the trip: opens in edit mode with the countdown and an empty day; Done shows the calm empty state', async ({ page }) => {
     await seed(page, makeTrip({ start: plus(20), end: plus(23) }))
     await page.goto('/#/trip/t1')
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(page.getByText('20 days to go')).toBeVisible()
-    await expect(page.getByText('Your first day')).toBeVisible()
-    await expect(page.getByText('Trip starts in 20 days')).toBeVisible()
+    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     await expect(page.getByText('Nothing planned for this day')).toBeVisible()
+    await expect(page.getByText('Nothing planned for this day yet.')).toHaveCount(0)
   })
 
   test('before the trip it shows the nearest planned day', async ({ page }) => {
     await seed(page, makeTrip({ start: plus(20), end: plus(23), activities: [{ id: 'x', title: 'Louvre', date: plus(22), category: 'museum', done: false }] }))
     await page.goto('/#/trip/t1')
-    await expect(page.getByText('Next planned day')).toBeVisible()
     await expect(page.getByText('Louvre')).toBeVisible()
   })
 
@@ -97,7 +100,7 @@ test.describe('today', () => {
     await seed(page, makeTrip({ start: plus(-10), end: plus(-6) }))
     await page.goto('/#/trip/t1')
     await expect(page.getByText('Trip ended')).toBeVisible()
-    await expect(page.getByText('This trip has ended')).toBeVisible()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
   })
 
   test('to-do editing: a clear ring on every side, a save button, Escape cancels', async ({ page }) => {
@@ -154,7 +157,7 @@ test.describe('today', () => {
     await dialog.getByLabel('What are you doing?').fill('Walk by the Seine')
     await dialog.getByRole('radio', { name: 'Nature & outdoors' }).click()
     await dialog.getByRole('button', { name: 'Add to plan' }).click()
-    await expect(page.getByRole('list', { name: 'Activities' })).toContainText('Walk by the Seine')
+    await expect(page.getByRole('group', { name: 'Activities' })).toContainText('Walk by the Seine')
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'nature', date: plus(0) })
   })
 
@@ -172,18 +175,21 @@ test.describe('today', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Add ideas to the idea drawer' }).click()
-    await expect(page).toHaveURL(/planner/)
+    // the Ideas chip switches to edit mode and opens the drawer in one tap
+    await page.getByRole('button', { name: /^Ideas, \d+ saved$/ }).click()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
   })
 
-  test('navbar switches to the planner and back', async ({ page }) => {
+  test('navbar has two tabs: Days and Stamps', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1')
-    await page.getByRole('link', { name: 'Planner' }).click()
-    await expect(page.getByRole('heading', { name: 'Planner', level: 1 })).toBeVisible()
-    await page.getByRole('link', { name: 'Today' }).click()
-    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible()
+    const nav = page.getByRole('navigation', { name: 'Trip navigation' })
+    await expect(nav.getByRole('link')).toHaveText(['Days', 'Stamps'])
+    await nav.getByRole('link', { name: 'Stamps' }).click()
+    await expect(page.getByRole('heading', { name: 'Stamps', level: 1 })).toBeVisible()
+    await nav.getByRole('link', { name: 'Days' }).click()
+    await expect(page.getByRole('heading', { name: 'Days', level: 1 })).toBeVisible()
   })
 
   test('missing trip redirects home', async ({ page }) => {

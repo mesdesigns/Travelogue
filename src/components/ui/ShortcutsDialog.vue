@@ -21,7 +21,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Tab') { e.preventDefault(); closeBtn.value?.focus() } // the only control is the close button
 }
 const groups = [
-  { key: 'go', rows: [['1', 'today'], ['2', 'planner'], ['3', 'stamps'], ['[', 'prevTrip'], [']', 'nextTrip'], ['H', 'home'], [',', 'settings']] },
+  { key: 'go', rows: [['1', 'days'], ['2', 'stamps'], ['[', 'prevTrip'], [']', 'nextTrip'], ['H', 'home'], [',', 'settings']] },
   { key: 'do', rows: [['N', 'new'], ['?', 'help']] },
 ] as const
 </script>

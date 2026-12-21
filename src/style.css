@@ -204,6 +204,9 @@ body {
 /* Dragged card: lifts with a spring (independent `scale`, so the inline `rotate` and position are never fought). */
 .drag-ghost { scale: 1.04; box-shadow: 0 18px 40px #2b241d40; animation: drag-lift 320ms var(--ease-spring) backwards; }
 @keyframes drag-lift { from { scale: 1; box-shadow: 0 1px 2px #2b241d20; } }
+/* Dropped: the ghost settles and fades where it was let go. */
+.ghost-leave-active { transition: opacity 160ms var(--ease-emphasized-accelerate, ease-in), scale 160ms var(--ease-emphasized-accelerate, ease-in); }
+.ghost-leave-to { opacity: 0; scale: 0.96; }
 
 /* Drag & drop visuals. `.dashed-frame` draws an evenly spaced, round-capped dotted outline that follows the corner radius
    (native dashed borders get chunky and uneven at corners). Colour via --frame (default: outline). */

@@ -32,7 +32,7 @@ test.describe('planner', () => {
       { id: 'a3', title: 'Dinner', date: plus(0), time: '19:30', category: 'food', done: false },
     ] }))
     await page.goto('/#/trip/t1/planner')
-    await expect(page.getByRole('heading', { name: 'Planner' })).toBeVisible()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(page.getByRole('button', { name: /^Ideas, 0 saved/ })).toBeVisible()
     for (const p of ['Morning', 'Afternoon', 'Evening']) await expect(page.getByRole('heading', { name: p })).toBeVisible()
     await expect(page.getByText('Coffee in Le Marais')).toBeVisible()
@@ -55,12 +55,16 @@ test.describe('planner', () => {
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
   })
 
-  test('the planner has no way to add an activity: that only happens on Today', async ({ page }) => {
+  test('edit mode can add an activity too, and says where ideas go', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
-    await expect(page.getByRole('heading', { name: 'Planner' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Add activity' })).toHaveCount(0)
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
+    await expect(page.getByRole('button', { name: 'Add activity' })).toBeVisible()
     await expect(page.getByText('Drag an idea here from your ideas.')).toBeVisible()
+    await page.getByRole('button', { name: 'Add activity' }).click()
+    await page.getByRole('dialog', { name: 'Add activity' }).getByLabel('What are you doing?').fill('Late snack')
+    await page.getByRole('dialog', { name: 'Add activity' }).getByRole('button', { name: 'Add to plan' }).click()
+    expect((await stored(page)).activities[0]).toMatchObject({ title: 'Late snack', date: plus(0) })
   })
 
   test('edit and delete an activity with undo, persisted across reload', async ({ page }) => {

@@ -87,7 +87,7 @@ test.describe('Day dial', () => {
   const dial = (page: Page) => page.getByTestId('day-dial')
   const selectedDay = (page: Page) => dial(page).locator('[role=option][aria-selected=true]')
 
-  test('Today: turning the dial shows another day of the trip', async ({ page }) => {
+  test('Days: turning the dial shows another day of the trip', async ({ page }) => {
     await page.goto('/#/trip/t2')
     await expect(dial(page)).toBeVisible()
     await expect(selectedDay(page)).toHaveAttribute('data-day', plus(3)) // the trip has not started: the first day
@@ -97,12 +97,12 @@ test.describe('Day dial', () => {
     await expect(selectedDay(page)).toHaveAttribute('data-day', plus(5))
     await expect(page.getByText('Seine walk')).toBeVisible()
     await expect(page.getByText('Louvre')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Day 3', level: 2 })).toBeVisible()
+    await expect(page.getByText('Day 3', { exact: true })).toBeVisible() // the day badge
     // keyboard: arrows turn it back
     await dial(page).focus()
     await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft')
     await expect(selectedDay(page)).toHaveAttribute('data-day', plus(3))
-    await expect(page.getByRole('heading', { name: 'Day 3' })).toHaveCount(0)
+    await expect(page.getByText('Day 3', { exact: true })).toHaveCount(0)
   })
 
   test('Planner: the dial is the day picker', async ({ page }) => {

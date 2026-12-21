@@ -109,8 +109,8 @@ test.describe('empty states are dotted', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1')
     await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
-    await page.goto('/#/trip/t1/planner')
-    await expect(dotted(page, 'Nothing planned for this day yet.')).toHaveCSS('border-top-style', 'dashed')
+    await page.getByTestId('toggle-edit').click() // the other mode of the same screen
+    await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
     await page.goto('/#/trip/t1/stamps')
     await expect(dotted(page, 'Nothing to stamp yet')).toHaveCSS('border-top-style', 'dashed')
     await page.goto('/#/')
@@ -149,10 +149,11 @@ test.describe('day chips and tickets', () => {
   test('the ticket stub is filled with the trip color and carries the code and the dates', async ({ page }) => {
     await seed(page, [trip('t1', { colorIndex: 3, start: '2030-01-03', end: '2030-01-05' })])
     await page.goto('/#/trip/t1')
-    const stub = page.getByRole('button', { name: 'Edit trip' }).locator('span[style*="background"]').first()
+    const edit = page.getByRole('button', { name: 'Edit trip' })
+    const stub = edit.locator('span[style*="background"]').first()
     await expect(stub).toHaveCSS('background-color', 'rgb(42, 77, 143)') // #2a4d8f
     await expect(stub).toContainText('PAR')
-    await expect(stub).toContainText('3–5 Jan 2030')
+    await expect(edit).toContainText('3–5 Jan 2030') // the slim phone strip keeps the dates beside the stub
   })
   test('a selected chip springs in with the pop animation', async ({ page }) => {
     await useDrawerLayout(page) // the Ideas chip is the phone layout; the day dial moves by its own motion

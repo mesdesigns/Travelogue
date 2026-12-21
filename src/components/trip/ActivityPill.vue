@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhCheckCircle, PhMapPin } from '@phosphor-icons/vue'
+import { PhCheckCircle, PhDotsSixVertical, PhMapPin } from '@phosphor-icons/vue'
 import type { Activity } from '@/types'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatTime } from '@/utils/planner'
@@ -34,6 +34,7 @@ const time = computed(() => formatTime(props.activity.time, true, locale.value))
       </span>
     </span>
     <span v-if="time" class="shrink-0 self-center rounded-full bg-card-deep px-2.5 py-1 text-sm tabular-nums text-ink">{{ time }}</span>
+    <PhDotsSixVertical v-if="draggable" :size="22" class="-mr-1 shrink-0 text-muted" aria-hidden="true" />
     <PhCheckCircle v-if="activity.done" :size="22" weight="fill" class="shrink-0 text-[#3f6a2e]" :aria-label="t('planner.item.done')" />
   </button>
   <a

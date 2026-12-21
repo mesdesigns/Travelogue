@@ -28,7 +28,7 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await seed(page)
     await page.goto('/#/trip/t1')
     await expect(dock(page).getByRole('button')).toHaveCount(0)
-    await expect(dock(page).getByRole('link')).toHaveCount(3)
+    await expect(dock(page).getByRole('link')).toHaveCount(2)
   })
 
   test('Today: hold + swipe up opens Add activity', async ({ page, isMobile }) => {

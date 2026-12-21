@@ -1,14 +1,18 @@
 import { haptic } from '@/utils/haptics'
+import { prefersReducedMotion } from '@/utils/motion'
 import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue'
 
 export type DragKind = 'idea' | 'activity'
 export interface DropTarget { date?: string; period?: string; ideas?: boolean }
+/** x / y are where the drag STARTED (for the first paint of the ghost); the live pointer and the smoothed ghost position are kept out of Vue. */
 export interface DragState { kind: DragKind; id: string; x: number; y: number; w: number; h: number; offX: number; offY: number }
 
 interface Options {
   /** element that contains every draggable ([data-draggable]) */
   root: Ref<HTMLElement | null>
   onDrop: (kind: DragKind, id: string, target: DropTarget) => void
+  /** the floating copy of the dragged item: moved with a transform every frame, eased behind the pointer, so it glides instead of stepping */
+  ghost?: Ref<HTMLElement | null>
   /** horizontal strip that should auto-scroll while dragging */
   strip?: Ref<HTMLElement | null>
   holdMs?: number
@@ -30,6 +34,8 @@ export function useDragToDay(opts: Options) {
   let raf = 0
   const hold = opts.holdMs ?? 350
   let srcEl: HTMLElement | null = null
+  const pointer = { x: 0, y: 0 } // the real pointer
+  const eased = { x: 0, y: 0, t: 0 } // where the ghost is drawn
 
   function targetAt(x: number, y: number): DropTarget | null {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-date],[data-drop-ideas]')
@@ -46,6 +52,7 @@ export function useDragToDay(opts: Options) {
       kind: pending.el.dataset.draggable as DragKind, id: pending.el.dataset.id ?? '',
       x: pending.x, y: pending.y, w: r.width, h: r.height, offX: pending.x - r.left, offY: pending.y - r.top,
     }
+    pointer.x = eased.x = pending.x; pointer.y = eased.y = pending.y; eased.t = performance.now()
     haptic('select') // lift
     window.getSelection()?.removeAllRanges()
     over.value = targetAt(pending.x, pending.y)
@@ -57,19 +64,31 @@ export function useDragToDay(opts: Options) {
     const step = () => {
       const d = drag.value
       if (!d) return
+      const { x, y } = pointer
       const edge = 90
       if (over.value?.ideas) { /* hovering the ideas drop spot: hold still */ }
-      else if (d.y < edge + 40) window.scrollBy(0, -Math.ceil((edge + 40 - d.y) / 6))
-      else if (d.y > window.innerHeight - edge - 60) window.scrollBy(0, Math.ceil((d.y - (window.innerHeight - edge - 60)) / 6))
+      else if (y < edge + 40) window.scrollBy(0, -Math.ceil((edge + 40 - y) / 6))
+      else if (y > window.innerHeight - edge - 60) window.scrollBy(0, Math.ceil((y - (window.innerHeight - edge - 60)) / 6))
       const strip = opts.strip?.value
       if (strip) {
         const r = strip.getBoundingClientRect()
-        if (d.y > r.top - 30 && d.y < r.bottom + 30) {
-          if (d.x < r.left + 40) strip.scrollLeft -= 8
-          else if (d.x > r.right - 40) strip.scrollLeft += 8
+        if (y > r.top - 30 && y < r.bottom + 30) {
+          if (x < r.left + 40) strip.scrollLeft -= 8
+          else if (x > r.right - 40) strip.scrollLeft += 8
         }
       }
-      const next = sameTarget(over.value, targetAt(d.x, d.y))
+      // The ghost eases toward the pointer (frame-rate independent) and leans a little into the direction it is moving.
+      const now = performance.now(), dt = Math.min(48, now - eased.t); eased.t = now
+      const calm = prefersReducedMotion()
+      const k = calm ? 1 : 1 - Math.exp(-dt / 55)
+      eased.x += (x - eased.x) * k; eased.y += (y - eased.y) * k
+      const el = opts.ghost?.value
+      if (el) {
+        el.style.transform = `translate3d(${(eased.x - d.offX).toFixed(1)}px, ${(eased.y - d.offY).toFixed(1)}px, 0)`
+        const lean = calm ? 0 : Math.max(-7, Math.min(7, (x - eased.x) * 0.18))
+        el.style.rotate = `${(-1.5 + lean).toFixed(2)}deg`
+      }
+      const next = sameTarget(over.value, targetAt(x, y))
       if (next !== over.value) { over.value = next; if (next) haptic('tick') } // a light tick each time a new drop spot is entered
       raf = requestAnimationFrame(step)
     }
@@ -87,7 +106,7 @@ export function useDragToDay(opts: Options) {
     if (e.pointerType !== 'mouse') pending.timer = setTimeout(begin, hold)
   }
   function onMove(e: PointerEvent) {
-    if (drag.value) { drag.value = { ...drag.value, x: e.clientX, y: e.clientY }; return }
+    if (drag.value) { pointer.x = e.clientX; pointer.y = e.clientY; return } // no reactive write per move: the loop reads it each frame
     if (!pending || e.pointerId !== pending.id) return
     const dist = Math.hypot(e.clientX - pending.x, e.clientY - pending.y)
     if (pending.type === 'mouse') { if (dist > 5) { pending.x = e.clientX; pending.y = e.clientY; begin() } }
