@@ -78,7 +78,7 @@ useShortcuts(() => ({
 
     <div v-if="inSettings" class="sticky top-0 h-dvh w-[300px] shrink-0 overflow-y-auto border-r border-line px-4 pb-8 pt-4" data-testid="settings-column">
       <h2 class="px-3 pb-2 font-display text-3xl leading-tight text-ink">{{ t('shell.settings') }}</h2>
-      <SettingsMenu />
+      <SettingsMenu pills />
     </div>
 
     <div class="flex min-h-dvh min-w-0 flex-1 flex-col"><slot /></div>

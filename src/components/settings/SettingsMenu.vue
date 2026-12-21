@@ -8,7 +8,7 @@ import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { useSettingsStore } from '@/stores/settings'
 
 // The settings menu groups. Shown on the You page (phone, tablet) and as the second column of the desktop shell.
-defineProps<{ caret?: boolean }>()
+defineProps<{ caret?: boolean; pills?: boolean }>()
 const { t } = useI18n()
 const settings = useSettingsStore()
 const account = computed(() => settings.state.account)
@@ -37,7 +37,7 @@ const groups = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-6" :class="pills && 'menu-pills'">
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false" class="settings-menu-row">
         <template #icon><component :is="i.icon" :size="24" /></template>
@@ -49,10 +49,11 @@ const groups = computed(() => [
 </template>
 
 <style scoped>
-/* Desktop column: the page you are on is highlighted (Figma: rounded tint, no divider under it). */
-.settings-menu-row.router-link-active { background-color: var(--color-card-deep); border-radius: 12px; border-bottom-color: transparent; }
-/* Hover: the same soft card-deep tint and 12px radius as the current page (no veil, no divider), so it is one family with the sidebar. */
+/* Desktop column (`pills`): rows are rounded tiles with no divider strokes. The current page is a card-deep tile, hover is a lighter tint of
+   the same color, so stroke, fill and radius never fight. */
+.menu-pills .settings-menu-row { border-radius: 12px; border-bottom-color: transparent; }
+.menu-pills .settings-menu-row.router-link-active { background-color: var(--color-card-deep); }
 @media (hover: hover) {
-  .settings-menu-row:not(.router-link-active):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); border-radius: 12px; border-bottom-color: transparent; }
+  .menu-pills .settings-menu-row:not(.router-link-active):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); }
 }
 </style>
