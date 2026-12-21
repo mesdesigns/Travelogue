@@ -9,7 +9,7 @@ import { periodOf } from '@/utils/planner'
  * What the sentence turns into: "Go to "Musée d'Orsay" at 17:30" -> Musée d'Orsay, Sights & culture, evening 17:30.
  * A tag picked by hand always wins over the guess.
  */
-export function useIdeaForm(onAdd: (title: string, category: Category, time?: string) => void, onActivity?: (title: string, category: Category, time?: string) => void) {
+export function useIdeaForm(onAdd: (title: string, category: Category, time?: string) => void) {
   const { t } = useI18n()
   const text = ref('')
   const category = ref<Category>('other')
@@ -26,11 +26,10 @@ export function useIdeaForm(onAdd: (title: string, category: Category, time?: st
   })
   function pick(c: Category) { category.value = c; chosen.value = true }
 
-  /** Enter / the + button save an idea; `submit(true)` (the "Add to <day>" button) puts the same sentence straight onto the shown day. */
-  function submit(asActivity: boolean | Event = false) {
+  function submit() {
     const v = text.value.trim()
     if (!v) { input.value?.focus(); return }
-    ;(asActivity === true && onActivity ? onActivity : onAdd)(parsed.value.title || v, finalCategory.value, parsed.value.time)
+    onAdd(parsed.value.title || v, finalCategory.value, parsed.value.time)
     text.value = ''
     chosen.value = false
     category.value = 'other'

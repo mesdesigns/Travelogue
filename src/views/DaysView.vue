@@ -37,7 +37,6 @@ import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
-import type { Category } from '@/types'
 import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, opensInEditMode, PERIODS, tripDays } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
@@ -142,12 +141,6 @@ const openPlan = async () => {
   if (wide.value) panel.value?.focus(); else ideasOpen.value = true
 }
 const openAdd = openPlan
-/** The drawer's "Add to <day>": the sentence becomes an activity on the shown day (a time in it, like "at 17:30", is kept). */
-function addActivityHere(title: string, category: Category, time?: string) {
-  if (!selected.value) return
-  store.addActivity(props.id, { title, category, date: selected.value, time })
-  toast.show(t('planner.sheet.added'))
-}
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 // The dock shortcut and desktop "N" follow the mode: view = add an activity, edit = the ideas.
@@ -255,8 +248,8 @@ function toggleTodo(id: string) {
       />
       <IdeasPanel
         v-if="wide && editing" ref="panel"
-        :ideas="trip.ideas" :day-label="heading" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
-        @add="(title, c, text) => actions.addIdea(title, c, text)" @add-activity="addActivityHere" @open-idea="openIdea"
+        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
+        @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
       />
     </div>
 
@@ -358,8 +351,8 @@ function toggleTodo(id: string) {
 
     <IdeasDrawer
       v-if="editing && !wide"
-      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :day-label="heading" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
-      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @add-activity="addActivityHere" @open-idea="openIdea"
+      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
+      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />
 
     <AddActivitySheet

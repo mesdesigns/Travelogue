@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhCalendarPlus, PhPlus } from '@phosphor-icons/vue'
+import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
@@ -13,8 +13,8 @@ import { useIdeaForm } from '@/composables/useIdeaForm'
 // Figma: ideas-drawer (expanded). Dark sheet above the bottom bar: add-idea field + category chips + a
 // 2-row horizontally scrolling grid of idea cards. Opens from the lightbulb / the "Ideas" chip; while a drag is active
 // it dims and lets pointer events through so the days underneath can receive the drop.
-const props = defineProps<{ open: boolean; ideas: Idea[]; dimmed?: boolean; draggingId?: string; keyboardOpen?: boolean; pull?: number; dayLabel?: string }>()
-const emit = defineEmits<{ close: []; add: [title: string, category: Category, time?: string]; 'add-activity': [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
+const props = defineProps<{ open: boolean; ideas: Idea[]; dimmed?: boolean; draggingId?: string; keyboardOpen?: boolean; pull?: number }>()
+const emit = defineEmits<{ close: []; add: [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
 const { t } = useI18n()
 useHideDock(computed(() => props.open)) // the drawer takes the dock's place
 // The dock's swipe-up gesture drags the drawer into view before it is open (see useDockPull).
@@ -30,7 +30,7 @@ const swipe = useSwipeDismiss(() => emit('close'))
 const drawer = ref<HTMLElement | null>(null)
 // Tapping anywhere outside closes it (not while a drag is in progress, and not on the buttons that toggle it).
 useOutsideTap(drawer, computed(() => props.open && !props.dimmed), () => emit('close'))
-const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time), (title, c, time) => emit('add-activity', title, c, time))
+const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
 watch(() => props.open, (o) => { if (!o) text.value = '' })
 </script>
 
@@ -82,9 +82,6 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
                 <PhPlus :size="24" aria-hidden="true" />
               </button>
             </form>
-            <button type="button" class="press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-on-accent px-4 text-base font-medium text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-on-accent" data-testid="add-to-day" @click="submit(true)">
-              <PhCalendarPlus :size="22" aria-hidden="true" />{{ t('planner.drawer.addToDay', { day: dayLabel }) }}
-            </button>
             <p v-if="changed" class="-my-1 text-xs text-on-dark-muted" role="status" aria-live="polite" data-testid="idea-preview">{{ t('planner.drawer.preview', { idea: preview }) }}</p>
             <CategoryChips :model-value="finalCategory" dark icon-only @update:model-value="pick" />
           </div>

@@ -21,7 +21,6 @@ export default {
   drawer: {
     title: 'Plan',
     hint: 'Hold an idea and drag it to plan',
-    addToDay: 'Add to {day}',
     close: 'Close plan drawer',
     preview: 'Adds: {idea}',
     fieldLabel: 'What do you want to do?',
