@@ -51,4 +51,8 @@ const groups = computed(() => [
 <style scoped>
 /* Desktop column: the page you are on is highlighted (Figma: rounded tint, no divider under it). */
 .settings-menu-row.router-link-active { background-color: var(--color-card-deep); border-radius: 12px; border-bottom-color: transparent; }
+/* Hover: the same soft card-deep tint and 12px radius as the current page (no veil, no divider), so it is one family with the sidebar. */
+@media (hover: hover) {
+  .settings-menu-row:not(.router-link-active):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); border-radius: 12px; border-bottom-color: transparent; }
+}
 </style>
