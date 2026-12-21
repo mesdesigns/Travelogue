@@ -103,7 +103,6 @@ body {
 .thin-scroll::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radius: 2px; }
 
 .safe-top { padding-top: max(var(--space-top, 64px), calc(env(safe-area-inset-top) + 16px)); }
-.safe-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 
 /* ---- State layers, ripple and press (M3 Expressive) ----
    `.state` = a tappable surface that gets the M3 state layer: a content-colored veil on hover (8%) and keyboard focus (10%),
@@ -132,13 +131,12 @@ body {
 
 /* Hover microinteractions, pointer devices only (touch has the ripple and the press instead). */
 @media (hover: hover) {
-  /* Small round controls (swatches, steppers, chips) grow a touch under the mouse. */
-  .hover-grow:not(:active):hover, .pop-selected:not(:active):hover { scale: 1.06; }
+  /* Selected chips grow a touch under the mouse. */
+  .pop-selected:not(:active):hover { scale: 1.06; }
   /* Icon motions inside a hovered row/button. Put .nudge-icon on the row and .nudge + a direction on the icon. */
   .nudge-icon:hover .nudge-back, .nudge-icon:focus-visible .nudge-back { translate: -3px 0; }
   .nudge-icon:hover .nudge-next, .nudge-icon:focus-visible .nudge-next { translate: 3px 0; }
   .nudge-icon:hover .nudge-up, .nudge-icon:focus-visible .nudge-up { translate: 0 -3px; }
-  .nudge-icon:hover .nudge-tilt, .nudge-icon:focus-visible .nudge-tilt { rotate: -12deg; }
 }
 /* Chevron that flips when its row opens (Tailwind's rotate-180 sets `rotate`, which transition-transform does not animate). */
 .caret-flip { transition: rotate 0.4s var(--ease-spring); }
@@ -208,7 +206,7 @@ body {
 @keyframes drag-lift { from { scale: 1; box-shadow: 0 1px 2px #2b241d20; } }
 
 /* Drag & drop visuals. `.dashed-frame` draws an evenly spaced, round-capped dotted outline that follows the corner radius
-   (native dashed borders get chunky and uneven at corners). Colour via --frame (default: outline, `.is-strong`: ink). */
+   (native dashed borders get chunky and uneven at corners). Colour via --frame (default: outline). */
 .dashed-frame { position: relative; --dash-mask: var(--dash-mask-md); }
 .dashed-frame::after {
   content: ''; position: absolute; inset: var(--frame-inset, 0); border-radius: var(--frame-radius, inherit); pointer-events: none;
@@ -218,7 +216,6 @@ body {
 .dashed-frame::after { background: var(--frame-color, var(--color-outline)); -webkit-mask: var(--dash-mask); mask: var(--dash-mask); }
 :root { --dash-mask-md: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1.5' y='1.5' width='100%25' height='100%25' style='width:calc(100%25 - 3px);height:calc(100%25 - 3px)' rx='15' fill='none' stroke='%23000' stroke-width='3' stroke-dasharray='0.1 7' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 :root { --dash-mask-lg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1.5' y='1.5' width='100%25' height='100%25' style='width:calc(100%25 - 3px);height:calc(100%25 - 3px)' rx='21' fill='none' stroke='%23000' stroke-width='3' stroke-dasharray='0.1 7' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-.dashed-frame.is-strong { --frame-color: var(--color-ink); }
 
 /* Slot left behind by the item being dragged: content hidden, soft dotted outline, gentle tint. */
 .drag-slot { --dash-mask: var(--dash-mask-md); --frame-inset: 0px; --frame-radius: inherit; --frame-opacity: 1; background: color-mix(in srgb, var(--color-ink) 4%, transparent) !important; }
@@ -233,8 +230,6 @@ body {
 
 
 /* ---- Desktop microinteractions (same springs as the rest of the app; reduced motion neutralises them globally) ---- */
-/* A link that becomes the current page (sidebar item, top tab) springs once, like .pop-selected. */
-.pop-current[aria-current="page"] { animation: pop 380ms var(--ease-spring); }
 /* Pointer devices only: tickets and cards rise a little under the mouse. Uses `translate`, so .press (transform) still works. */
 @media (hover: hover) {
   .lift { transition: transform 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }

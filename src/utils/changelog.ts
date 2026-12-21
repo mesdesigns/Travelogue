@@ -1,5 +1,3 @@
-import { APP_VERSION } from './appInfo'
-
 /** One release in "What's new". Newest first. Add an entry here (and bump APP_VERSION + package.json) when you ship. */
 export interface ChangelogEntry {
   version: string
@@ -55,5 +53,3 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
 ]
 
-/** Entries are newest first; the first one must match the running version (guards a forgotten update). */
-export const latestChangelogVersion = () => CHANGELOG[0]?.version ?? APP_VERSION
