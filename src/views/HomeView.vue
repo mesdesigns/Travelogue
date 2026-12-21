@@ -10,6 +10,8 @@ import TripWheel from '@/components/trip/TripWheel.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCard from '@/components/trip/BookletCard.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
+import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
+import { useInShell } from '@/composables/useShell'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import { orderTrips } from '@/utils/tripOrder'
@@ -19,6 +21,7 @@ const { t } = useI18n()
 const router = useRouter()
 const trips = useTripsStore()
 const settings = useSettingsStore()
+const inShell = useInShell()
 const sheetOpen = ref(false)
 const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.wheelSort))
 const byColor = computed(() => settings.state.wheelSort === 'color')
@@ -28,8 +31,15 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 </script>
 
 <template>
-  <main class="safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8">
-    <header class="flex flex-col gap-2">
+  <div class="flex min-h-dvh flex-col">
+  <!-- Desktop (Figma): "Trips" top bar, booklets on the left, the trip wheel and Add trip on the right. -->
+  <DesktopTopBar v-if="inShell" :title="t('home.trips')" />
+  <main
+    :class="inShell
+      ? 'mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] content-start items-start gap-x-14 gap-y-6 px-10 pb-12 pt-8'
+      : 'safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8'"
+  >
+    <header v-if="!inShell" class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
         <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
@@ -39,7 +49,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       <h2 class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
     </header>
 
-    <section class="flex flex-col gap-2">
+    <section class="flex flex-col gap-2" :class="inShell && 'col-start-2 row-start-1'" :aria-label="inShell ? t('home.yourTrips') : undefined">
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripWheel
         v-else
@@ -62,11 +72,14 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       </ActionButton>
     </section>
 
-    <hr class="mx-2 h-px border-0 bg-line" />
+    <hr v-if="!inShell" class="mx-2 h-px border-0 bg-line" />
 
-    <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
+    <section class="flex flex-col gap-4" :class="inShell && 'col-start-1 row-start-1'" aria-labelledby="booklets-h">
       <div class="flex items-center gap-2"><h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
-      <div v-if="trips.booklets.length" class="thin-scroll -mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8" data-testid="booklets">
+      <div
+        v-if="trips.booklets.length" data-testid="booklets"
+        :class="inShell ? 'grid grid-cols-2 gap-3' : 'thin-scroll -mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8'"
+      >
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
       <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
@@ -74,4 +87,5 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
   </main>
+  </div>
 </template>

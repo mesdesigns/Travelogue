@@ -11,11 +11,14 @@ export default defineConfig({
   use: { baseURL: external ?? 'http://localhost:4173', trace: 'retain-on-failure' },
   webServer: external ? undefined : { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 180_000 },
   projects: [
-    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
+    // The desktop browsers run at 900px wide: with a mouse that is the TABLET layout (dock + drawers), which is what the
+    // screen-by-screen specs exercise. The desktop layout (sidebar shell) has its own specs that set their own size:
+    // layout.spec.ts and wide-layout.spec.ts.
+    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 800 } } },
     { name: 'iphone-se', use: { ...devices['iPhone SE'] } },          // 375x667 WebKit
     { name: 'iphone-14-pro-max', use: { ...devices['iPhone 14 Pro Max'] } }, // 430x932 WebKit
     { name: 'pixel-7', use: { ...devices['Pixel 7'] } },               // Chromium Android
-    { name: 'firefox-desktop', use: { ...devices['Desktop Firefox'] } },
+    { name: 'firefox-desktop', use: { ...devices['Desktop Firefox'], viewport: { width: 900, height: 800 } } },
     { name: 'galaxy-fold-narrow', use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 } } },
   ],
 })

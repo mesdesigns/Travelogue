@@ -85,7 +85,7 @@ const goHome = () => router.push({ name: 'home' })
 </script>
 
 <template>
-  <main v-if="trip?.booklet" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16">
+  <main v-if="trip?.booklet" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16 desktop:mx-auto desktop:w-full desktop:max-w-[640px] desktop:pb-16 desktop:pt-10">
     <header class="flex flex-col gap-2">
       <div class="flex items-center gap-2">
         <BackButton data-no-print @click="goHome" />

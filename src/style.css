@@ -55,6 +55,13 @@
   --spacing-tap: 48px;
 }
 
+/* Layout variants. `data-layout` on <html> is set from Settings -> Layout (Auto follows the device), so these work for a
+   forced layout too, which a media query cannot. `roomy` = tablet or desktop. */
+@custom-variant mobile (&:where([data-layout="mobile"] *));
+@custom-variant tablet (&:where([data-layout="tablet"] *));
+@custom-variant desktop (&:where([data-layout="desktop"] *));
+@custom-variant roomy (&:where([data-layout="tablet"] *, [data-layout="desktop"] *));
+
 /* Accessibility setting: text size scales every rem-based size */
 :root { --app-font-scale: 100%; }
 html { font-size: var(--app-font-scale); -webkit-text-size-adjust: 100%; }

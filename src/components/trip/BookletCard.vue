@@ -14,7 +14,7 @@ const range = computed(() => formatRange(props.trip.start, props.trip.end))
   <RouterLink
     :to="{ name: 'booklet', params: { id: trip.id } }"
     :aria-label="t('home.booklet', { destination: trip.destination, dates: range })"
-    class="relative flex h-[271px] w-[229px] shrink-0 snap-start flex-col gap-3 overflow-hidden rounded-lg bg-accent p-4 text-bg no-underline"
+    class="relative flex h-[271px] w-[229px] desktop:aspect-[229/271] desktop:h-auto desktop:w-full shrink-0 snap-start flex-col gap-3 overflow-hidden rounded-lg bg-accent p-4 text-bg no-underline"
   >
     <span class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-white/10">
       <img v-if="trip.booklet?.cover" :src="trip.booklet.cover" :alt="t('home.bookletCoverAlt', { destination: trip.destination })" class="absolute inset-0 size-full object-cover" draggable="false" />

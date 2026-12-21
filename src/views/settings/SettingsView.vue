@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle } from '@phosphor-icons/vue'
-import SettingsSection from '@/components/settings/SettingsSection.vue'
-import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SettingsMenu from '@/components/settings/SettingsMenu.vue'
+import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
+import { useInShell } from '@/composables/useShell'
 import BackButton from '@/components/ui/BackButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import BackupNotice from '@/components/settings/BackupNotice.vue'
@@ -17,6 +17,7 @@ import { useSettingsStore } from '@/stores/settings'
 
 const { t } = useI18n()
 const router = useRouter()
+const inShell = useInShell()
 const settings = useSettingsStore()
 
 // The You page (the old Settings): profile card (passport map + account), your travel stats and the settings menu groups.
@@ -33,32 +34,14 @@ function back() {
   if (window.history.state?.back) router.back()
   else router.push('/')
 }
-
-const groups = computed(() => [
-  { label: t('settings.sections.trips'), items: [
-    ...(account.value ? [{ to: '/settings/partner', icon: PhUsers, text: t('settings.menu.partner') }] : []),
-    { to: '/settings/trips', icon: PhSuitcaseSimple, text: t('settings.menu.trips') },
-  ] },
-  { label: t('settings.sections.app'), items: [
-    { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
-    { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders') },
-  ] },
-  { label: t('settings.sections.data'), items: [
-    ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
-    { to: '/settings/privacy', icon: PhShieldCheck, text: t('settings.menu.privacy') },
-  ] },
-  { label: t('settings.sections.support'), items: [
-    { to: '/settings/help', icon: PhQuestion, text: t('settings.menu.help') },
-    { to: '/settings/whats-new', icon: PhSparkle, text: t('settings.menu.whatsNew') },
-    { to: '/settings/about', icon: PhInfo, text: t('settings.menu.about') },
-  ] },
-])
 </script>
 
 <template>
-  <main class="safe-top flex min-h-dvh flex-col gap-6 bg-bg px-8 pb-28">
-    <header class="flex items-center">
+  <div class="flex min-h-dvh flex-col">
+  <!-- Desktop: "Profile" top bar; the menu groups are the column to the left (see DesktopShell) -->
+  <DesktopTopBar v-if="inShell" :title="t('shell.profile')" />
+  <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[860px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
+    <header v-if="!inShell" class="flex items-center">
       <BackButton @click="back" />
       <h1 class="min-w-0 flex-1 [overflow-wrap:anywhere] font-display text-[clamp(1.75rem,9vw,2.25rem)] leading-tight text-ink">{{ t('settings.title') }}</h1>
     </header>
@@ -82,12 +65,8 @@ const groups = computed(() => [
       </div>
     </div>
 
-    <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
-      <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false">
-        <template #icon><component :is="i.icon" :size="24" /></template>
-        {{ i.text }}
-      </SettingsRow>
-    </SettingsSection>
+    <SettingsMenu v-if="!inShell" />
     <AvatarSheet :open="pictureOpen" @close="pictureOpen = false" />
   </main>
+  </div>
 </template>

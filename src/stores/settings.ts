@@ -6,11 +6,14 @@ import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { DEFAULT_AVATAR, cleanDisplayName, parseAvatar, type Avatar } from '@/utils/avatar'
 import { MAX_CUSTOM_COLORS, SYNCED_KEYS, sanitizeSynced, type SyncedKey, type SyncedSettings } from '@/utils/syncSettings'
 import { normalizeHex } from '@/utils/tripColor'
+import { isLayoutMode, type LayoutMode } from '@/utils/layout'
 
 export interface SettingsState {
   onboarded: boolean
   textSize: TextSize
   reduceMotion: boolean
+  /** Per device (not synced): which layout to show. `auto` follows the screen. */
+  layoutMode: LayoutMode
   language: Language
   distance: DistanceUnit
   temperature: TemperatureUnit
@@ -32,6 +35,7 @@ const defaults = (): SettingsState => ({
   onboarded: false,
   textSize: 'default',
   reduceMotion: false,
+  layoutMode: 'auto',
   language: 'system',
   distance: 'km',
   temperature: 'c',
@@ -70,6 +74,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const d = defaults()
   const state = reactive<SettingsState>({
     ...d, ...saved,
+    layoutMode: isLayoutMode(saved.layoutMode) ? saved.layoutMode : 'auto',
     reminders: { ...d.reminders, ...(saved.reminders ?? {}) },
     sync: { ...d.sync, ...(saved.sync ?? {}) },
     profile: {

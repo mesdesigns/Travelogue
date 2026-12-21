@@ -107,9 +107,9 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 </script>
 
 <template>
-  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14" :class="drag ? 'select-none' : ''">
+  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 desktop:grid desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-14" :class="drag ? 'select-none' : ''">
 
-    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll lg:mx-0 lg:px-0" role="group" :aria-label="t('planner.daysStrip')">
+    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll desktop:mx-0 desktop:px-0" role="group" :aria-label="t('planner.daysStrip')">
       <PlannerDayChip
         v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
         drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
@@ -121,7 +121,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
       />
     </div>
 
-    <section class="flex flex-col gap-6 lg:col-start-1" :aria-label="heading">
+    <section class="flex flex-col gap-6 desktop:col-start-1" :aria-label="heading">
       <TripDayHeader :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
@@ -148,7 +148,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     </section>
 
     <IdeasPanel
-      v-if="wide" ref="panel" class="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+      v-if="wide" ref="panel" class="desktop:sticky desktop:top-20 desktop:col-start-2 desktop:row-span-2 desktop:row-start-1"
       :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
       @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />

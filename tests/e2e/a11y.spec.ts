@@ -20,7 +20,7 @@ const routes = [
   '/', '/trip/t1', '/trip/t1/planner', '/trip/t1/stamps', '/trip/t3/booklet/new', '/trip/t2/booklet',
   '/settings', '/settings/accessibility', '/settings/language', '/settings/trips',
   '/settings/privacy', '/settings/privacy/wipe',
-  '/settings/help', '/settings/about',
+  '/settings/help', '/settings/about', '/settings/layout',
 ]
 
 test.describe('axe-core accessibility', () => {
@@ -49,3 +49,24 @@ test.describe('axe-core accessibility', () => {
     })
   }
 })
+
+// The same screens in the desktop layout (sidebar shell, top bar tabs, settings columns) and the tablet layout.
+for (const layoutMode of ['desktop', 'tablet'] as const) {
+  test.describe(`axe-core accessibility, ${layoutMode} layout`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 1000 })
+      await page.addInitScript(([t, d, mode]) => {
+        localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true, layoutMode: mode }))
+        localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t, d], selectedId: 't1' }))
+      }, [trip, done, layoutMode] as const)
+    })
+    for (const r of ['/', '/trip/t1', '/trip/t1/planner', '/trip/t1/stamps', '/settings', '/settings/accessibility', '/settings/layout', '/settings/privacy/files']) {
+      test(`no violations on ${r}`, async ({ page }) => {
+        await page.goto(`/#${r}`)
+        await page.waitForTimeout(400)
+        const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).exclude('[role=option][aria-selected=false]').analyze()
+        expect(res.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+      })
+    }
+  })
+}

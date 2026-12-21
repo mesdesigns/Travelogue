@@ -1,6 +1,7 @@
 // home strings (owned by the home area)
 export default {
   yourTrips: 'Your trips',
+  trips: 'Trips',
   settings: 'You',
   addTrip: 'Add trip',
   tripList: 'Your trips. Use the arrow keys to choose a trip, Enter to open it.',

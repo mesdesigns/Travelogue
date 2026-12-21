@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore, TEXT_SCALE } from '@/stores/settings'
 import ToastHost from '@/components/ui/ToastHost.vue'
+import DesktopShell from '@/components/ui/DesktopShell.vue'
 import { useKeyboardInset } from '@/composables/useKeyboardInset'
+import { useLayout } from '@/composables/useLayout'
+import { provideShell } from '@/composables/useShell'
 
 const settings = useSettingsStore()
 useKeyboardInset()
@@ -20,6 +23,13 @@ watchEffect(() => {
   if (color) meta?.setAttribute('content', color)
 })
 
+// Layout: Auto follows the device, or the person's choice from Settings. CSS reads it from <html data-layout> (`mobile:`, `tablet:`, `desktop:` variants).
+const { layout, isDesktop } = useLayout()
+watchEffect(() => { document.documentElement.dataset.layout = layout.value })
+// Desktop: sidebar + content around every screen except the intro/join ones, which stay a single focused column.
+const inShell = computed(() => isDesktop.value && route.matched.length > 0 && !route.meta.public)
+provideShell(inShell)
+
 // Apply accessibility settings globally.
 watchEffect(() => {
   const root = document.documentElement
@@ -29,16 +39,15 @@ watchEffect(() => {
 </script>
 
 <template>
-  <!-- One centered "phone" column on every screen size: same behavior on mobile and desktop. -->
-  <!-- Trip screens get a second pane on wide screens (see TripLayout), so their column may grow there. -->
-  <div class="mx-auto min-h-dvh w-full max-w-[480px]" :class="route.matched[0]?.path === '/trip/:id' ? 'lg:max-w-[1440px]' : ''">
+  <!-- Desktop: sidebar + content (see DesktopShell). Phone and tablet: one centered column, 480px / 760px wide. -->
+  <component :is="inShell ? DesktopShell : 'div'" :class="inShell ? undefined : 'mx-auto min-h-dvh w-full max-w-[480px] tablet:max-w-[760px] desktop:max-w-[480px]'">
     <RouterView v-slot="{ Component, route }">
       <Transition name="page" mode="out-in">
         <!-- trip tabs share one layout instance: key by trip, not by tab, so switching tabs does not remount it -->
         <component :is="Component" :key="route.matched[0]?.path === '/trip/:id' ? `trip-${route.params.id}` : route.path" />
       </Transition>
     </RouterView>
-  </div>
+  </component>
   <ToastHost />
 </template>
 

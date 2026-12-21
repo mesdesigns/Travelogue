@@ -53,3 +53,10 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Trip colors: no presets are offered. Swatches are `settings.customColors`; Done in the mixer and saving a trip both remember the color. `TRIP_COLORS` still backs `colorIndex`, the brand color and avatars.
 - Booklets carry a `BetaBadge`.
 - e2e: `tests/helpers/dock.ts` (open ideas chip, dock shortcut by key/gesture), `tests/helpers/color.ts` (mix a color). `playwright.config` reuses a server on :4173, so make sure `dist/` is fresh (`npm run build`) when one is already running.
+
+## Layouts: mobile / tablet / desktop (added Dec 2026)
+- `settings.state.layoutMode` (`auto | mobile | tablet | desktop`, per device, NOT synced) is chosen in Settings -> Layout (row under Accessibility). `useLayout()` (`composables/useLayout.ts`) resolves it; Auto uses `detectLayout` in `utils/layout.ts` (touch device with short side < 600 = phone; < 700px = phone; mouse + >= 1024px = desktop; the rest = tablet, so an iPad turned sideways stays a tablet).
+- App.vue writes `<html data-layout>`. CSS uses the `mobile:` `tablet:` `desktop:` `roomy:` variants from `style.css` (NOT `lg:`), so a forced layout works at any window size. Never use width media queries for layout decisions.
+- Desktop = `DesktopShell` (sidebar with trips, settings column inside Settings) + `DesktopTopBar` per screen (title, Today/Planner/Stamps tabs on trips, no dock, no back button except one level down in settings). Screens learn they are in the shell with `useInShell()`. Intro/join screens (`meta.public`) stay a single column.
+- Tablet has no Figma frames: it is the phone layout in a 760px column (dock stays 480px). Desktop frames: Figma nodes `321:5663` (main) and `343:4967` (settings).
+- e2e: Auto-detection specs run with a mouse (desktop projects); forced-layout specs run everywhere. Specs that test phone-only UI (dock, drawers) must run on a phone or pin `layoutMode: 'mobile'` / a narrow window (`tests/helpers/viewport.ts`).

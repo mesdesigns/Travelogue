@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Figma: desktop/trip view, desktop/planner and desktop/stamps (two-pane). From 1024px wide each trip tab shows a second pane
+// Figma: desktop/trip view, desktop/planner and desktop/stamps (two-pane). In the desktop layout each trip tab shows a second pane
 // next to it instead of drawers: Today = to-dos, Planner = ideas, Stamps = conclude beside the progress and the days in columns.
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -25,18 +25,23 @@ async function seed(page: Page) {
 }
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
-test.describe('wide screens: two panes', () => {
-  test.beforeEach(({ page }) => { test.skip(!page.viewportSize() || page.viewportSize()!.width < 1024, 'wide screens only') })
+test.describe('desktop layout: two panes', () => {
+  // Auto picks the desktop layout for a mouse and >= 1024px; phones and touch tablets keep their own layouts.
+  test.use({ viewport: { width: 1280, height: 800 } })
+  test.beforeEach(({}, info) => { test.skip(!/desktop/.test(info.project.name), 'mouse devices only') })
 
-  test('Today: the to-dos sit beside the day, the dock stays under the day', async ({ page }) => {
+  test('Today: the day sits in the right pane, the to-dos under the ticket on the left, tabs in the top bar instead of the dock', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const activity = (await page.getByRole('button', { name: /Coffee in Le Marais/ }).boundingBox())!
     const todos = (await page.getByRole('heading', { name: 'To-do' }).boundingBox())!
-    expect(todos.x).toBeGreaterThan(activity.x + activity.width) // right pane, not below
-    expect(Math.abs(todos.y - activity.y)).toBeLessThan(400)
-    const dock = (await page.getByRole('navigation', { name: 'Trip navigation' }).boundingBox())!
-    expect(dock.x + dock.width).toBeLessThan(todos.x) // the dock does not span the right pane
+    const ticket = (await page.getByRole('button', { name: 'Edit trip' }).boundingBox())!
+    expect(activity.x).toBeGreaterThan(todos.x + 200) // day on the right
+    expect(Math.abs(ticket.x - todos.x)).toBeLessThan(40) // to-dos in the ticket's column
+    expect(todos.y).toBeGreaterThan(ticket.y)
+    await expect(page.getByTestId('dock')).toHaveCount(0)
+    const tabs = (await page.getByRole('navigation', { name: 'Trip navigation' }).boundingBox())!
+    expect(tabs.y).toBeLessThan(56) // in the top bar
   })
 
   test('Planner: ideas are a permanent pane (no chip, no drawer); adding and dragging work from it', async ({ page, browserName }) => {
