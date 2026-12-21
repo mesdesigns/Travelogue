@@ -5,6 +5,7 @@ export default {
   settings: 'You',
   addTrip: 'Add trip',
   tripList: 'Your trips. Use the arrow keys to choose a trip, Enter to open it.',
+  coverflow: { label: 'Your trips. Use the left and right arrow keys to turn through them, Enter to open one.', prev: 'Previous trip', next: 'Next trip' },
   tripOpenHint: 'Selected. Activate to open.',
   daysToGo: '{n} day to go | {n} days to go',
   noDates: 'No dates yet',

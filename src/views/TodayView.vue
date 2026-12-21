@@ -10,21 +10,24 @@ import ActivityPill from '@/components/trip/ActivityPill.vue'
 import TodoItem from '@/components/trip/TodoItem.vue'
 import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
+import DayDial from '@/components/trip/DayDial.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'
 import { useWideScreen } from '@/composables/useWideScreen'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { useInShell } from '@/composables/useShell'
 import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
-import { activitiesOn, dayNumberOf, focusDay, periodOf, DEFAULT_PERIOD_TIME } from '@/utils/planner'
+import { activitiesOn, dayNumberOf, focusDay, periodOf, tripDays, DEFAULT_PERIOD_TIME } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const wide = useWideScreen()
+const inShell = useInShell()
 const store = useTripsStore()
 const toast = useToastStore()
 
@@ -40,9 +43,13 @@ watchEffect(() => { if (trip.value) store.select(trip.value.id) })
 
 const today = todayISO()
 const focus = computed(() => (trip.value ? focusDay(trip.value, today) : null))
-const activities = computed(() => (trip.value && focus.value ? activitiesOn(trip.value, focus.value.date) : []))
+// Desktop: the day dial can show another day of the trip; without it (or after turning back) it is the focus day.
+const picked = ref<string | null>(null)
+const date = computed(() => (trip.value && picked.value && tripDays(trip.value).includes(picked.value) ? picked.value : (focus.value?.date ?? '')))
+const onFocusDay = computed(() => date.value === focus.value?.date)
+const activities = computed(() => (trip.value && focus.value ? activitiesOn(trip.value, date.value) : []))
 const accommodationUrl = computed(() => safeLink(trip.value?.accommodationLink))
-const dateLabel = computed(() => (focus.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, focus.value.date) }) : formatWeekdayDate(focus.value.date, locale.value)) : ''))
+const dateLabel = computed(() => (focus.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, date.value) }) : formatWeekdayDate(date.value, locale.value)) : ''))
 const headerBadge = computed(() => (trip.value?.undated ? t('today.badgeUndated', { destination: trip.value.destination }) : trip.value ? t('today.badge', { destination: trip.value.destination, year: trip.value.start.slice(0, 4) }) : ''))
 
 const ticketTitle = computed(() => {
@@ -55,6 +62,7 @@ const ticketTitle = computed(() => {
 const ticketSubtitle = computed(() => (trip.value?.undated ? t('trips.addDates') : trip.value ? formatRangeWithYear(trip.value.start, trip.value.end, locale.value) : ''))
 const sectionTitle = computed(() => {
   const f = focus.value; if (!f || !trip.value) return ''
+  if (!onFocusDay.value) return t('planner.dayBadge.n', { n: dayNumberOf(trip.value, date.value) })
   if (f.phase === 'during') return t('today.heading.today')
   if (trip.value.undated) return t('today.heading.planned')
   if (f.phase === 'before') return f.date === trip.value.start ? t('today.heading.first') : t('today.heading.planned')
@@ -72,7 +80,7 @@ const addTime = ref<string | undefined>()
 const openAdd = () => {
   const now = new Date()
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  addTime.value = focus.value?.phase === 'during' ? DEFAULT_PERIOD_TIME[periodOf(clock)] : undefined
+  addTime.value = focus.value?.phase === 'during' && onFocusDay.value ? DEFAULT_PERIOD_TIME[periodOf(clock)] : undefined
   sheetMode.value = 'add'; activityId.value = undefined; addOpen.value = true
 }
 useTripNavAction(openAdd) // round nav button = add activity
@@ -129,6 +137,7 @@ function toggleTodo(id: string) {
 
     <!-- desktop: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
     <section class="flex flex-col gap-6 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1" :aria-labelledby="'today-heading'">
+      <DayDial v-if="inShell" :trip="trip" :model-value="date" @update:model-value="picked = $event" />
       <div class="flex flex-col">
         <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
         <p class="text-sm text-muted">{{ dateLabel }}</p>
@@ -136,8 +145,8 @@ function toggleTodo(id: string) {
           {{ t('today.heading.noDate') }}
           <button type="button" data-testid="add-date" class="press inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" @click="tripOpen = true">{{ t('trips.addDates') }}</button>
         </p>
-        <p v-else-if="focus.phase === 'before' && focus.daysToGo > 0" class="text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
-        <p v-else-if="focus.phase === 'after'" class="text-sm text-muted">{{ t('today.heading.ended') }}</p>
+        <p v-else-if="onFocusDay && focus.phase === 'before' && focus.daysToGo > 0" class="text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
+        <p v-else-if="onFocusDay && focus.phase === 'after'" class="text-sm text-muted">{{ t('today.heading.ended') }}</p>
       </div>
       <div v-if="activities.length" class="flex flex-col gap-3">
         <ol class="flex flex-col gap-3" :aria-label="t('today.activities')">
@@ -183,7 +192,7 @@ function toggleTodo(id: string) {
     </section>
 
 
-    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" :default-date="focus.date" :default-time="addTime" :pull="pullOf('today')" @close="addOpen = false" />
+    <AddActivitySheet :open="addOpen" :trip-id="trip.id" mode="add" :default-date="date" :default-time="addTime" :pull="pullOf('today')" @close="addOpen = false" />
     <AddActivitySheet :open="editOpen" :trip-id="trip.id" :mode="sheetMode === 'edit' ? 'edit' : 'add'" :activity-id="activityId" @close="editOpen = false" />
     <TripSheet :open="tripOpen" mode="edit" :trip-id="trip.id" @close="tripOpen = false" />
   </main>

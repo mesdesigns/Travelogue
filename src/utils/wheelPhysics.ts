@@ -81,3 +81,43 @@ export function cardVisual(d: number) {
     interactive: ad < 2.5,
   }
 }
+
+/** Desktop Home coverflow: visual state of a cover that is `d = index - pos` covers from the center (x/z in px, angle in degrees). */
+const COVER_X = [0, 262, 392, 482, 540] as const
+const COVER_Z = [0, -150, -230, -290, -330] as const
+const COVER_ROT = [0, 46, 52, 54, 54] as const
+const COVER_OPACITY = [1, 1, 1, 0.5, 0] as const // solid up close (translucent covers would show the ones behind them), fading out at the far end
+export function coverVisual(d: number) {
+  const ad = Math.abs(d)
+  const s = Math.sign(d)
+  return {
+    x: s * interp(COVER_X, ad),
+    z: interp(COVER_Z, ad),
+    rotateY: 0 - s * interp(COVER_ROT, ad), // the covers turn their faces towards the middle
+    opacity: interp(COVER_OPACITY, ad),
+    shadow: Math.max(0, 1 - ad),
+    zIndex: 100 - Math.round(ad * 10),
+    visible: ad < 3.6,
+    interactive: ad < 2.6,
+  }
+}
+
+/** Desktop day dial: days sit on an arc (convex up). `d = index - pos` days from the top; the center day is the biggest. */
+export const DIAL_RADIUS = 520
+export const DIAL_STEP_DEG = 7
+const DIAL_SCALE = [1.18, 1, 0.9, 0.8, 0.7, 0.6] as const
+const DIAL_OPACITY = [1, 0.9, 0.7, 0.45, 0.2, 0] as const
+export function dialVisual(d: number, radius = DIAL_RADIUS, stepDeg = DIAL_STEP_DEG) {
+  const ad = Math.abs(d)
+  const a = d * stepDeg
+  const rad = (a * Math.PI) / 180
+  return {
+    x: radius * Math.sin(rad),
+    y: radius * (1 - Math.cos(rad)),
+    rotate: a,
+    scale: interp(DIAL_SCALE, ad),
+    opacity: interp(DIAL_OPACITY, ad),
+    visible: ad < 4.9,
+    interactive: ad < 4.5,
+  }
+}

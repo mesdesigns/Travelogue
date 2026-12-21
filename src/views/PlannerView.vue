@@ -8,6 +8,7 @@ import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import ActivityPill from '@/components/trip/ActivityPill.vue'
 import IdeasDrawer from '@/components/trip/IdeasDrawer.vue'
 import IdeasPanel from '@/components/trip/IdeasPanel.vue'
+import DayDial from '@/components/trip/DayDial.vue'
 import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useDragToDay'
@@ -15,6 +16,7 @@ import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useHideDock } from '@/composables/useDockHidden'
 import { useWideScreen } from '@/composables/useWideScreen'
+import { useInShell } from '@/composables/useShell'
 import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { useShortcutAction } from '@/composables/useShortcuts'
@@ -32,6 +34,7 @@ const actions = usePlannerActions(() => props.id)
 const keyboardOpen = useKeyboardOpen()
 // Wide screens: the ideas live in a permanent pane next to the days, so there is no drawer, no Ideas chip and no ideas tray.
 const wide = useWideScreen()
+const inShell = useInShell() // desktop: the day dial sits above the day chips
 const panel = ref<InstanceType<typeof IdeasPanel> | null>(null)
 
 const trip = computed(() => store.byId(props.id))
@@ -111,16 +114,19 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 <template>
   <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-12" :class="drag ? 'select-none' : ''">
 
-    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll desktop:mx-0 desktop:px-0" role="group" :aria-label="t('planner.daysStrip')">
-      <PlannerDayChip
-        v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
-        drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
-      />
-      <PlannerDayChip
-        v-for="d in days" :key="d" :top="trip.undated ? t('planner.dayChipTop') : fmt({ weekday: 'short' }, d)" :value="trip.undated ? dayNumberOf(trip, d) : fromISO(d).getDate()" :selected="d === selected"
-        :label="t('planner.dayChipLabel', { date: trip.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip, d) }) : formatWeekdayDate(d, locale), n: countOn(d) })"
-        :drop-date="d" :over="!!over && !over.ideas && over.date === d && !over.period" @click="selected = d"
-      />
+    <div class="flex min-w-0 flex-col gap-4">
+      <DayDial v-if="inShell" :trip="trip" :model-value="selected" @update:model-value="selected = $event" />
+      <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll desktop:mx-0 desktop:px-0" role="group" :aria-label="t('planner.daysStrip')">
+        <PlannerDayChip
+          v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+          drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
+        />
+        <PlannerDayChip
+          v-for="d in days" :key="d" :top="trip.undated ? t('planner.dayChipTop') : fmt({ weekday: 'short' }, d)" :value="trip.undated ? dayNumberOf(trip, d) : fromISO(d).getDate()" :selected="d === selected"
+          :label="t('planner.dayChipLabel', { date: trip.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip, d) }) : formatWeekdayDate(d, locale), n: countOn(d) })"
+          :drop-date="d" :over="!!over && !over.ideas && over.date === d && !over.period" @click="selected = d"
+        />
+      </div>
     </div>
 
     <section class="flex flex-col gap-6 desktop:col-start-1" :aria-label="heading">

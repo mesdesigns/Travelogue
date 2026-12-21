@@ -11,14 +11,13 @@ import TripWheel from '@/components/trip/TripWheel.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCard from '@/components/trip/BookletCard.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
-import TripTicket from '@/components/trip/TripTicket.vue'
+import TripCoverflow from '@/components/trip/TripCoverflow.vue'
 import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
 import { useInShell } from '@/composables/useShell'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
 import { parseAvatar } from '@/utils/avatar'
-import { formatRange } from '@/utils/dates'
 import { orderTrips } from '@/utils/tripOrder'
 import { haptic } from '@/utils/haptics'
 import { useShortcutAction } from '@/composables/useShortcuts'
@@ -47,7 +46,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 
 <template>
   <div class="flex min-h-dvh flex-col">
-  <!-- Desktop (Figma): "Trips" top bar, booklets on the left, the trip wheel and Add trip on the right. -->
+  <!-- Desktop: "Trips" top bar with Add trip, the trips as a coverflow in the middle, booklets underneath. -->
   <DesktopTopBar v-if="inShell" :title="t('home.trips')">
     <template #end>
       <button type="button" data-testid="add-trip" class="press nudge-icon flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
@@ -59,13 +58,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <section class="flex flex-col gap-4" aria-labelledby="trips-h">
       <h2 id="trips-h" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
-      <ul v-else class="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-5" data-testid="trip-grid">
-        <li v-for="tr in ordered" :key="tr.id">
-          <RouterLink :to="{ name: 'today', params: { id: tr.id } }" class="press lift block rounded-3xl no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :aria-label="`${tr.destination}, ${status(tr)}`">
-            <TripTicket :trip="tr" :title="tr.destination" :detail="status(tr)" :subtitle="tr.undated ? t('home.noDates') : formatRange(tr.start, tr.end)" />
-          </RouterLink>
-        </li>
-      </ul>
+      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" />
     </section>
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
       <div class="flex items-center gap-2"><h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>

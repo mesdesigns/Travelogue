@@ -83,3 +83,9 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Release = pull request `dev` -> `main`, merged by David once CI is green. Do not merge it yourself.
 - Dev environment: `npm run dev` (add `-- --host` to open it from a phone on the same Wi-Fi; a LAN address is not a secure context, so no service worker). `npm run build && npm run preview` serves the production build.
 - Keep dev data away from real trips: leave the `VITE_SUPABASE_*` keys out of `.env.local` (local-only mock mode) or point them at a separate Supabase project with `supabase/schema.sql` applied.
+
+## Desktop wheels (added Dec 2026)
+- Home (desktop shell): the trips are a coverflow, `TripCoverflow` + `TripCover` (replaces the ticket grid). Covers are real links; the middle one opens the trip, a click on a side cover turns it to the middle, Tab brings the focused cover forward. Scroll/trackpad, drag, arrows, Home/End and the two buttons turn it. It selects the trip like the phone wheel (`trips.select`).
+- Today and Planner (desktop shell): `DayDial` above the day, days on a half ring (v-model = the ISO date). Today shows the chosen day (`picked`, falls back to the focus day); on the Planner it drives `selected` next to the day chips, which stay because they are the drop targets for dragging.
+- Both use `useWheelMotion` (drag, fling, wheel, spring; renders in rAF) and the pure tables `coverVisual` / `dialVisual` in `utils/wheelPhysics.ts` (unit tested). Letting go after holding still must not fling. Covers stay opaque nearby (see-through covers show the ones behind).
+- e2e: `tests/e2e/desktop-wheels.spec.ts` (mouse projects).
