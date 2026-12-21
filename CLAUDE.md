@@ -47,7 +47,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 
 ## State layers, ripple, hover (added Dec 2026)
 - `.state` (veil on hover 8% / focus 10% / press 12% in the content color + ripple from the touch point) and `.press` (= `.state` + spring scale-down) live in `style.css`; the veil is a `background-image`, so an inline `background:` shorthand hides it (use `background-color`). `utils/ripple.ts` (installed in `main.ts`) animates `--rr`/`--ripple-o` with WAAPI, off under reduced motion.
-- Hover motion is pointer-only (`@media (hover: hover)`): `.hover-grow`, selected-chip grow, `.nudge-icon` + `.nudge` + `.nudge-back/-next/-up/-tilt/-scale/-turn/-spin`. Switch thumbs (`.switch-thumb`) grow while pressed.
+- Hover motion is pointer-only (`@media (hover: hover)`): selected-chip grow, `.nudge-icon` + `.nudge` + `.nudge-back/-next/-up/-scale/-turn/-spin`. Switch thumbs (`.switch-thumb`) grow while pressed.
 - Rule (David): icons never scale up on hover. Icon hover motion is translate or rotate only.
 
 ## Dock, to-dos, colors (added Dec 2026)
@@ -75,7 +75,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 ## Desktop shortcuts & microinteractions (added Dec 2026)
 - Single-key shortcuts, desktop shell only (`useShortcuts` in `composables/useShortcuts.ts`, registered in `DesktopShell`): `1 2 3` tabs, `[ ]` previous/next trip, `H` all trips, `,` settings, `N` new, `?` list (`ShortcutsDialog`). Ignored with modifiers, while typing, or while any `[aria-modal]` dialog is open.
 - `N` is whatever the visible screen registers with `useShortcutAction` (Home = add trip, Today = add activity, Planner = ideas). Stamps registers nothing: concluding a trip must stay deliberate.
-- Motion classes in `style.css`: `.lift` (hover rise, pointer devices), `.nudge-icon` + `.nudge-scale/-turn/-spin`, `.pop-current` (spring when a link becomes current), `.tab-indicator`, `.dialog-in`, `.keycap`. `tests/e2e/shortcuts.spec.ts` covers it.
+- Motion classes in `style.css`: `.lift` (hover rise, pointer devices), `.nudge-icon` + `.nudge-scale/-turn/-spin`, `.tab-indicator`, `.dialog-in`, `.keycap`. `tests/e2e/shortcuts.spec.ts` covers it.
 
 ## Branches & releases (added Dec 2026)
 - `main` is live: every push to it deploys to GitHub Pages (`deploy.yml`). Never commit or push to `main` directly.

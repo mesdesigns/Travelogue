@@ -9,7 +9,6 @@ export default {
   ideasChip: 'Ideas',
   ideasChipLabel: 'Ideas, {n} saved',
   dayChipLabel: '{date}, {n} planned',
-  dayHeading: '{date}',
   dayChipTop: 'Day',
   dayBadge: { first: '1st day', last: 'Last day', today: 'Today', n: 'Day {n}' },
   daysStrip: 'Trip days',

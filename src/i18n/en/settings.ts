@@ -20,7 +20,6 @@ export default {
     upload: 'Upload a photo', chooseAnother: 'Choose another photo', opening: 'Opening photo…', remove: 'Remove photo', apply: 'Use this picture', cancel: 'Cancel',
     saved: 'Profile picture updated',
     errors: { decode: 'That file could not be read as a photo. Try a JPEG or PNG.', encode: 'The picture could not be prepared. Try a different photo.', noSpace: 'There is not enough space on this device for the picture.' },
-    nameHint: 'Your name and picture follow you to your other devices.',
     serverLabel: 'Server {server}',
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },

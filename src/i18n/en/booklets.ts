@@ -28,7 +28,6 @@ export default {
     skippedStat: 'Skipped',
     daysStat: 'Days',
     coverAlt: 'Cover of {title}',
-    coverPlaceholder: 'No cover photo',
     empty: 'No activities were stamped on this trip.',
     stats: 'Trip summary',
     export: {

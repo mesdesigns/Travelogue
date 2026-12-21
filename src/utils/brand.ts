@@ -1,12 +1,7 @@
-import { TRIP_COLORS } from '@/types'
-
 // The umbrella logo (32x32 vector). It is drawn in the color of the soonest trip; with no trip it uses the default.
 export const UMBRELLA_PATH =
   'M25.2,15.9c-.4-5.1-4.9-8.9-10-8.5-2.1.2-4,1.1-5.5,2.5-1.7,1.5-2.8,3.7-2.9,6-.1.7.4,1.4,1.2,1.4q0,0,0,0h7.3v4.6c0,1.5,1.2,2.7,2.7,2.7s2.6-1.2,2.6-2.7-.3-.6-.6-.6-.7.3-.7.6c0,.8-.6,1.4-1.3,1.4s-1.3-.6-1.3-1.4v-4.6h7.2c.8,0,1.3-.6,1.3-1.3Q25.2,15.9,25.2,15.9ZM8.1,16H8.1c.3-3.5,2.8-6.4,6.3-7.1-1,1.3-2.2,3.6-2.4,7.1H8.1ZM13.4,16c0-2.5.8-4.4,1.5-5.5.3-.5.7-1,1.1-1.5.4.5.8,1,1.1,1.5,1.1,1.9,1.5,4,1.5,5.5H13.4ZM19.9,16c0-3.5-1.3-5.8-2.3-7.1,3.5.7,6,3.6,6.3,7.1H19.9Z'
 export const DEFAULT_BRAND = '#2b241d'
-export const brandColorOf = (colorIndex: number | undefined): string =>
-  colorIndex === undefined ? DEFAULT_BRAND : TRIP_COLORS[colorIndex % TRIP_COLORS.length]
-
 /** Standalone SVG of the umbrella. With `tile` it sits on a rounded square (app icons) and the umbrella is scaled in. */
 export function umbrellaSvg(color: string, tile?: string, scale = 1): string {
   const mark = `<path fill="${color}" d="${UMBRELLA_PATH}"/>`
