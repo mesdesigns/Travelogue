@@ -9,7 +9,7 @@ export default {
   card: {
     label: 'Your passport',
     page: 'Page {n} of {total}',
-    pages: { map: 'Travel map', shelf: 'Bookshelf', mix: 'What you do' },
+    pages: { map: 'Travel map', shelf: 'Bookshelf', mix: 'What you do', stats: 'Your travels' },
   },
   shelf: {
     title: 'Bookshelf',

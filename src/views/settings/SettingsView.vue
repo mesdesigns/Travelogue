@@ -9,7 +9,6 @@ import BackButton from '@/components/ui/BackButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import BackupNotice from '@/components/settings/BackupNotice.vue'
 import PassportCard from '@/components/settings/PassportCard.vue'
-import TravelStatsCard from '@/components/settings/TravelStatsCard.vue'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
 import AvatarSheet from '@/components/settings/AvatarSheet.vue'
 import { shortServer } from '@/utils/server'
@@ -82,8 +81,6 @@ const groups = computed(() => [
         </div>
       </div>
     </div>
-
-    <TravelStatsCard />
 
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false">

@@ -298,6 +298,7 @@ test('the You page shows real travel stats from the trips on this device', async
   })
   await page.goto('/#/you')
   await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
+  await page.getByTestId('passport-dot-stats').click()
   const stats = page.getByTestId('travel-stats')
   await expect(stats.getByRole('heading', { name: 'Your travels' })).toBeVisible()
   await expect(stats.locator('[data-stat="trips"] dd')).toHaveText('1')
@@ -339,6 +340,25 @@ test('the passport card swipes between map, bookshelf and what you do', async ({
   await expect(card.getByTestId('category-mix')).toContainText('Foodie')
   await card.getByTestId('passport-dot-map').click()
   await expect(card.getByTestId('travel-map')).toBeInViewport()
+})
+
+test('the passport card advances by itself until you touch it', async ({ page }) => {
+  await seed(page)
+  await page.goto('/#/you')
+  const card = page.getByTestId('passport-card')
+  await expect(card.getByTestId('passport-dot-map')).toHaveAttribute('aria-current', 'true')
+  await expect(card.getByTestId('passport-dot-shelf')).toHaveAttribute('aria-current', 'true', { timeout: 9000 })
+  await card.getByTestId('passport-dot-map').click()
+  await page.waitForTimeout(6500)
+  await expect(card.getByTestId('passport-dot-map')).toHaveAttribute('aria-current', 'true') // you took over: it stays put
+})
+
+test('the passport card does not move on its own with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await seed(page)
+  await page.goto('/#/you')
+  await page.waitForTimeout(6500)
+  await expect(page.getByTestId('passport-dot-map')).toHaveAttribute('aria-current', 'true')
 })
 
 test('the passport card shows honest empty states, no demo content', async ({ page }) => {
