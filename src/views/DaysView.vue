@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhPlus, PhCaretDown, PhLightbulb, PhPencilSimple, PhCheck } from '@phosphor-icons/vue'
 import TripStrip from '@/components/trip/TripStrip.vue'
+import TripCover from '@/components/trip/TripCover.vue'
+import { PhBed } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
@@ -27,6 +29,7 @@ import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useHideDock } from '@/composables/useDockHidden'
 import { useWideScreen } from '@/composables/useWideScreen'
+import { useLayout } from '@/composables/useLayout'
 import { daysMode, useTripNavAction } from '@/composables/useTripNav'
 import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
@@ -41,6 +44,7 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const wide = useWideScreen()
+const { isDesktop } = useLayout()
 const store = useTripsStore()
 const toast = useToastStore()
 const settingsStore = useSettingsStore()
@@ -87,6 +91,7 @@ onBeforeUnmount(() => { daysMode.value = 'view' })
 function toggleEditing() {
   haptic('tick')
   editing.value = !editing.value
+
   // Done also drops ?edit=1 / ?ideas=1 from the address, so a reload does not put you back in edit mode.
   if (!editing.value && (route.query.edit || route.query.ideas)) void router.replace({ query: { ...route.query, edit: undefined, ideas: undefined } })
 }
@@ -143,8 +148,9 @@ useShortcutAction(() => { if (!editing.value) openAdd(); else if (wide.value) pa
 
 // ---- drag & drop (edit mode only: nothing is draggable in view mode)
 const root = ref<HTMLElement | null>(null)
+const ghost = ref<HTMLElement | null>(null)
 const { drag, over, attach } = useDragToDay({
-  root,
+  root, ghost,
   onDrop(kind: DragKind, id: string, target: DropTarget) {
     const tr = trip.value; if (!tr) return
     if (kind === 'activity') {
@@ -224,13 +230,24 @@ function toggleTodo(id: string) {
     <!-- the trip strip is the same on every layout and in both modes, so switching mode never moves what is below it.
          Wide layouts: it tops the right rail, and edit mode stacks the ideas panel under it. -->
     <div class="flex min-w-0 flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
+      <!-- desktop: the same cover the trip has on Home, with the small accommodation button beside it -->
+      <div v-if="isDesktop" class="flex items-stretch gap-2" data-testid="trip-cover-row">
+        <button
+          type="button" :aria-label="t('today.ticket.open')" data-testid="trip-cover"
+          class="lift block h-[208px] min-w-0 flex-1 rounded-3xl text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="tripOpen = true"
+        ><TripCover compact :trip="trip" :status="ticketTitle" /></button>
+        <a
+          v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
+          class="press flex size-14 shrink-0 items-center justify-center self-start rounded-2xl bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-line)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+        ><PhBed :size="24" aria-hidden="true" /></a>
+      </div>
       <TripStrip
-        :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"
+        v-else :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"
         :accommodation-url="accommodationUrl" :accommodation-label="t('trips.accommodation.openLabel')" @open="tripOpen = true"
       />
       <IdeasPanel
         v-if="wide && editing" ref="panel"
-        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
+        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
         @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
       />
     </div>
@@ -245,16 +262,11 @@ function toggleTodo(id: string) {
         <DayDial :trip="trip" :model-value="selected" :over-date="overDay" @update:model-value="selected = $event" />
       </div>
 
-      <div class="flex items-center gap-3">
+      <!-- The list leads: nothing in the heading row asks to be pressed. -->
+      <div class="flex min-h-11 items-center gap-3">
         <TripDayHeader class="min-w-0 flex-1" :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
-        <button
-          type="button" data-testid="toggle-edit" :aria-pressed="editing"
-          class="press flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink roomy:px-4"
-          :class="editing ? 'bg-ink text-on-accent' : 'bg-card-deep/70 text-ink'" :aria-label="editing ? t('days.done') : t('days.edit')" :title="editing ? t('days.done') : t('days.edit')" @click="toggleEditing"
-        >
-          <component :is="editing ? PhCheck : PhPencilSimple" :size="22" aria-hidden="true" /><span class="mobile:sr-only tablet:sr-only">{{ editing ? t('days.done') : t('days.edit') }}</span>
-        </button>
       </div>
+      <p class="-mt-3 text-sm" :class="editing ? 'font-medium text-ink' : 'text-muted'" data-testid="day-count">{{ editing ? `${t('days.editing')} · ` : '' }}{{ t('days.count', { n: dayActivities.length }, dayActivities.length) }}</p>
 
       <p v-if="trip.undated" class="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted">
         {{ t('today.heading.noDate') }}
@@ -271,15 +283,9 @@ function toggleTodo(id: string) {
               <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" :number="numberOf(a.id)" show-link @open="openActivity(a.id)" /></li>
             </ul>
           </section>
-          <ActionButton data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
         </div>
-        <div v-else class="flex flex-col gap-3">
-          <EmptyStateCallout :title="t('today.empty.title')" :body="t('today.empty.body')" />
-          <div class="flex flex-wrap gap-3">
-            <ActionButton class="min-w-0 flex-1" data-testid="add-activity" @click="openAdd">{{ t('today.empty.add') }}</ActionButton>
-            <ActionButton class="min-w-0 flex-1" data-testid="plan-ideas" @click="openIdeas"><template #icon><PhLightbulb :size="24" /></template>{{ t('days.planIdeas') }}</ActionButton>
-          </div>
-        </div>
+        <EmptyStateCallout v-else :title="t('today.empty.title')" :body="t('today.empty.body')" />
+        <ActionButton data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
       </template>
 
       <!-- edit mode: the old Planner day -->
@@ -293,7 +299,7 @@ function toggleTodo(id: string) {
           >
             <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
             <ul v-if="periods[p].length" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
-              <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" draggable show-link :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
+              <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" :number="numberOf(a.id)" draggable show-link :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
             </ul>
             <div v-else class="flex min-h-[78px] items-center justify-center rounded-2xl bg-ink/[0.03] px-3 text-center text-base text-muted">
               {{ t('planner.dropHere', { period: t(`planner.period.${p}`).toLowerCase() }) }}
@@ -305,6 +311,14 @@ function toggleTodo(id: string) {
         </div>
         <ActionButton v-if="!drag" data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
       </template>
+
+      <!-- One control for both directions, at the end of the list: a quiet text row at rest, a filled Done while editing.
+           It is the same element in both modes, so focus and scroll position stay exactly where they were. -->
+      <button
+        type="button" data-testid="toggle-edit"
+        class="press -mt-2 flex min-h-11 items-center gap-2 self-center rounded-full px-4 text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+        :class="editing ? 'bg-ink px-5 font-medium text-on-accent' : 'text-muted underline underline-offset-4 hover:text-ink'" @click="toggleEditing()"
+      ><component :is="editing ? PhCheck : PhPencilSimple" :size="18" aria-hidden="true" />{{ editing ? t('days.done') : t('days.edit') }}</button>
     </section>
 
     <!-- to-dos: the same place in both modes -->
@@ -358,13 +372,15 @@ function toggleTodo(id: string) {
           </div>
         </div>
       </Transition>
-      <div v-if="drag && dragged" aria-hidden="true" class="drag-ghost pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
-        :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
-        <span class="truncate text-base text-ink">{{ dragged.title }}</span>
-        <span class="flex items-center gap-1.5 text-sm text-muted">
-          <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}
-        </span>
-      </div>
+      <Transition leave-active-class="ghost-leave-active" leave-to-class="ghost-leave-to">
+        <div v-if="drag && dragged" ref="ghost" aria-hidden="true" class="drag-ghost pointer-events-none fixed left-0 top-0 z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 ring-1 ring-line will-change-transform"
+          :style="{ transform: `translate3d(${drag.x - drag.offX}px, ${drag.y - drag.offY}px, 0)`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
+          <span class="truncate text-base text-ink">{{ dragged.title }}</span>
+          <span class="flex items-center gap-1.5 text-sm text-muted">
+            <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}
+          </span>
+        </div>
+      </Transition>
     </Teleport>
   </main>
 </template>

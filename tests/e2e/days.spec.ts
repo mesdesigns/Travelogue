@@ -22,6 +22,8 @@ async function seed(page: Page, t = trip()) {
 }
 const mode = (page: Page) => page.getByTestId('days-view').getAttribute('data-mode')
 const toggle = (page: Page) => page.getByTestId('toggle-edit')
+/** Presses the toggle without scrolling it into view, so a changed position can only come from the layout. */
+const press = (page: Page) => toggle(page).evaluate((el) => (el as HTMLElement).click())
 
 test.describe('Days: which mode it opens in', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page))
@@ -78,25 +80,47 @@ test.describe('Days: switching mode keeps the screen still', () => {
     await page.waitForTimeout(400)
     const pos = async () => {
       const b = async (id: string) => { const x = (await page.getByTestId(id).boundingBox())!; return { y: Math.round(x.y), h: Math.round(x.height) } }
-      return { strip: await b('trip-strip'), dial: await b('day-dial'), ideas: await b('ideas-chip') }
+      return { strip: await b('trip-strip'), dial: await b('day-dial'), ideas: await b('ideas-chip'), count: await b('day-count') }
     }
     const view = await pos()
-    await toggle(page).click()
+    await press(page)
     await page.waitForTimeout(400)
     expect(await pos()).toEqual(view)
-    await toggle(page).click()
+    await press(page)
     await page.waitForTimeout(400)
     expect(await pos()).toEqual(view)
   })
 
-  test('the toggle is a labelled button that says which state it is in', async ({ page }) => {
+  test('the way into edit mode is a quiet row after the list; while editing it is the same button, filled, and the top line says so', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await expect(toggle(page)).toHaveAccessibleName('Edit')
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
-    await toggle(page).click()
+    const edit = toggle(page)
+    await expect(edit).toHaveAccessibleName('Edit plan')
+    const last = (await page.getByRole('button', { name: /Coffee/ }).boundingBox())!
+    const heading = (await page.getByRole('heading', { name: /\w+day/ }).first().boundingBox())!
+    expect((await edit.boundingBox())!.y).toBeGreaterThan(last.y) // after the list, not beside the date
+    expect((await edit.boundingBox())!.y).toBeGreaterThan(heading.y + 100)
+    await expect(page.getByRole('banner').getByRole('button')).toHaveCount(1) // only Back: nothing beside the date asks to be pressed
+    await expect(page.getByTestId('days-view').getByRole('heading', { name: /\w+day/ }).locator('..').getByRole('button')).toHaveCount(0)
+    await edit.focus()
+    await edit.press('Enter') // keyboard: focus stays on it
     await expect(toggle(page)).toHaveAccessibleName('Done')
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+    await expect(toggle(page)).toBeFocused()
+    await expect(page.getByTestId('day-count')).toHaveText('Editing · 1 activity')
+    await toggle(page).press('Enter')
+    await expect(toggle(page)).toHaveAccessibleName('Edit plan')
+    await expect(toggle(page)).toBeFocused()
+    await expect(page.getByTestId('day-count')).toHaveText('1 activity')
+  })
+
+  test('the count line sits in the same place in both modes', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/trip/t1')
+    const count = page.getByTestId('day-count')
+    const y = (await count.boundingBox())!.y
+    await press(page)
+    await expect(count).toHaveText('Editing · 1 activity')
+    expect((await count.boundingBox())!.y).toBe(y)
   })
 
   test('view mode cannot drag; edit mode can', async ({ page }) => {

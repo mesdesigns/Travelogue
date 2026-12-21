@@ -55,14 +55,17 @@ const path = computed(() => {
     <button
       type="button" role="checkbox" :aria-checked="todo.done"
       :aria-label="todo.done ? t('today.todo.undone', { title: todo.title }) : t('today.todo.done', { title: todo.title })"
-      class="state group flex size-12 shrink-0 items-center justify-center rounded-full"
+      class="group flex size-12 shrink-0 items-center justify-center rounded-full text-ink"
       :aria-describedby="hintId" aria-keyshortcuts="Delete"
       @click.capture="(e: MouseEvent) => { if (swipe.didDrag()) { e.stopPropagation(); e.preventDefault() } }"
       @click="$emit('toggle')"
       @keydown.delete.prevent="$emit('remove')"
     >
-      <svg viewBox="0 0 42 42" class="size-[42px] transition-transform duration-300 ease-spring group-active:scale-90" :class="todo.done ? 'scale-105' : ''" aria-hidden="true">
+      <!-- The hover / focus / press veil is painted INSIDE the scallop (not as the button's round state layer), so the shape never turns into a circle.
+           On hover (pointer devices only) the stamp also turns by half a lobe: rotate only, never grow. -->
+      <svg viewBox="0 0 42 42" class="size-[42px] transition-[transform,rotate] duration-300 ease-spring group-hover:rotate-[15deg] group-active:scale-90" :class="todo.done ? 'scale-105' : ''" aria-hidden="true">
         <path :d="path" :fill="todo.done ? '#3f6a2e' : 'var(--color-surface)'" class="transition-colors duration-300" />
+        <path :d="path" fill="currentColor" class="opacity-0 transition-opacity duration-200 group-hover:opacity-[0.08] group-focus-visible:opacity-10 group-active:opacity-[0.12]" :class="todo.done ? 'text-[#f2efe9]' : 'text-ink'" />
         <g v-if="todo.done" class="origin-center animate-[todo-pop_260ms_ease-out]">
           <circle cx="21" cy="21" r="9" fill="none" stroke="#f2efe9" stroke-width="1.5" />
           <path d="M16.8 21.3l3 3 5.4-5.8" fill="none" stroke="#f2efe9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
