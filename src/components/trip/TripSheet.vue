@@ -150,7 +150,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
 
       <div class="h-0.5 w-full rounded-full bg-line" aria-hidden="true" />
 
-      <TripColorSwatches v-model="form.color" :keep="trip ? tripColor(trip) : undefined" />
+      <TripColorSwatches v-model="form.color" :keep="trip ? tripColor(trip) : undefined" :code="form.destination.trim() ? code : undefined" :trip-id="trip?.id" />
 
       <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share" />
 

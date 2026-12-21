@@ -6,19 +6,23 @@ import { PhCheck, PhPlus } from '@phosphor-icons/vue'
 import { TRIP_COLORS } from '@/types'
 import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
+import { useTripsStore } from '@/stores/trips'
 import { MAX_CUSTOM_COLORS } from '@/utils/syncSettings'
-import { hexToHsl, hslToHex, normalizeHex, usableColor } from '@/utils/tripColor'
+import { hexToHsl, hslToHex, normalizeHex, tripColor, usableColor } from '@/utils/tripColor'
 import { onColor } from '@/utils/brand'
 import TextField from '@/components/ui/TextField.vue'
 
 // Figma: trip-color-swatches. There are no ready-made colors: the swatches are the colors this person mixed before
 // (they follow the person to every device), and a last tile mixes a new one. Done / saving a trip adds the color as a swatch.
 // The value is the color itself (#rrggbb). `keep` pins the color a trip already has, so it can be picked again after trying another.
-const props = defineProps<{ keep?: string }>()
+// `code` is the short name (3 letters) of the trip being edited or created; it labels the color that is chosen right now, so it is clear
+// that this color will mean that trip. `tripId` leaves that trip's saved copy out of the labels of the other swatches.
+const props = defineProps<{ keep?: string; code?: string; tripId?: string }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
 const settings = useSettingsStore()
 const toast = useToastStore()
+const trips = useTripsStore()
 const refs = ref<HTMLElement[]>([])
 
 const fallback = TRIP_COLORS[0] as string
@@ -31,6 +35,25 @@ const saved = computed(() => {
   if (pin && !list.includes(pin)) list.unshift(pin)
   return list.slice(0, MAX_CUSTOM_COLORS + (pin ? 1 : 0))
 })
+/** color -> short names of the trips wearing it (derived, so it is never out of date and syncs with the trips). */
+const owners = computed(() => {
+  const m = new Map<string, string[]>()
+  for (const tr of trips.trips) {
+    if (tr.id === props.tripId) continue
+    const k = tripColor(tr)
+    m.set(k, [...(m.get(k) ?? []), tr.code])
+  }
+  if (props.code) m.set(current.value, [props.code, ...(m.get(current.value) ?? [])])
+  return m
+})
+function tag(hex: string): string {
+  const l = owners.value.get(hex) ?? []
+  return l.length > 1 ? `${l[0]} +${l.length - 1}` : (l[0] ?? '')
+}
+function usedBy(hex: string): string {
+  const l = owners.value.get(hex) ?? []
+  return l.length ? ' ' + t('trips.custom.usedBy', { codes: l.join(', ') }) : ''
+}
 type Option = { kind: 'color'; hex: string; label: string } | { kind: 'tile' }
 const options = computed<Option[]>(() => [
   ...saved.value.map((hex) => ({ kind: 'color' as const, hex, label: t('trips.custom.saved', { hex }) })),
@@ -128,14 +151,13 @@ const sliderStyle = computed(() => {
 <template>
   <div class="mx-auto flex w-full max-w-[288px] flex-col gap-3">
     <div role="radiogroup" :aria-label="t('trips.color')" class="grid w-full grid-cols-4 gap-2" @keydown="onKey">
+      <div v-for="(o, i) in options" :key="o.kind === 'color' ? o.hex : 'tile'" class="flex min-w-0 flex-col items-center gap-1" role="none">
       <button
-        v-for="(o, i) in options"
-        :key="o.kind === 'color' ? o.hex : 'tile'"
         :ref="(el) => { if (el) refs[i] = el as HTMLElement }"
         type="button"
         role="radio"
         :aria-checked="i === checkedIndex"
-        :aria-label="o.kind === 'color' ? o.label : tileChecked ? t('trips.custom.chosen', { hex: current }) : t('trips.custom.tile')"
+        :aria-label="(o.kind === 'color' ? o.label + usedBy(o.hex) : tileChecked ? t('trips.custom.chosen', { hex: current }) + usedBy(current) : t('trips.custom.tile'))"
         :aria-expanded="o.kind === 'tile' ? editing : undefined"
         :data-color="o.kind === 'color' ? o.hex : undefined"
         :data-testid="o.kind === 'tile' ? 'color-custom' : undefined"
@@ -150,6 +172,8 @@ const sliderStyle = computed(() => {
         <span v-if="o.kind === 'color' || tileChecked" aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_-8px_10px_#0000002b]" />
         <span v-else aria-hidden="true" class="pointer-events-none absolute inset-1.5 rounded-full opacity-90" style="background: conic-gradient(from 0deg, #be123c, #d9a520, #4d7c3a, #37a19d, #2a4d8f, #6b4fa0, #d17aac, #be123c); mask: radial-gradient(circle, transparent 58%, #000 60%); -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%)" />
       </button>
+      <span class="h-4 max-w-full truncate text-xs font-semibold leading-4 tracking-wide text-muted" data-testid="swatch-tag" aria-hidden="true">{{ o.kind === 'color' ? tag(o.hex) : tileChecked ? tag(current) : '' }}</span>
+      </div>
     </div>
 
     <div class="expand" :data-open="editing" :inert="!editing || undefined">

@@ -41,6 +41,7 @@ export default {
   custom: {
     tile: 'Custom color',
     saved: 'Saved color {hex}',
+    usedBy: 'Used by {codes}.',
     chosen: 'Custom color {hex}',
     editor: 'Mix a color',
     hex: 'Hex code',
@@ -53,7 +54,7 @@ export default {
     removed: 'Color removed',
     hexInvalid: 'Use a hex code like #2a9d8f.',
     empty: 'Mix a color for this trip. Colors you add are kept here for your next trips.',
-    sameNote: 'Trips with exactly the same color share their waiting ideas.',
+    sameNote: 'The short name under a color is the trip that wears it. Trips with exactly the same color share their waiting ideas.',
   },
   calendar: {
     title: 'Select trip dates',
