@@ -85,7 +85,7 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
 </script>
 
 <template>
-  <main v-if="trip" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16 desktop:mx-auto desktop:w-full desktop:max-w-[640px] desktop:pb-16 desktop:pt-10">
+  <main v-if="trip" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16 roomy:mx-auto roomy:w-full roomy:max-w-[640px] roomy:pb-16 roomy:pt-10">
     <header class="flex items-center gap-2">
       <BackButton @click="goBack" />
       <h1 class="min-w-0 break-words font-display text-[clamp(1.75rem,8.5vw,2.25rem)] leading-tight text-ink">{{ t('booklets.create.title') }}</h1>

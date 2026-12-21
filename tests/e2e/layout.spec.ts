@@ -42,7 +42,11 @@ test.describe('auto: the layout follows the device', () => {
     await expect(page).toHaveURL(/#\/trip\/t2$/)
     await expect(page.getByTestId('trip-switcher-panel')).toHaveCount(0) // closes after choosing
     await page.getByTestId('topbar-home').click()
-    await page.getByTestId('trip-coverflow').getByRole('link', { name: /Paris/ }).click()
+    // Berlin is the middle cover now, so Paris is a side cover: the first click turns it to the middle, the second opens it.
+    const paris = page.getByTestId('trip-coverflow').getByRole('link', { name: /Paris/ })
+    await paris.click()
+    await paris.click()
+    await expect(page).toHaveURL(/#\/trip\/t1$/)
     await expect(page.getByTestId('top-tabs').getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('dock')).toHaveCount(0) // the tabs live in the top bar
     await page.getByTestId('top-tabs').getByRole('link', { name: 'Planner' }).click()

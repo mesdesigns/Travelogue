@@ -86,9 +86,9 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
 </script>
 
 <template>
-  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 roomy:pb-16 outline-none roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_auto_1fr] roomy:items-start roomy:gap-x-12 roomy:gap-y-4">
+  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 desktop:pb-16 outline-none roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_auto_1fr] roomy:items-start roomy:gap-x-12 roomy:gap-y-4">
 
-    <!-- roomy: main column = the days; right rail (360px) = progress, then "conclude" -->
+    <!-- desktop: main column = the days; right rail (360px) = progress, then "conclude" -->
     <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6 roomy:col-start-2 roomy:row-start-1 roomy:rounded-2xl roomy:bg-card roomy:p-5">
       <p class="text-base text-ink">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
       <div

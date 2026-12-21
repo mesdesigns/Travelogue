@@ -8,9 +8,9 @@ import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
 import { dayNumberOf, tripDays } from '@/utils/planner'
 import { DIAL_RADIUS, DIAL_STEP_DEG, dialVisual } from '@/utils/wheelPhysics'
 
-// Desktop Today / Planner: the days of the trip on a half ring at the top of the screen. Turn it (scroll, drag, arrow keys or the two
+// Today (desktop) and Planner (every layout): the days of the trip on a half ring at the top of the screen. Turn it (scroll, drag, arrow keys or the two
 // buttons) and the day under the needle becomes the day you look at. Same physics as the phone's trip wheel, sideways.
-const props = defineProps<{ trip: Trip; modelValue: string }>()
+const props = defineProps<{ trip: Trip; modelValue: string; overDate?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [date: string] }>()
 const { t, locale } = useI18n()
 const uid = useId()
@@ -78,11 +78,11 @@ const ring = computed(() => {
   const x = DIAL_RADIUS * Math.sin(a), y = DIAL_RADIUS * (1 - Math.cos(a))
   return `M ${W / 2 - x} ${TOP + y} A ${DIAL_RADIUS} ${DIAL_RADIUS} 0 0 1 ${W / 2 + x} ${TOP + y}`
 })
-const btn = 'press nudge-icon flex size-11 items-center justify-center rounded-full bg-card-deep/70 text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30'
+const btn = 'mobile:hidden press nudge-icon flex size-11 items-center justify-center rounded-full bg-card-deep/70 text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30'
 </script>
 
 <template>
-  <div class="flex items-start justify-center gap-2" data-testid="day-dial-wrap">
+  <div class="flex min-w-0 flex-1 items-start justify-center gap-2" data-testid="day-dial-wrap">
     <button type="button" :class="[btn, 'mt-4']" :aria-label="t('planner.dial.prev')" :disabled="index <= 0" data-testid="dial-prev" @click="turn(motion.current() - 1)">
       <PhCaretLeft :size="22" class="nudge nudge-back" aria-hidden="true" />
     </button>
@@ -90,7 +90,7 @@ const btn = 'press nudge-icon flex size-11 items-center justify-center rounded-f
       ref="dial" role="listbox" tabindex="0" aria-orientation="horizontal" :aria-label="t('planner.dial.label')" data-testid="day-dial"
       :aria-activedescendant="days[index] ? optionId(days[index]) : undefined"
       class="relative isolate h-[132px] w-full max-w-[640px] cursor-grab select-none overflow-hidden rounded-2xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink active:cursor-grabbing"
-      style="touch-action: pan-y" @keydown="onKey"
+      style="touch-action: pan-y" data-no-swipe @keydown="onKey"
     >
       <svg class="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2" :width="W" height="132" :viewBox="`0 0 ${W} 132`" aria-hidden="true">
         <path :d="ring" fill="none" stroke="var(--color-line)" stroke-width="2" stroke-linecap="round" />
@@ -98,13 +98,13 @@ const btn = 'press nudge-icon flex size-11 items-center justify-center rounded-f
       <!-- the needle: marks the day that is chosen -->
       <span class="pointer-events-none absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[6px] border-t-[8px] border-x-transparent border-t-ink" aria-hidden="true" />
       <div
-        v-for="d in days" :id="optionId(d)" :key="d" :ref="setItem(d)" role="option" :aria-selected="d === modelValue" :aria-label="label(d)" :data-day="d"
+        v-for="d in days" :id="optionId(d)" :key="d" :ref="setItem(d)" role="option" :aria-selected="d === modelValue" :aria-label="label(d)" :data-day="d" :data-drop-date="d"
         class="absolute left-1/2 w-12 cursor-pointer will-change-transform" :style="{ top: `${TOP - 30}px` }"
         @click="motion.goTo(days.indexOf(d))"
       >
         <span
           class="flex h-[60px] w-12 flex-col items-center rounded-xl pt-1.5 transition-colors duration-200"
-          :class="d === modelValue ? 'bg-dark text-on-dark-muted' : 'bg-chip text-ink'"
+          :class="[d === modelValue ? 'bg-dark text-on-dark-muted' : 'bg-chip text-ink', overDate === d ? 'shadow-lg ring-2 ring-ink/70 ring-offset-2 ring-offset-bg' : '']"
         >
           <span class="text-xs leading-tight">{{ top(d) }}</span>
           <span

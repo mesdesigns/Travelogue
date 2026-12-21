@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus, PhArrowRight } from '@phosphor-icons/vue'
+import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
@@ -15,6 +15,7 @@ import TripQuickInfo from '@/components/trip/TripQuickInfo.vue'
 import TripCoverflow from '@/components/trip/TripCoverflow.vue'
 import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
 import { useInShell } from '@/composables/useShell'
+import { useLayout } from '@/composables/useLayout'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
@@ -28,6 +29,7 @@ const router = useRouter()
 const trips = useTripsStore()
 const settings = useSettingsStore()
 const inShell = useInShell()
+const { isTablet } = useLayout() // tablet: the desktop home (ticket grid), with the phone header
 const photo = computed(() => parseAvatar(settings.state.profile.avatar).image)
 const sheetOpen = ref(false)
 const peekId = ref<string | null>(null) // press and hold on a ticket: quick info
@@ -37,15 +39,6 @@ const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.whee
 const byColor = computed(() => settings.state.wheelSort === 'color')
 function toggleSort() { settings.state.wheelSort = byColor.value ? 'date' : 'color'; haptic('select') }
 
-// Desktop: every trip is a ticket in a grid (the wheel is a touch gesture); status line like the wheel's label.
-const status = (tr: (typeof trips.activeTrips)[number]) => {
-  if (tr.undated) return t('home.noDates')
-  const n = trips.daysToGo(tr)
-  if (trips.isOngoing(tr)) return trips.dayCount(tr) > 1 ? t('home.dayOf', { day: 1 - n, total: trips.dayCount(tr) }) : t('home.today')
-  return n > 0 ? t('home.daysToGo', n) : t('home.ended')
-}
-// Phone: one tap back into the trip you are on (the selected one, else the first live one), next to the wheel.
-const resume = computed(() => trips.selected)
 const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 </script>
 
@@ -75,6 +68,39 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
     <TripQuickInfo :trip="peeked" @close="peekId = null" />
   </main>
+  <main v-else-if="isTablet" class="safe-top flex min-h-dvh flex-col gap-10 px-8 pb-16" data-testid="tablet-home">
+    <header class="flex flex-col gap-2">
+      <div class="flex h-[42px] items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-3">
+          <AppLogo :size="40" />
+          <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-testid="add-trip" class="press nudge-icon flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
+            <PhPlus :size="20" class="nudge nudge-turn" aria-hidden="true" />{{ t('home.addTrip') }}
+          </button>
+          <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
+            <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />
+            <PhUserCircle v-else :size="42" weight="regular" class="text-ink" aria-hidden="true" />
+          </RoundIconButton>
+        </div>
+      </div>
+    </header>
+    <section class="flex flex-col gap-4" aria-labelledby="trips-h-t">
+      <h2 id="trips-h-t" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
+      <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
+      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
+    </section>
+    <section class="flex flex-col gap-4" aria-labelledby="booklets-h-t">
+      <div class="flex items-center gap-2"><h2 id="booklets-h-t" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
+      <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+        <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
+      </div>
+      <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
+    </section>
+    <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
+    <TripQuickInfo :trip="peeked" @close="peekId = null" />
+  </main>
   <main
     v-else
     class="safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8"
@@ -95,14 +121,6 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 
     <section class="flex flex-col gap-2">
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
-      <RouterLink
-        v-else-if="resume" :to="{ name: 'today', params: { id: resume.id } }" data-testid="continue"
-        class="press flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-ink px-5 text-on-accent no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
-        :aria-label="t('home.continueLabel', { trip: resume.destination, status: status(resume) })"
-      >
-        <span class="flex min-w-0 flex-col"><span class="text-xs opacity-80">{{ t('home.continue') }}</span><span class="truncate text-base font-medium">{{ resume.destination }} · {{ status(resume) }}</span></span>
-        <PhArrowRight :size="24" aria-hidden="true" class="shrink-0" />
-      </RouterLink>
       <TripWheel
         v-if="trips.activeTrips.length"
         :trips="ordered"

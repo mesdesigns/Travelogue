@@ -89,3 +89,8 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Today and Planner (desktop shell): `DayDial` above the day, days on a half ring (v-model = the ISO date). Today shows the chosen day (`picked`, falls back to the focus day); on the Planner it drives `selected` next to the day chips, which stay because they are the drop targets for dragging.
 - Both use `useWheelMotion` (drag, fling, wheel, spring; renders in rAF) and the pure tables `coverVisual` / `dialVisual` in `utils/wheelPhysics.ts` (unit tested). Letting go after holding still must not fling. Covers stay opaque nearby (see-through covers show the ones behind).
 - e2e: `tests/e2e/desktop-wheels.spec.ts` (mouse projects).
+
+## Planner dial everywhere, to-do edit, You card (added Dec 2026)
+- Planner: `DayDial` is the day picker on every layout (the old day chips are gone). Its days carry `data-drop-date`, so dragging works; hovering another day for 0.5s while dragging turns the dial to it. Phones keep the Ideas chip beside the dial (drawer toggle + drop spot); the dial's prev/next buttons are hidden on phones (swipe or arrow keys instead).
+- Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
+- The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.

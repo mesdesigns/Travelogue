@@ -105,17 +105,15 @@ test.describe('Day dial', () => {
     await expect(page.getByRole('heading', { name: 'Day 3' })).toHaveCount(0)
   })
 
-  test('Planner: dial and day chips stay in step', async ({ page }) => {
+  test('Planner: the dial is the day picker', async ({ page }) => {
     await page.goto('/#/trip/t2/planner')
-    const chip = (n: number) => page.getByRole('button', { name: new RegExp(`, ${n} planned`) })
-    await expect(chip(1).first()).toHaveAttribute('aria-pressed', 'true') // first day (Louvre)
+    await expect(page.getByRole('button', { name: /, 1 planned/ })).toHaveCount(0) // no day chips any more
+    await expect(selectedDay(page)).toHaveAttribute('data-day', plus(3)) // first day (Louvre)
     await page.getByTestId('dial-next').click()
     await page.getByTestId('dial-next').click()
     await expect(selectedDay(page)).toHaveAttribute('data-day', plus(5))
-    await expect(page.getByRole('button', { pressed: true, name: /1 planned/ })).toHaveCount(1)
     await expect(page.getByText('Seine walk')).toBeVisible()
-    // choosing a chip moves the dial
-    await page.getByTestId('day-dial').locator('xpath=ancestor::main').getByRole('button', { name: /, 1 planned/ }).first().click()
+    await page.getByTestId('day-dial').locator(`[data-day="${plus(3)}"]`).click()
     await expect(selectedDay(page)).toHaveAttribute('data-day', plus(3))
   })
 

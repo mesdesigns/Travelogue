@@ -1,8 +1,6 @@
 // home strings (owned by the home area)
 export default {
   yourTrips: 'Your trips',
-  continue: 'Continue',
-  continueLabel: 'Continue with {trip}, {status}',
   trips: 'Trips',
   settings: 'You',
   addTrip: 'Add trip',

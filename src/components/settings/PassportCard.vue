@@ -2,7 +2,6 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TravelMap from './TravelMap.vue'
-import BookshelfPage from './BookshelfPage.vue'
 import CategoryMixPage from './CategoryMixPage.vue'
 import TravelStatsPage from './TravelStatsPage.vue'
 import { haptic } from '@/utils/haptics'
@@ -10,13 +9,13 @@ import { prefersReducedMotion } from '@/utils/motion'
 import { useSettingsStore } from '@/stores/settings'
 
 // Figma: passport-profile-card. The dark card on top of the You page has three pages you swipe through
-// (travel map, bookshelf, what you do). Dots below show where you are and are real buttons for mouse and keyboard.
+// (travel map, what you do, your travels). Dots below show where you are and are real buttons for mouse and keyboard.
 defineProps<{ rounded: 'all' | 'top' }>()
 const { t } = useI18n()
 const settings = useSettingsStore()
 const scroller = ref<HTMLElement | null>(null)
 const page = ref(0)
-const PAGES = ['map', 'shelf', 'mix', 'stats'] as const
+const PAGES = ['map', 'mix', 'stats'] as const
 
 // Auto-advance every few seconds, like a slider. It stops for good once you touch the card (swipe, dot, key), pauses while the
 // pointer or focus is on it or the tab is hidden, and never runs with reduced motion (nothing may move on its own then).
@@ -66,13 +65,10 @@ onBeforeUnmount(() => { ro?.disconnect(); clearInterval(timer) })
       <div class="flex w-full shrink-0 snap-center snap-always flex-col justify-center" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.map')" :inert="page !== 0 || undefined">
         <TravelMap bare />
       </div>
-      <div class="flex w-full shrink-0 snap-center snap-always flex-col" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.shelf')" :inert="page !== 1 || undefined">
-        <BookshelfPage />
-      </div>
-      <div class="flex w-full shrink-0 snap-center snap-always flex-col" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.mix')" :inert="page !== 2 || undefined">
+      <div class="flex w-full shrink-0 snap-center snap-always flex-col" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.mix')" :inert="page !== 1 || undefined">
         <CategoryMixPage />
       </div>
-      <div class="flex w-full shrink-0 snap-center snap-always flex-col" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.stats')" :inert="page !== 3 || undefined">
+      <div class="flex w-full shrink-0 snap-center snap-always flex-col" role="group" aria-roledescription="slide" :aria-label="t('you.card.pages.stats')" :inert="page !== 2 || undefined">
         <TravelStatsPage />
       </div>
     </div>

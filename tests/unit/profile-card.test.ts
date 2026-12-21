@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { categoryShares } from '@/utils/travelStats'
-import { spineHeight, SPINE_MIN, SPINE_MAX } from '@/utils/bookshelf'
 
 describe('categoryShares', () => {
   it('is empty without stamps', () => expect(categoryShares([])).toEqual([]))
@@ -14,16 +13,5 @@ describe('categoryShares', () => {
     expect(s[0]).toMatchObject({ category: 'food' })
     expect(s[1].percent).toBeGreaterThanOrEqual(1)
     expect(s[0].percent + s[1].percent).toBe(100)
-  })
-})
-
-describe('spineHeight', () => {
-  it('is stable per booklet and stays within the shelf', () => {
-    expect(spineHeight('abc')).toBe(spineHeight('abc'))
-    for (const id of ['a', 'b', 'trip-123', 'ƒ', '']) {
-      const h = spineHeight(id)
-      expect(h).toBeGreaterThanOrEqual(SPINE_MIN)
-      expect(h).toBeLessThanOrEqual(SPINE_MAX)
-    }
   })
 })

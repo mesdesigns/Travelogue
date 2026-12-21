@@ -84,7 +84,7 @@ const openAdd = () => {
   sheetMode.value = 'add'; activityId.value = undefined; addOpen.value = true
 }
 useTripNavAction(openAdd) // round nav button = add activity
-useShortcutAction(openAdd) // roomy: N
+useShortcutAction(openAdd) // desktop: N
 const openEdit = (id: string) => { sheetMode.value = 'edit'; activityId.value = id; editOpen.value = true }
 
 // ---- to-dos
@@ -122,7 +122,7 @@ function toggleTodo(id: string) {
 </script>
 
 <template>
-  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 roomy:pb-12 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12">
+  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 desktop:pb-12 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12">
 
     <div class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
@@ -135,7 +135,7 @@ function toggleTodo(id: string) {
       </ActionButton>
     </div>
 
-    <!-- roomy: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
+    <!-- desktop: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
     <section class="flex flex-col gap-6 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-labelledby="'today-heading'">
       <DayDial v-if="inShell" :trip="trip" :model-value="date" @update:model-value="picked = $event" />
       <div class="flex flex-col">

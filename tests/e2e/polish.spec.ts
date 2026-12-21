@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dockShortcut, openIdeas } from '../helpers/dock'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -21,6 +22,7 @@ async function seed(page: Page, trips: Trip[], settings: Trip = {}) {
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0])
 
 test.describe('natural language ideas and tags', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the idea drawer is the phone layout
   test('a sentence becomes a tagged idea that remembers its time and plans into the evening', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')

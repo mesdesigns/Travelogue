@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mixColor } from '../helpers/color'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const TRIP = {
   id: 't1', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-05', colorIndex: 3, createdAt: 1,
@@ -201,6 +202,7 @@ test.describe('view booklet', () => {
 })
 
 test.describe('idea drawer', () => {
+  test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer is the phone layout
   const POOL = [
     { id: 'p1', title: 'Skipped picnic', category: 'nature', colorIndex: 3, from: 'Paris 2027' },
     { id: 'p2', title: 'Night market', category: 'food', colorIndex: 3, from: 'Paris 2027' },

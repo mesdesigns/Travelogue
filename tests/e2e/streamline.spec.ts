@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { useDrawerLayout } from '../helpers/viewport'
 
 // Streamlining: reopen where you left off, a Continue shortcut on phone Home, layout merged into the accessibility page.
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -37,6 +38,15 @@ test.describe('reopen where I left off', () => {
     await expect(next).toHaveURL(/#\/$/)
   })
 
+  test('left on Home: a relaunch stays on Home', async ({ page }) => {
+    await open(page, '/#/trip/t2/planner')
+    await expect(page.getByRole('heading', { name: /Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/ }).first()).toBeVisible()
+    await page.evaluate(() => { location.hash = '#/' })
+    await expect(page).toHaveURL(/#\/$/)
+    const next = await relaunch(page)
+    await expect(next).toHaveURL(/#\/$/)
+  })
+
   test('tapping back to Home inside the app is not redirected', async ({ page }) => {
     await open(page, '/#/trip/t2/planner')
     await expect(page.getByRole('heading', { name: /Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/ }).first()).toBeVisible() // the launch navigation has finished
@@ -60,9 +70,9 @@ test('layout lives on the accessibility page; the old address still works', asyn
   await expect(page.getByRole('radio', { name: 'Largest' })).toBeVisible()
 })
 
-test('phone Home: Continue opens the selected trip in one tap', async ({ page }) => {
+test('phone Home has no Continue button, the wheel is the way into a trip', async ({ page }) => {
+  await useDrawerLayout(page)
   await open(page, '/#/')
-  test.skip(await page.getByTestId('desktop-shell').isVisible().catch(() => false), 'phone layout only')
-  await page.getByTestId('continue').click()
-  await expect(page).toHaveURL(/\/trip\/t1$/)
+  await expect(page.getByTestId('continue')).toHaveCount(0)
+  await expect(page.getByText('Continue', { exact: true })).toHaveCount(0)
 })

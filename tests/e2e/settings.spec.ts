@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { APP_VERSION } from '../../src/utils/appInfo'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const SETTINGS = 'travelogue-v2-settings'
 const TRIPS = 'travelogue-v2-trips'
@@ -109,6 +110,7 @@ test('without an account: no sync/partner entries and a not-backed-up note', asy
 })
 
 test('manage trips: empty state, restore and hold-to-delete', async ({ page }) => {
+  await useDrawerLayout(page) // checks the phone wheel
   await seed(page, { trips: [trip('a', 'Vienna', { booklet: { createdAt: 1 } }), trip('b', 'Rome', { booklet: { createdAt: 2 } }), trip('c', 'Active trip')] })
   await page.goto('/#/settings/trips')
   await expect(page.getByText('Vienna')).toBeVisible()
@@ -310,7 +312,7 @@ test('the You page shows real travel stats from the trips on this device', async
   await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
 })
 
-test('the passport card swipes between map, bookshelf and what you do', async ({ page }) => {
+test('the passport card swipes between map, what you do and your travels', async ({ page }) => {
   await seed(page, {
     trips: [
       trip('t1', 'Paris', {
@@ -329,11 +331,6 @@ test('the passport card swipes between map, bookshelf and what you do', async ({
   await page.goto('/#/you')
   const card = page.getByTestId('passport-card')
   await expect(card.getByTestId('travel-map')).toBeVisible()
-  await card.getByTestId('passport-dot-shelf').click()
-  await expect(card.getByRole('heading', { name: 'Bookshelf' })).toBeInViewport()
-  await expect(card.getByTestId('shelf-count')).toHaveText('2 booklets')
-  await expect(card.getByTestId('passport-dot-shelf')).toHaveAttribute('aria-current', 'true')
-  await expect(card.locator('[data-upcoming]')).toHaveCount(1) // Tokyo is still being planned
   await card.getByTestId('passport-dot-mix').click()
   await expect(card.getByRole('heading', { name: 'What you do' })).toBeInViewport()
   await expect(card.locator('[data-share="food"]')).toContainText('50%')
@@ -347,7 +344,7 @@ test('the passport card advances by itself until you touch it', async ({ page })
   await page.goto('/#/you')
   const card = page.getByTestId('passport-card')
   await expect(card.getByTestId('passport-dot-map')).toHaveAttribute('aria-current', 'true')
-  await expect(card.getByTestId('passport-dot-shelf')).toHaveAttribute('aria-current', 'true', { timeout: 9000 })
+  await expect(card.getByTestId('passport-dot-mix')).toHaveAttribute('aria-current', 'true', { timeout: 9000 })
   await card.getByTestId('passport-dot-map').click()
   await page.waitForTimeout(6500)
   await expect(card.getByTestId('passport-dot-map')).toHaveAttribute('aria-current', 'true') // you took over: it stays put
@@ -365,8 +362,6 @@ test('the passport card shows honest empty states, no demo content', async ({ pa
   await seed(page)
   await page.goto('/#/you')
   const card = page.getByTestId('passport-card')
-  await card.getByTestId('passport-dot-shelf').click()
-  await expect(card.getByText('Conclude a trip and its booklet lands on your shelf.')).toBeInViewport()
   await card.getByTestId('passport-dot-mix').click()
   await expect(card.getByText('Stamp activities on a trip and what you like to do shows up here.')).toBeInViewport()
 })

@@ -66,5 +66,6 @@ router.beforeEach((to) => {
 // Remember the trip tab you are on (per device) for the redirect above.
 router.afterEach((to, _from, failure) => {
   if (!failure) launched = true
+  if (to.name === 'home') saveJSON(STORAGE_KEYS.lastPlace, { id: null, tab: 'home' }) // left on Home: a reload or relaunch stays on Home
   if ((to.name === 'today' || to.name === 'planner' || to.name === 'stamps') && typeof to.params.id === 'string') saveJSON(STORAGE_KEYS.lastPlace, { id: to.params.id, tab: to.name })
 })
