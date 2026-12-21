@@ -50,3 +50,23 @@ describe('trips store: updateActivity (used by planner edit / drag)', () => {
     expect(s.byId(t.id)!.activities[0]).toMatchObject({ title: 'Cruise', date: '2027-01-04', category: 'events' })
   })
 })
+
+describe('nextActivity (quick info on a trip ticket)', () => {
+  const act = (id: string, date: string, time?: string, done = false) => ({ id, title: id, date, time, category: 'other' as const, done })
+  const now = { date: '2027-01-04', time: '12:00' }
+  it('is the first open activity that is not past, by day then time', async () => {
+    const { nextActivity } = await import('@/utils/planner')
+    const t = trip([act('past', '2027-01-04', '09:00'), act('later', '2027-01-04', '18:00'), act('tomorrow', '2027-01-05', '08:00'), act('stamped', '2027-01-04', '13:00', true)])
+    expect(nextActivity(t, now)?.id).toBe('later')
+  })
+  it('an activity without a time still counts for the whole of today; stamped and past days never do', async () => {
+    const { nextActivity } = await import('@/utils/planner')
+    expect(nextActivity(trip([act('open', '2027-01-04')]), now)?.id).toBe('open')
+    expect(nextActivity(trip([act('old', '2027-01-03', '10:00'), act('done', '2027-01-05', '10:00', true)]), now)).toBeUndefined()
+  })
+  it('before the trip it is the first one; an undated trip has no clock, so the first open one in day order', async () => {
+    const { nextActivity } = await import('@/utils/planner')
+    expect(nextActivity(trip([act('b', '2027-01-05', '10:00'), act('a', '2027-01-04', '23:00')]), { date: '2026-12-21', time: '23:59' })?.id).toBe('a')
+    expect(nextActivity({ ...trip([act('b', '2027-01-05'), act('a', '2027-01-03', '23:00')]), undated: true }, now)?.id).toBe('a')
+  })
+})

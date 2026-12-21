@@ -14,6 +14,8 @@ export interface SettingsState {
   reduceMotion: boolean
   /** Per device (not synced): which layout to show. `auto` follows the screen. */
   layoutMode: LayoutMode
+  /** Per device (not synced): open the last trip and tab on launch instead of Home. */
+  reopenLast: boolean
   language: Language
   distance: DistanceUnit
   temperature: TemperatureUnit
@@ -36,6 +38,7 @@ const defaults = (): SettingsState => ({
   textSize: 'default',
   reduceMotion: false,
   layoutMode: 'auto',
+  reopenLast: true,
   language: 'system',
   distance: 'km',
   temperature: 'c',
@@ -75,6 +78,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const state = reactive<SettingsState>({
     ...d, ...saved,
     layoutMode: isLayoutMode(saved.layoutMode) ? saved.layoutMode : 'auto',
+    reopenLast: typeof saved.reopenLast === 'boolean' ? saved.reopenLast : true,
     reminders: { ...d.reminders, ...(saved.reminders ?? {}) },
     sync: { ...d.sync, ...(saved.sync ?? {}) },
     profile: {

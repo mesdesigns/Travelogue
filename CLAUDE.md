@@ -45,6 +45,11 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Cross-device sync: Supabase (Auth + one table, `supabase/schema.sql`). Built in only when repo variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` exist (`VITE_*` locally in `.env.local`); otherwise the old mock + local-only behavior stays.
 - Merge rules live in `src/utils/syncMerge.ts` (per-trip newest edit wins, delete tombstones, pool is last-write-wins). Trips carry `updatedAt`, stamped in the trips store. `selectedId` is per device.
 
+## State layers, ripple, hover (added Dec 2026)
+- `.state` (veil on hover 8% / focus 10% / press 12% in the content color + ripple from the touch point) and `.press` (= `.state` + spring scale-down) live in `style.css`; the veil is a `background-image`, so an inline `background:` shorthand hides it (use `background-color`). `utils/ripple.ts` (installed in `main.ts`) animates `--rr`/`--ripple-o` with WAAPI, off under reduced motion.
+- Hover motion is pointer-only (`@media (hover: hover)`): `.hover-grow`, selected-chip grow, `.nudge-icon` + `.nudge` + `.nudge-back/-next/-up/-tilt/-scale/-turn/-spin`. Switch thumbs (`.switch-thumb`) grow while pressed.
+- Rule (David): icons never scale up on hover. Icon hover motion is translate or rotate only.
+
 ## Dock, to-dos, colors (added Dec 2026)
 - The bottom dock is one pill, no round button. Shortcut: hold the tab you are on and swipe up (or press Up while it has focus): Today = add activity, Planner = idea drawer, Stamps = conclude trip. Each tab registers its handler with `useTripNavAction`.
 - The dock hides while the keyboard is up (`useKeyboardOpen`: visual viewport shrink, or a focused text field on touch devices) and while any sheet/drawer/activity-drag is open: components call `useHideDock(openRef)` (`composables/useDockHidden.ts`).
@@ -59,9 +64,33 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - App.vue writes `<html data-layout>`. CSS uses the `mobile:` `tablet:` `desktop:` `roomy:` variants from `style.css` (NOT `lg:`), so a forced layout works at any window size. Never use width media queries for layout decisions.
 - Desktop = `DesktopShell` (sidebar with trips, settings column inside Settings) + `DesktopTopBar` per screen (title, Today/Planner/Stamps tabs on trips, no dock, no back button except one level down in settings). Screens learn they are in the shell with `useInShell()`. Intro/join screens (`meta.public`) stay a single column.
 - Tablet has no Figma frames: it is the phone layout in a 760px column (dock stays 480px). Desktop frames: Figma nodes `321:5663` (main) and `343:4967` (settings).
+- No drawers on desktop: `BottomSheet` renders as a centered modal dialog with a close button (no grab handle, no swipe, scale-in) when the layout is `desktop`; phone and tablet keep the bottom sheet. The Planner's ideas drawer is the permanent `IdeasPanel` there. `tests/e2e/desktop-dialogs.spec.ts` covers it.
 - e2e: Auto-detection specs run with a mouse (desktop projects); forced-layout specs run everywhere. Specs that test phone-only UI (dock, drawers) must run on a phone or pin `layoutMode: 'mobile'` / a narrow window (`tests/helpers/viewport.ts`).
 
 ## Profile picture (added Dec 2026)
 - `settings.state.profile.avatar = { image: string | null }`: a 256x256 JPEG data URL (<= `AVATAR_MAX_CHARS`), no icons or colors any more; without a photo `ProfileAvatar` shows the first letter of the name. Old `{glyph,color}` values parse to "no photo".
 - Choosing: `AvatarSheet` -> pick a file (any file that decodes as an image) -> move/zoom in a 256px window (drag, pinch, wheel, slider, arrow keys) -> `openPhoto().render()`. Crop math is in `utils/avatarCrop.ts` (unit tested).
 - It syncs between your devices as the synced setting `avatar`, and goes to the partner through the `profile_pictures` table + `set_my_picture` / `get_partner` in `supabase/schema.sql` (re-run the file after updating; without it the picture still syncs between your own devices). `sync.ts pushPicture` is best effort and remembers what it sent in `sync.picturePushed` (fingerprint, not a copy).
+
+## Desktop shortcuts & microinteractions (added Dec 2026)
+- Single-key shortcuts, desktop shell only (`useShortcuts` in `composables/useShortcuts.ts`, registered in `DesktopShell`): `1 2 3` tabs, `[ ]` previous/next trip, `H` all trips, `,` settings, `N` new, `?` list (`ShortcutsDialog`). Ignored with modifiers, while typing, or while any `[aria-modal]` dialog is open.
+- `N` is whatever the visible screen registers with `useShortcutAction` (Home = add trip, Today = add activity, Planner = ideas). Stamps registers nothing: concluding a trip must stay deliberate.
+- Motion classes in `style.css`: `.lift` (hover rise, pointer devices), `.nudge-icon` + `.nudge-scale/-turn/-spin`, `.pop-current` (spring when a link becomes current), `.tab-indicator`, `.dialog-in`, `.keycap`. `tests/e2e/shortcuts.spec.ts` covers it.
+
+## Branches & releases (added Dec 2026)
+- `main` is live: every push to it deploys to GitHub Pages (`deploy.yml`). Never commit or push to `main` directly.
+- Work happens on `dev` (or a short-lived `feature/...` branch off `dev` for bigger changes). Pushing `dev` deploys nothing; `ci.yml` runs unit tests, build and e2e on it.
+- Release = pull request `dev` -> `main`, merged by David once CI is green. Do not merge it yourself.
+- Dev environment: `npm run dev` (add `-- --host` to open it from a phone on the same Wi-Fi; a LAN address is not a secure context, so no service worker). `npm run build && npm run preview` serves the production build.
+- Keep dev data away from real trips: leave the `VITE_SUPABASE_*` keys out of `.env.local` (local-only mock mode) or point them at a separate Supabase project with `supabase/schema.sql` applied.
+
+## Desktop wheels (added Dec 2026)
+- Home (desktop shell): the trips are a coverflow, `TripCoverflow` + `TripCover` (replaces the ticket grid). Covers are real links; the middle one opens the trip, a click on a side cover turns it to the middle, Tab brings the focused cover forward. Scroll/trackpad, drag, arrows, Home/End and the two buttons turn it. It selects the trip like the phone wheel (`trips.select`).
+- Today and Planner (desktop shell): `DayDial` above the day, days on a half ring (v-model = the ISO date). Today shows the chosen day (`picked`, falls back to the focus day); on the Planner it drives `selected` next to the day chips, which stay because they are the drop targets for dragging.
+- Both use `useWheelMotion` (drag, fling, wheel, spring; renders in rAF) and the pure tables `coverVisual` / `dialVisual` in `utils/wheelPhysics.ts` (unit tested). Letting go after holding still must not fling. Covers stay opaque nearby (see-through covers show the ones behind).
+- e2e: `tests/e2e/desktop-wheels.spec.ts` (mouse projects).
+
+## Planner dial everywhere, to-do edit, You card (added Dec 2026)
+- Planner: `DayDial` is the day picker on every layout (the old day chips are gone). Its days carry `data-drop-date`, so dragging works; hovering another day for 0.5s while dragging turns the dial to it. Phones keep the Ideas chip beside the dial (drawer toggle + drop spot); the dial's prev/next buttons are hidden on phones (swipe or arrow keys instead).
+- Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
+- The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.

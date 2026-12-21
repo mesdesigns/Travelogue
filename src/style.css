@@ -48,6 +48,8 @@
   --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   /* spatial spring, slight overshoot (settle ~450ms) */
   --ease-spring: linear(0, 0.031, 0.109, 0.214, 0.332, 0.451, 0.565, 0.668, 0.757, 0.832, 0.893, 0.941, 0.977, 1.003, 1.021, 1.031, 1.037, 1.038, 1.037, 1.034, 1.03, 1.026, 1.021, 1.017, 1);
+  /* fast spatial spring for press feedback on small controls: quick, one soft overshoot (settle ~300ms) */
+  --ease-spring-fast: linear(0, 0.12, 0.36, 0.62, 0.84, 1.0, 1.08, 1.1, 1.08, 1.04, 1.01, 0.995, 1);
   /* effects spring, no overshoot (opacity/color) */
   --ease-spring-soft: linear(0, 0.06 3%, 0.23 8%, 0.52 15%, 0.77 23%, 0.92 33%, 0.98 45%, 1);
 
@@ -103,9 +105,49 @@ body {
 .safe-top { padding-top: max(var(--space-top, 64px), calc(env(safe-area-inset-top) + 16px)); }
 .safe-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 
-/* Press feedback shared by tappable surfaces: quick shrink on press, springy release. Respects reduced motion (global rule). */
-.press { transition: transform 0.4s var(--ease-spring), background-color 0.25s var(--ease-spring-soft); }
-.press:active { transform: scale(0.96); transition-duration: 0.08s; }
+/* ---- State layers, ripple and press (M3 Expressive) ----
+   `.state` = a tappable surface that gets the M3 state layer: a content-colored veil on hover (8%) and keyboard focus (10%),
+   a stronger one while pressed (12%), and a ripple that grows from the touch point (utils/ripple.ts animates --rr/--ripple-o from the touch point).
+   `.press` = `.state` plus a spatial spring: shrinks on press, settles back with one soft overshoot.
+   The veil is a background-image, so it follows the element's own radius and background color and needs no pseudo-element. */
+@property --state-o { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --ripple-o { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --rr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+:is(.state, .press) {
+  background-image:
+    radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), color-mix(in srgb, currentColor calc(var(--ripple-o) * 100%), transparent) var(--rr), transparent calc(var(--rr) + 1px)),
+    linear-gradient(color-mix(in srgb, currentColor calc(var(--state-o) * 100%), transparent), color-mix(in srgb, currentColor calc(var(--state-o) * 100%), transparent));
+  transition: --state-o 0.2s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft), color 0.2s var(--ease-spring-soft),
+    scale 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft);
+}
+:is(.state, .press):focus-visible { --state-o: 0.1; }
+:is(.state, .press):active { --state-o: 0.12; }
+:is(.state, .press):disabled, :is(.state, .press)[aria-disabled="true"] { --state-o: 0; background-image: none; }
+@media (hover: hover) { :is(.state, .press):not(:disabled):hover { --state-o: 0.08; } }
+.press {
+  transition: transform 0.45s var(--ease-spring-fast), --state-o 0.2s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft),
+    color 0.2s var(--ease-spring-soft), scale 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft);
+}
+.press:active { transform: scale(0.94); transition-duration: 0.1s, 0.1s, 0.1s, 0.1s, 0.1s, 0.1s; }
+
+/* Hover microinteractions, pointer devices only (touch has the ripple and the press instead). */
+@media (hover: hover) {
+  /* Small round controls (swatches, steppers, chips) grow a touch under the mouse. */
+  .hover-grow:not(:active):hover, .pop-selected:not(:active):hover { scale: 1.06; }
+  /* Icon motions inside a hovered row/button. Put .nudge-icon on the row and .nudge + a direction on the icon. */
+  .nudge-icon:hover .nudge-back, .nudge-icon:focus-visible .nudge-back { translate: -3px 0; }
+  .nudge-icon:hover .nudge-next, .nudge-icon:focus-visible .nudge-next { translate: 3px 0; }
+  .nudge-icon:hover .nudge-up, .nudge-icon:focus-visible .nudge-up { translate: 0 -3px; }
+  .nudge-icon:hover .nudge-tilt, .nudge-icon:focus-visible .nudge-tilt { rotate: -12deg; }
+}
+/* Chevron that flips when its row opens (Tailwind's rotate-180 sets `rotate`, which transition-transform does not animate). */
+.caret-flip { transition: rotate 0.4s var(--ease-spring); }
+.caret-flip[data-open="true"] { rotate: 180deg; }
+/* Switch thumb: grows under the finger like the M3 switch handle (any pointer), and stretches a little on hover. */
+.switch-thumb { transition: width 0.3s var(--ease-spring), height 0.3s var(--ease-spring), left 0.3s var(--ease-spring), background-color 0.25s var(--ease-spring-soft); }
+.group:active .switch-thumb { width: 28px; height: 28px; }
+.group:active .switch-thumb[data-on="true"] { left: 18px; }
+.group:active .switch-thumb[data-on="false"] { left: 3px; }
 
 /* Selection pop: a chip or swatch that becomes selected springs once. It uses the independent `scale` property so it never fights .press (transform).
    Also runs when the control first appears selected, which reads as a soft arrival. Reduced motion neutralises it globally. */
@@ -189,3 +231,35 @@ body {
 .drop-zone.is-over { --frame-opacity: 1; --frame-color: var(--color-ink); }
 .drop-zone.is-over::before { opacity: 1; }
 
+
+/* ---- Desktop microinteractions (same springs as the rest of the app; reduced motion neutralises them globally) ---- */
+/* A link that becomes the current page (sidebar item, top tab) springs once, like .pop-selected. */
+.pop-current[aria-current="page"] { animation: pop 380ms var(--ease-spring); }
+/* Pointer devices only: tickets and cards rise a little under the mouse. Uses `translate`, so .press (transform) still works. */
+@media (hover: hover) {
+  .lift { transition: transform 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }
+  .lift:hover { translate: 0 -3px; box-shadow: 0 14px 28px color-mix(in srgb, var(--color-ink) 12%, transparent); }
+  .lift:active { translate: 0 0; box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 8%, transparent); }
+  /* Icons in sidebar rows and buttons nudge on hover/focus: .nudge-icon on the row, .nudge on the icon. */
+  .nudge { transition: transform 0.4s var(--ease-spring), rotate 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), scale 0.4s var(--ease-spring); }
+  .nudge-icon:hover .nudge-turn, .nudge-icon:focus-visible .nudge-turn { rotate: 90deg; }
+  .nudge-icon:hover .nudge-spin, .nudge-icon:focus-visible .nudge-spin { rotate: 60deg; }
+}
+.nudge-icon:active .nudge { transition-duration: 0.08s; }
+/* Dialogs on desktop arrive with a small spring instead of rising from the bottom. */
+@keyframes dialog-in { from { scale: 0.94; opacity: 0; translate: 0 8px; } to { scale: 1; opacity: 1; translate: 0 0; } }
+.dialog-in { animation: dialog-in 420ms var(--ease-spring) backwards; }
+/* Rows in the shortcut list settle in one after another. */
+.key-row { animation: bump 240ms var(--ease-emphasized-decelerate) backwards; animation-delay: calc(var(--i, 0) * 28ms + 80ms); }
+/* Key caps: a small raised key that presses down with the real key (:active) and when its shortcut is used. */
+.keycap { display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center; padding: 0 0.5rem; border-radius: 0.5rem; background: var(--color-card); border: 1px solid var(--color-line); box-shadow: 0 2px 0 var(--color-line); font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+/* Sliding indicator behind the top tabs. */
+.tab-indicator { transition: transform 0.45s var(--ease-spring); }
+
+/* Settings rows: on hover the row becomes a rounded card-deep tile (same family as the sidebar's current page) and the divider
+   strokes above and below it fade out, so stroke, fill and radius never fight. No veil here: the tint is the hover color. */
+.settings-row { transition: border-color 0.2s var(--ease-spring-soft), border-radius 0.2s var(--ease-spring-soft), --state-o 0.2s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }
+@media (hover: hover) {
+  .settings-row:not(:disabled):not([aria-disabled="true"]):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); border-radius: 12px; border-bottom-color: transparent; }
+  .settings-row:has(+ .settings-row:not(:disabled):hover) { border-bottom-color: transparent; }
+}

@@ -26,7 +26,7 @@ function accept() { asking.value = false; emit('delete') }
     <div class="ml-auto flex items-center gap-3">
     <button
       type="button" :aria-label="t('settings.trips.viewLabel', { name })" data-testid="view-booklet"
-      class="press flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink active:bg-card-deep"
+      class="press flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink"
       @click="emit('view')"
     >
       <PhBookOpen :size="16" aria-hidden="true" />
@@ -34,7 +34,7 @@ function accept() { asking.value = false; emit('delete') }
     </button>
     <button
       type="button" :aria-label="t('settings.trips.restoreLabel', { name })"
-      class="flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink active:bg-card-deep"
+      class="press flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-bg px-3 text-sm font-medium text-ink"
       @click="emit('restore')"
     >
       <PhArrowCounterClockwise :size="16" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mixColor } from '../helpers/color'
+import { useDrawerLayout } from '../helpers/viewport'
 
 const trip = (id: string, destination: string, code: string, start: string, end: string, colorIndex = 0, booklet = false) => ({
   id, destination, code, start, end, colorIndex, activities: [], ideas: [], todos: [], createdAt: 1,
@@ -15,6 +16,9 @@ async function seed(page: Page, trips: unknown[] = [], selectedId: string | null
     if ((tr as unknown[]).length) localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: tr, selectedId: sel }))
   }, [trips, selectedId] as const)
 }
+
+// The wheel and its gestures are the phone Home; tablet and desktop show the coverflow (wide-layout.spec.ts).
+test.beforeEach(({ page }) => useDrawerLayout(page))
 
 test('empty state: callouts and add-trip flow persists across reload', async ({ page }) => {
   await seed(page)

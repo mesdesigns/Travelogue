@@ -26,6 +26,13 @@ describe('color helpers', () => {
     expect(colorFields('#2b4e90')).toEqual({ colorIndex: 3, color: '#2b4e90' })
     expect(nearestPreset('#ff0000')).toBe(0)
   })
+  it('nearestPreset matches by how a color looks, not by raw RGB distance', () => {
+    expect(nearestPreset('#3b82f6')).toBe(3) // bright blue: the blue preset, not the teal one
+    expect(nearestPreset('#f5d142')).toBe(2) // yellow: not pink
+    expect(nearestPreset('#9370db')).toBe(4) // lavender: the purple preset, not pink
+    expect(nearestPreset('#d2b48c')).toBe(6) // tan
+    for (const [i, c] of TRIP_COLORS.entries()) expect(nearestPreset(c)).toBe(i)
+  })
   it('a custom color wins over the index, and a damaged one falls back to the preset', () => {
     expect(tripColor({ colorIndex: 0, color: '#12ab34' })).toBe('#12ab34')
     expect(tripColor({ colorIndex: 2, color: 'nonsense' })).toBe(TRIP_COLORS[2])

@@ -25,7 +25,7 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 
 test.describe('planner', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
-  test('shows the day strip, periods and activities', async ({ page }) => {
+  test('shows the day dial, periods and activities', async ({ page }) => {
     await seed(page, makeTrip({ activities: [
       { id: 'a1', title: 'Coffee in Le Marais', date: plus(0), time: '09:00', category: 'food', done: false },
       { id: 'a2', title: 'Sainte-Chapelle', date: plus(0), time: '15:00', category: 'sight', done: false },
@@ -39,11 +39,19 @@ test.describe('planner', () => {
     await expect(page.getByText('9:00')).toBeVisible()
   })
 
+  test('every layout has the arching dial, no old day chips', async ({ page }) => {
+    await seed(page, makeTrip())
+    await page.goto('/#/trip/t1/planner')
+    await expect(page.getByTestId('day-dial')).toBeVisible()
+    await expect(page.locator('button[data-drop-date]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Ideas, 0 saved/ })).toBeVisible() // the Ideas chip stays on phones
+  })
+
   test('selecting another day shows an empty state', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
-    await page.getByRole('button', { name: new RegExp(', 0 planned$') }).nth(1).click()
+    await page.getByTestId('day-dial').locator('[role=option]').nth(1).click() // the arching dial is the day picker
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
   })
 
@@ -69,7 +77,7 @@ test.describe('planner', () => {
     let t = await stored(page)
     expect(t.activities[0]).toMatchObject({ date: plus(2), time: '19:00', category: 'culture' }) // the old "museum" tag is saved as the merged one
     await page.reload()
-    await page.getByRole('button', { name: new RegExp(`^${new Date(plus(2).replace(/-/g, '/')).toLocaleDateString('en', { weekday: 'long' })}.*1 planned`) }).click()
+    await page.getByTestId('day-dial').locator(`[data-day="${plus(2)}"]`).click()
     await expect(page.getByText('Louvre')).toBeVisible()
 
     // delete + undo

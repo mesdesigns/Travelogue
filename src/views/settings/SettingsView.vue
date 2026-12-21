@@ -41,6 +41,7 @@ function back() {
   <div class="flex min-h-dvh flex-col">
   <!-- Desktop: "Profile" top bar; the menu groups are the column to the left (see DesktopShell) -->
   <DesktopTopBar v-if="inShell" :title="t('shell.profile')" />
+  <div class="flex flex-1 flex-col" style="padding-left: var(--shell-inset, 0px)">
   <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[720px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
     <header v-if="!inShell" class="flex items-center">
       <BackButton @click="back" />
@@ -51,7 +52,7 @@ function back() {
       <PassportCard :rounded="account ? 'all' : 'top'" />
       <BackupNotice v-if="!account" />
       <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
-        <button type="button" class="press relative shrink-0 rounded-full outline-offset-2" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
+        <button type="button" class="press relative shrink-0 rounded-full outline-offset-2 hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="72" class="min-[390px]:hidden" />
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="94" class="max-[389px]:hidden" />
         </button>
@@ -69,5 +70,6 @@ function back() {
     <SettingsMenu v-if="!inShell" />
     <AvatarSheet :open="pictureOpen" @close="pictureOpen = false" />
   </main>
+  </div>
   </div>
 </template>

@@ -102,7 +102,7 @@ onBeforeUnmount(reset)
             :aria-current="tab.key === active ? 'page' : undefined"
             :aria-describedby="tab.key === active ? 'dock-shortcut-help' : undefined"
             :aria-keyshortcuts="tab.key === active ? 'ArrowUp' : undefined"
-            class="press flex h-full min-h-12 select-none flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold [-webkit-touch-callout:none]"
+            class="press nudge-icon flex h-full min-h-12 select-none flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold [-webkit-touch-callout:none]"
             :class="tab.key === active ? 'text-ink' : 'text-chip'"
             :style="tab.key === active ? { touchAction: 'none' } : undefined"
             draggable="false"
@@ -110,7 +110,7 @@ onBeforeUnmount(reset)
             @pointerdown="down($event, tab.key)" @pointermove="move" @pointerup="up" @pointercancel="cancel"
             @click.capture="click" @keydown="key($event, tab.key)" @contextmenu="tab.key === active && $event.preventDefault()" @dragstart.prevent
           >
-            <component :is="tab.icon" :size="24" :weight="'regular'" aria-hidden="true" />
+            <component :is="tab.icon" class="nudge nudge-up" :size="24" :weight="'regular'" aria-hidden="true" />
             {{ tab.label }}
           </RouterLink>
         </li>

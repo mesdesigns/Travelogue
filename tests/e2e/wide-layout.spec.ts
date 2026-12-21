@@ -105,14 +105,14 @@ test.describe('desktop layout: two panes', () => {
     expect(conclude.x).toBeGreaterThan([...xs][0] + 500)
   })
 
-  test('Home: trips are a grid of tickets (no wheel) with Add trip in the top bar', async ({ page }) => {
+  test('Home: trips are a coverflow in the middle with Add trip in the top bar', async ({ page }) => {
     await seed(page)
     await page.goto('/#/')
-    await expect(page.getByTestId('trip-grid').getByRole('link', { name: /Paris/ })).toBeVisible()
+    await expect(page.getByTestId('trip-coverflow').getByRole('link', { name: /Paris/ })).toBeVisible()
     await expect(page.getByTestId('sort-toggle')).toHaveCount(0)
     const add = (await page.getByTestId('add-trip').boundingBox())!
     expect(add.y).toBeLessThan(56)
-    await page.getByTestId('trip-grid').getByRole('link', { name: /Paris/ }).click()
+    await page.getByTestId('trip-coverflow').getByRole('link', { name: /Paris/ }).click()
     await expect(page).toHaveURL(/#\/trip\/t1/)
   })
 })

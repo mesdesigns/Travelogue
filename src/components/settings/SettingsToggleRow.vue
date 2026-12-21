@@ -11,7 +11,7 @@ const descId = useId()
   <button
     type="button" role="switch"
     :aria-checked="model" :aria-labelledby="labelId" :aria-describedby="description ? descId : undefined" :disabled="disabled"
-    class="flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 text-left outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-50"
+    class="state settings-row group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 text-left outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-50"
     @click="model = !model"
   >
     <span v-if="$slots.icon" class="flex size-6 shrink-0 items-center justify-center" aria-hidden="true"><slot name="icon" /></span>
@@ -25,7 +25,8 @@ const descId = useId()
       :class="model ? 'border-accent bg-accent' : 'border-ink bg-card-deep'"
     >
       <span
-        class="absolute top-1/2 -translate-y-1/2 rounded-full transition-all duration-[300ms] ease-spring"
+        class="switch-thumb absolute top-1/2 -translate-y-1/2 rounded-full"
+        :data-on="model"
         :class="model ? 'left-[20px] size-6 bg-on-danger' : 'left-[5px] size-4 bg-ink'"
       />
     </span>

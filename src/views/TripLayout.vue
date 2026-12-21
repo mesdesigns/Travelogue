@@ -48,18 +48,20 @@ function swipeEnd(e: PointerEvent) {
   if (next) { haptic('tick'); router.replace({ name: next, params: { id: props.id } }) }
 }
 const TABS: Tab[] = ORDER
-const goBack = () => (tab.value === 'stamps' ? router.push({ name: 'today', params: { id: props.id } }) : router.push('/'))
+// The three tabs are peers (switching replaces the history entry), so Back always leaves the trip, from any of them.
+const goBack = () => router.push('/')
 </script>
 
 <template>
   <div v-if="trip" class="flex min-h-dvh flex-col" :class="inShell ? '' : 'px-8 pt-16'">
     <!-- Desktop (Figma): the title and the three tabs sit in the top bar, there is no dock. -->
     <DesktopTopBar v-if="inShell" :title="trip.destination">
-      <nav :aria-label="t('nav.label')" class="flex gap-1 rounded-xl bg-card-deep/60 p-1" data-testid="top-tabs">
+      <nav :aria-label="t('nav.label')" class="relative grid grid-cols-3 gap-1 rounded-xl bg-card-deep/60 p-1" data-testid="top-tabs">
+        <span class="tab-indicator pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-1.5rem)/3)] rounded-lg bg-card shadow-sm" :style="{ transform: `translateX(calc(${ORDER.indexOf(tab)} * (100% + 0.25rem)))` }" aria-hidden="true" data-testid="tab-indicator" />
         <RouterLink
           v-for="k in TABS" :key="k" :to="{ name: k, params: { id: trip.id } }" :aria-current="tab === k ? 'page' : undefined"
-          class="press flex min-h-9 items-center rounded-lg px-4 text-sm font-medium no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
-          :class="tab === k ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'"
+          class="press relative flex min-h-9 min-w-24 items-center justify-center rounded-lg px-4 text-sm font-medium no-underline outline-offset-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ink"
+          :class="tab === k ? 'text-ink' : 'text-muted hover:text-ink'"
         >{{ t(`nav.${k}`) }}</RouterLink>
       </nav>
     </DesktopTopBar>

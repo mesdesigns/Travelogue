@@ -15,7 +15,7 @@ const { t } = useI18n()
     <p class="text-sm leading-relaxed text-stamp">{{ t('settings.profile.notBackedUpBody') }}</p>
     <RouterLink
       to="/settings/privacy"
-      class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card-deep text-base text-ink outline-offset-2 active:bg-accent/40"
+      class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card-deep text-base text-ink outline-offset-2"
     >
       <PhExport :size="20" aria-hidden="true" />{{ t('settings.profile.notBackedUpAction') }}
     </RouterLink>

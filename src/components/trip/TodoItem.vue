@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhPencilSimple, PhTrash } from '@phosphor-icons/vue'
+import { PhCheck, PhPencilSimple, PhTrash } from '@phosphor-icons/vue'
 import type { Todo } from '@/types'
 import { useSwipeRemove } from '@/composables/useSwipeRemove'
 
@@ -55,7 +55,7 @@ const path = computed(() => {
     <button
       type="button" role="checkbox" :aria-checked="todo.done"
       :aria-label="todo.done ? t('today.todo.undone', { title: todo.title }) : t('today.todo.done', { title: todo.title })"
-      class="group flex size-12 shrink-0 items-center justify-center rounded-full"
+      class="state group flex size-12 shrink-0 items-center justify-center rounded-full"
       :aria-describedby="hintId" aria-keyshortcuts="Delete"
       @click.capture="(e: MouseEvent) => { if (swipe.didDrag()) { e.stopPropagation(); e.preventDefault() } }"
       @click="$emit('toggle')"
@@ -69,13 +69,21 @@ const path = computed(() => {
         </g>
       </svg>
     </button>
-    <input
-      v-if="editing" ref="input" v-model="draft" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
-      :aria-label="t('today.todo.editLabel')"
-      class="min-h-12 min-w-0 flex-1 rounded-lg bg-surface px-3 py-3 text-base text-ink outline-2 outline-accent"
-      @pointerdown.stop
-      @keydown.enter.prevent="finish(true, true)" @keydown.esc.prevent.stop="finish(false, true)" @blur="finish(true)"
-    />
+    <!-- Editing: the whole field turns into a raised white card with an even ink ring (inset, so the row's clipping cannot cut it) and a save button. -->
+    <div v-if="editing" class="flex min-w-0 flex-1 items-center gap-1 rounded-lg bg-card pr-1 shadow-[inset_0_0_0_2px_var(--color-ink)]" data-testid="todo-editing">
+      <input
+        ref="input" v-model="draft" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
+        :aria-label="t('today.todo.editLabel')"
+        class="min-h-12 min-w-0 flex-1 rounded-lg bg-transparent px-3 py-3 text-base text-ink" style="outline: none"
+        @pointerdown.stop
+        @keydown.enter.prevent="finish(true, true)" @keydown.esc.prevent.stop="finish(false, true)" @blur="finish(true)"
+      />
+      <button
+        type="button" :aria-label="t('today.todo.save')" data-testid="todo-save"
+        class="press flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+        @pointerdown.prevent.stop @mousedown.prevent @click="finish(true, true)"
+      ><PhCheck :size="20" weight="bold" aria-hidden="true" /></button>
+    </div>
     <button
       v-else ref="editBtn" type="button" :aria-label="t('today.todo.edit', { title: todo.title })"
       class="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-3 text-left text-base transition-colors duration-300"

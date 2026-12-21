@@ -21,7 +21,7 @@ function back() {
       <!-- the menu column already leads to every top-level page; only screens one level deeper need a way back -->
       <template v-if="backTo !== '/settings'" #start><BackButton class="-ml-3 mr-1" @click="back" /></template>
     </DesktopTopBar>
-    <main class="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-8 py-8"><slot /></main>
+    <div class="flex flex-1 flex-col" style="padding-left: var(--shell-inset, 0px)"><main class="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-8 py-8"><slot /></main></div>
   </div>
   <main v-else class="safe-top flex min-h-dvh flex-col gap-6 bg-bg px-8 pb-28">
     <header class="flex items-center">

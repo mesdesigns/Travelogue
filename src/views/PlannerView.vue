@@ -8,6 +8,7 @@ import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import ActivityPill from '@/components/trip/ActivityPill.vue'
 import IdeasDrawer from '@/components/trip/IdeasDrawer.vue'
 import IdeasPanel from '@/components/trip/IdeasPanel.vue'
+import DayDial from '@/components/trip/DayDial.vue'
 import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useDragToDay'
@@ -17,9 +18,10 @@ import { useHideDock } from '@/composables/useDockHidden'
 import { useWideScreen } from '@/composables/useWideScreen'
 import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
 import { CATEGORY_COLORS } from '@/utils/categories'
-import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
+import { formatWeekdayDate, todayISO } from '@/utils/dates'
 import { activitiesOn, dayNumberOf, groupByPeriod, PERIODS, tripDays } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
@@ -52,7 +54,6 @@ const ideasOpen = ref(route.query.ideas === '1')
 const dayActivities = computed(() => (trip.value ? activitiesOn(trip.value, selected.value) : []))
 const periods = computed(() => groupByPeriod(dayActivities.value))
 
-const fmt = (o: Intl.DateTimeFormatOptions, iso: string) => new Intl.DateTimeFormat(locale.value, o).format(fromISO(iso))
 const heading = computed(() => (selected.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) }) : formatWeekdayDate(selected.value, locale.value)) : ''))
 const badge = computed(() => {
   if (!trip.value || !selected.value || trip.value.undated) return ''
@@ -62,20 +63,19 @@ const badge = computed(() => {
   return t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) })
 })
 const headerBadge = computed(() => (trip.value ? (trip.value.undated ? trip.value.destination : `${trip.value.destination} ${trip.value.start.slice(0, 4)}`) : ''))
-const countOn = (d: string) => trip.value?.activities.filter((a) => a.date === d).length ?? 0
 
 // ---- sheets
 // The Planner is for rough ideas and time slots: activities are edited here, but only added from Today.
 const sheet = reactive<{ open: boolean; mode: 'edit' | 'idea'; activityId?: string; ideaId?: string }>({ open: false, mode: 'idea' })
 useTripNavAction(() => { if (wide.value) panel.value?.focus(); else ideasOpen.value = !ideasOpen.value })
+useShortcutAction(() => { if (wide.value) panel.value?.focus(); else ideasOpen.value = true }) // desktop: N
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 
 // ---- drag & drop
 const root = ref<HTMLElement | null>(null)
-const strip = ref<HTMLElement | null>(null)
 const { drag, over, attach } = useDragToDay({
-  root, strip,
+  root,
   onDrop(kind: DragKind, id: string, target: DropTarget) {
     const tr = trip.value; if (!tr) return
     if (kind === 'activity') {
@@ -91,11 +91,16 @@ const { drag, over, attach } = useDragToDay({
 onMounted(() => {
   attach()
   nextTick(() => {
-    strip.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
     if (wide.value && route.query.ideas === '1') panel.value?.focus() // "Add ideas" on Today lands in the field
   })
 })
 // While an activity is being dragged, a small ideas tray takes the dock's place: drop it there to turn it back into an idea.
+const overDay = computed(() => (over.value && !over.value.ideas && !over.value.period ? over.value.date : undefined))
+let dwell: ReturnType<typeof setTimeout> | undefined
+watch(overDay, (d) => {
+  clearTimeout(dwell)
+  if (d && d !== selected.value) dwell = setTimeout(() => { selected.value = d }, 500)
+})
 const draggingActivity = computed(() => drag.value?.kind === 'activity')
 const trayShown = computed(() => draggingActivity.value && !wide.value)
 useHideDock(trayShown)
@@ -107,21 +112,20 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 </script>
 
 <template>
-  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-12" :class="drag ? 'select-none' : ''">
+  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="drag ? 'select-none' : ''">
 
-    <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll desktop:mx-0 desktop:px-0" role="group" :aria-label="t('planner.daysStrip')">
-      <PlannerDayChip
-        v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
-        drop-ideas data-drawer-ignore :over="!!over?.ideas" @click="ideasOpen = !ideasOpen"
-      />
-      <PlannerDayChip
-        v-for="d in days" :key="d" :top="trip.undated ? t('planner.dayChipTop') : fmt({ weekday: 'short' }, d)" :value="trip.undated ? dayNumberOf(trip, d) : fromISO(d).getDate()" :selected="d === selected"
-        :label="t('planner.dayChipLabel', { date: trip.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip, d) }) : formatWeekdayDate(d, locale), n: countOn(d) })"
-        :drop-date="d" :over="!!over && !over.ideas && over.date === d && !over.period" @click="selected = d"
-      />
+    <div class="flex min-w-0 flex-col gap-4">
+      <!-- every layout: the days sit on the arching dial; on phones the Ideas chip (opens the drawer, also a drop spot) stands beside it -->
+      <div class="flex items-start gap-3">
+        <PlannerDayChip
+          v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+          drop-ideas data-drawer-ignore :over="!!over?.ideas" class="mt-4" @click="ideasOpen = !ideasOpen"
+        />
+        <DayDial :trip="trip" :model-value="selected" :over-date="overDay" @update:model-value="selected = $event" />
+      </div>
     </div>
 
-    <section class="flex flex-col gap-6 desktop:col-start-1" :aria-label="heading">
+    <section class="flex flex-col gap-6 roomy:col-start-1" :aria-label="heading">
       <TripDayHeader :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
@@ -148,7 +152,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
     </section>
 
     <IdeasPanel
-      v-if="wide" ref="panel" class="desktop:sticky desktop:top-20 desktop:col-start-2 desktop:row-span-2 desktop:row-start-1"
+      v-if="wide" ref="panel" class="roomy:sticky roomy:top-20 roomy:col-start-2 roomy:row-span-2 roomy:row-start-1"
       :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
       @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />

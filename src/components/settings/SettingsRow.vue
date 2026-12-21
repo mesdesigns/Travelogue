@@ -25,7 +25,7 @@ const interactive = computed(() => props.tag !== 'div' || !!props.to)
     :type="!to && tag === 'button' ? 'button' : undefined"
     :aria-expanded="expanded === undefined ? undefined : expanded"
     class="flex min-h-[66px] w-full items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 text-left outline-offset-[-2px]"
-    :class="[interactive && 'cursor-pointer active:bg-card-deep/60', tone === 'danger' ? 'text-danger' : 'text-ink']"
+    :class="[interactive && 'state settings-row nudge-icon cursor-pointer', tone === 'danger' ? 'text-danger' : 'text-ink']"
   >
     <span v-if="$slots.icon" class="flex size-6 shrink-0 items-center justify-center" aria-hidden="true"><slot name="icon" /></span>
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -34,6 +34,6 @@ const interactive = computed(() => props.tag !== 'div' || !!props.to)
     </span>
     <span v-if="value" class="shrink-0 text-sm font-normal text-muted">{{ value }}</span>
     <slot name="trailing" />
-    <PhCaretRight v-if="caret && interactive" :size="24" class="shrink-0" aria-hidden="true" />
+    <PhCaretRight v-if="caret && interactive" :size="24" class="nudge nudge-next shrink-0" aria-hidden="true" />
   </component>
 </template>

@@ -10,7 +10,7 @@ withDefaults(defineProps<{ size?: 'big' | 'small'; type?: 'button' | 'submit'; d
     :type="type"
     :disabled="disabled || busy"
     :aria-busy="busy || undefined"
-    class="group flex h-[66px] min-h-[48px] items-center justify-center rounded-xl bg-card p-3 text-ink transition-[background-color,transform] duration-100 active:scale-[0.99] active:bg-card-deep disabled:cursor-not-allowed disabled:opacity-50"
+    class="state group flex h-[66px] min-h-[48px] items-center justify-center rounded-xl bg-card p-3 text-ink transition-[background-color,transform] duration-100 active:scale-[0.99] active:bg-card-deep disabled:cursor-not-allowed disabled:opacity-50"
     :class="size === 'big' ? 'w-full' : 'w-[147px] max-w-full'"
   >
     <span

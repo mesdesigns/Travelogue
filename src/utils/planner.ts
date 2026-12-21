@@ -77,3 +77,15 @@ export function resolveDrop(a: Pick<Activity, 'date' | 'time'>, date: string, pe
   if (!period || periodOf(a.time) === period) return { date, time: a.time }
   return { date, time: DEFAULT_PERIOD_TIME[period] }
 }
+
+/**
+ * The next activity still to do: not stamped, and not already past. An activity without a time counts for the whole day.
+ * Undated trips have no "now", so it is simply the first open one in day order.
+ */
+export function nextActivity(trip: Trip, now: { date: string; time: string }): Activity | undefined {
+  const open = trip.activities.filter((a) => !a.done)
+  const upcoming = trip.undated ? open : open.filter((a) => a.date > now.date || (a.date === now.date && (!a.time || a.time >= now.time)))
+  return upcoming
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => x.a.date.localeCompare(y.a.date) || (x.a.time ?? '99:99').localeCompare(y.a.time ?? '99:99') || x.i - y.i)[0]?.a
+}

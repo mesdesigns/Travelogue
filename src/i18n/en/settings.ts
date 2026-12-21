@@ -25,12 +25,12 @@ export default {
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
-    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', layout: 'Layout', region: 'Language',
+    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility & layout', region: 'Language',
     reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
   },
 
   accessibility: {
-    title: 'Accessibility', textSize: 'Text size', small: 'Small', default: 'Default', large: 'Large', largest: 'Largest',
+    title: 'Accessibility & layout', textSize: 'Text size', small: 'Small', default: 'Default', large: 'Large', largest: 'Largest',
     preview: 'Preview', previewText: 'Activities, notes and booklets use this size.',
     textNote: 'Text follows your device’s text size too. This setting adds to it.',
     motion: 'Motion', reduceMotion: 'Reduce motion',
@@ -42,8 +42,13 @@ export default {
     autoDesc: 'Picks the layout that fits this screen: {detected} right now.',
     mobileDesc: 'One column with the navigation dock at the bottom.',
     tabletDesc: 'A roomier single column for medium screens.',
-    desktopDesc: 'Sidebar with all your trips, tabs at the top and two panes.',
+    desktopDesc: 'Trip switcher and tabs at the top, a wide page below.',
     note: 'This is saved on this device only. Auto follows the size and kind of screen.',
+  },
+
+  startup: {
+    title: 'When the app opens', reopenLast: 'Reopen where I left off',
+    reopenLastDesc: 'Opens the last trip and tab you used instead of the trip list. Saved on this device only.',
   },
 
   language: {
@@ -79,6 +84,12 @@ export default {
     partner: 'Partner notifications', partnerDesc: 'When your travel partner changes the plan.',
     times: 'Times', stampTime: 'Stamp reminder', endOfDayTime: 'End of day wrap-up',
     timesNote: 'Reminders respect your device’s notification settings.', timeLabel: '{name}, {time}',
+    allow: 'Allow notifications', allowDesc: 'Your device asks once. Reminders cannot appear without it.',
+    granted: 'Notifications are allowed on this device.', denied: 'Notifications are blocked for Travelogue. Allow them in your browser or device settings, then come back.',
+    unsupported: 'This browser cannot show notifications. On iPhone and iPad, add Travelogue to your Home Screen first.',
+    howItWorks: 'Reminders appear while Travelogue is open or running in the background. A closed app cannot wake your phone without a server, so one that was missed shows up when you open the app again, within 3 hours.',
+    partnerNote: 'Partner notifications need a server to deliver them and are not sent yet.',
+    test: 'Send a test notification', testFailed: 'Could not show a notification. Check your device settings.', allowFailed: 'Notifications stay off: the permission was not given.',
   },
 
   sync: {

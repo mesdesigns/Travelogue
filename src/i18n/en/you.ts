@@ -9,14 +9,7 @@ export default {
   card: {
     label: 'Your passport',
     page: 'Page {n} of {total}',
-    pages: { map: 'Travel map', shelf: 'Bookshelf', mix: 'What you do', stats: 'Your travels' },
-  },
-  shelf: {
-    title: 'Bookshelf',
-    count: 'No booklets yet | 1 booklet | {n} booklets',
-    empty: 'Conclude a trip and its booklet lands on your shelf.',
-    upcoming: '{destination}, still being planned',
-    booklet: '{destination}, booklet',
+    pages: { map: 'Travel map', mix: 'What you do', stats: 'Your travels' },
   },
   mix: {
     title: 'What you do',

@@ -22,4 +22,5 @@ export const STORAGE_KEYS = {
   trips: 'travelogue-v2-trips',
   settings: 'travelogue-v2-settings',
   session: 'travelogue-v2-session',
+  lastPlace: 'travelogue-v2-last-place', // per device: the trip and tab you were on, for "reopen where I left off"
 } as const

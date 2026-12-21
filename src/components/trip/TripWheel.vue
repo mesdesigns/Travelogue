@@ -7,6 +7,7 @@ import { formatRange } from '@/utils/dates'
 import { useTripsStore } from '@/stores/trips'
 import { haptic } from '@/utils/haptics'
 import { prefersReducedMotion } from '@/utils/motion'
+import { useLongPress } from '@/composables/useLongPress'
 import {
   cardVisual, clampIndex, flingTarget, isSettled, nearestIndex, rubberBand, stepSpring, VelocityTracker, type SpringState,
 } from '@/utils/wheelPhysics'
@@ -15,7 +16,7 @@ import {
 // (index - pos), so cards follow the finger 1:1 while dragging, then a velocity-based fling and an M3E spring settle on a card.
 // Position lives in a plain variable and is written straight to the DOM in a rAF loop (transform/opacity only): no Vue re-render per frame.
 const props = defineProps<{ trips: Trip[]; selectedId: string | null }>()
-const emit = defineEmits<{ select: [id: string]; open: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; open: [id: string]; peek: [id: string] }>()
 const { t } = useI18n()
 const store = useTripsStore()
 const uid = useId()
@@ -95,17 +96,34 @@ const stop = () => { cancelAnimationFrame(raf); animating = false; spring = { x:
 const tracker = new VelocityTracker(100)
 let down = false, moved = false, startY = 0, startPos = 0, pid = -1, rawPos = 0
 let suppressClick = false
+const press = useLongPress()
+/** Press and hold on a ticket: quick info for that trip (the middle one when the press is not on a ticket, e.g. the context-menu key). */
+function peek(id: string | undefined) {
+  const tr = props.trips.find((x) => x.id === id) ?? props.trips[nearestIndex(pos, props.trips.length)]
+  if (!tr) return
+  haptic('select')
+  emit('peek', tr.id)
+}
+function onContext(e: MouseEvent) {
+  e.preventDefault()
+  if (press.justFired()) return // the long press already opened it
+  const card = (e.target as HTMLElement).closest<HTMLElement>('[data-trip-id]')
+  peek(card?.dataset.tripId)
+}
 
 function onDown(e: PointerEvent) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
   down = true; moved = false; pid = e.pointerId; startY = e.clientY
   stop() // grabbing a moving wheel stops it right under the finger
+  const card = (e.target as HTMLElement).closest<HTMLElement>('[data-trip-id]')
+  if (card) press.arm(e, () => { if (moved) return; down = false; peek(card.dataset.tripId) })
   startPos = pos; rawPos = pos
   tracker.reset(); tracker.add(e.timeStamp, pos)
 }
 function onMove(e: PointerEvent) {
   if (!down || e.pointerId !== pid) return
   const dy = e.clientY - startY
+  press.move(e)
   if (!moved && Math.abs(dy) < 6) return // dead zone: a tap must stay a tap
   if (!moved) { moved = true; box.value?.setPointerCapture?.(pid) }
   rawPos = startPos - dy / STEP // finger up = next card
@@ -117,6 +135,7 @@ function onMove(e: PointerEvent) {
 function onUp(e: PointerEvent) {
   if (!down || e.pointerId !== pid) return
   down = false
+  press.cancel()
   if (!moved) return
   suppressClick = true
   setTimeout(() => { suppressClick = false }, 0)
@@ -127,6 +146,7 @@ function onUp(e: PointerEvent) {
 function onCancel(e: PointerEvent) {
   if (!down || e.pointerId !== pid) return
   down = false
+  press.cancel()
   if (moved) animateTo(nearestIndex(pos, props.trips.length))
 }
 
@@ -156,7 +176,7 @@ function onKey(e: KeyboardEvent) {
   else if (k === 'Enter' || k === ' ') { e.preventDefault(); const tr = props.trips[nearestIndex(pos, props.trips.length)]; if (tr) emit('open', tr.id) }
 }
 function onClickCard(tr: Trip, i: number) {
-  if (suppressClick) return // the click that ends a drag is not a tap
+  if (suppressClick || press.consumed()) return // the click that ends a drag or a long press is not a tap
   box.value?.focus({ preventScroll: true })
   if (i === nearestIndex(pos, props.trips.length) && !animating) emit('open', tr.id)
   else animateTo(i)
@@ -202,9 +222,9 @@ const label = (tr: Trip) => {
     aria-orientation="vertical"
     :aria-label="t('home.tripList')"
     :aria-activedescendant="trips[selIdx] ? optionId(trips[selIdx].id) : undefined"
-    class="relative isolate w-full touch-none select-none rounded-3xl"
+    class="relative isolate w-full touch-none select-none rounded-3xl [-webkit-touch-callout:none]"
     :style="{ height: `${height}px` }"
-    @keydown="onKey"
+    @keydown="onKey" @contextmenu="onContext"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onCancel"
   >
     <div
@@ -216,6 +236,7 @@ const label = (tr: Trip) => {
       :aria-label="label(tr)"
       :aria-describedby="i === selIdx ? `${uid}-hint` : undefined"
       :ref="setCard(tr.id)"
+      :data-trip-id="tr.id"
       class="absolute inset-x-0 top-1/2 cursor-pointer will-change-transform"
       @click="onClickCard(tr, i)"
     >

@@ -13,6 +13,7 @@ export default {
   dayChipTop: 'Day',
   dayBadge: { first: '1st day', last: 'Last day', today: 'Today', n: 'Day {n}' },
   daysStrip: 'Trip days',
+  dial: { label: 'Trip days. Turn the dial with the arrow keys, the mouse wheel or by dragging.', prev: 'Previous day', next: 'Next day' },
   period: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
   dropHere: 'Drag here to add to {period}.',
   emptyDay: 'Nothing planned for this day yet.',

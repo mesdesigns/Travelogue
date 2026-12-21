@@ -29,7 +29,7 @@ const label = (f: StoredFile) => t(`settings.files.kind.${f.kind}`)
         <li v-for="f in files" :key="f.key" class="border-b border-accent">
           <button
             type="button" :aria-expanded="open === f.key" :aria-controls="`file-${f.key}`"
-            class="flex min-h-[66px] w-full flex-col items-start justify-center gap-0.5 bg-bg px-3 py-2.5 text-left outline-offset-[-2px] active:bg-card-deep/60"
+            class="state flex min-h-[66px] w-full flex-col items-start justify-center gap-0.5 bg-bg px-3 py-2.5 text-left outline-offset-[-2px]"
             @click="toggle(f)"
           >
             <span class="text-base text-ink">{{ label(f) }}<template v-if="f.count !== undefined"> · {{ t('settings.files.trips', { n: f.count }) }}</template></span>

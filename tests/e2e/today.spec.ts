@@ -100,6 +100,24 @@ test.describe('today', () => {
     await expect(page.getByText('This trip has ended')).toBeVisible()
   })
 
+  test('to-do editing: a clear ring on every side, a save button, Escape cancels', async ({ page }) => {
+    await seed(page, makeTrip({ todos: [{ id: 'd1', title: 'Pack clothes', done: false }] }))
+    await page.goto('/#/trip/t1')
+    await page.getByRole('button', { name: 'Edit “Pack clothes”' }).click()
+    const box = page.getByTestId('todo-editing')
+    await expect(box).toBeVisible()
+    await expect(box).toHaveCSS('box-shadow', /inset/) // an even inset ring (no clipped one-sided outline)
+    await expect(page.getByLabel('To-do text')).toHaveCSS('outline-style', 'none')
+    await page.getByLabel('To-do text').fill('Pack the big bag')
+    await page.keyboard.press('Escape')
+    expect((await stored(page)).todos[0].title).toBe('Pack clothes')
+    await page.getByRole('button', { name: 'Edit “Pack clothes”' }).click()
+    await page.getByLabel('To-do text').fill('Pack the big bag')
+    await page.getByTestId('todo-save').click()
+    await expect(page.getByTestId('todo-editing')).toHaveCount(0)
+    expect((await stored(page)).todos[0].title).toBe('Pack the big bag')
+  })
+
   test('to-dos: add, tick (turns done, then disappears), undo and persistence', async ({ page }) => {
     await seed(page, makeTrip({ todos: [{ id: 'd1', title: 'Pack clothes', done: false }] }))
     await page.goto('/#/trip/t1')

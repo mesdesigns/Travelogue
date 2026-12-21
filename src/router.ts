@@ -1,5 +1,10 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
+import { useTripsStore } from '@/stores/trips'
+import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
+
+type TripTab = 'today' | 'planner' | 'stamps'
+const TABS: TripTab[] = ['today', 'planner', 'stamps']
 
 // Hash history: works on GitHub Pages under any sub-path and offline, with no server rewrites.
 export const router = createRouter({
@@ -24,7 +29,7 @@ export const router = createRouter({
 
     { path: '/you', alias: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
     { path: '/settings/accessibility', name: 'settings-accessibility', component: () => import('@/views/settings/AccessibilityView.vue') },
-    { path: '/settings/layout', name: 'settings-layout', component: () => import('@/views/settings/LayoutView.vue') },
+    { path: '/settings/layout', redirect: '/settings/accessibility' }, // merged into one page
     { path: '/settings/reminders', name: 'settings-reminders', component: () => import('@/views/settings/RemindersView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
     { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },
@@ -45,8 +50,22 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
+// True once the first navigation of this launch has finished; only before that is "the app was just opened".
+let launched = false
 router.beforeEach((to) => {
   const settings = useSettingsStore()
+  // Opening the app (not tapping "all trips") with no address: go back to the trip and tab you were on, if it is still a live trip.
+  if (!launched && to.name === 'home' && settings.state.onboarded && settings.state.reopenLast && !window.location.hash.replace('#', '').replace('/', '')) {
+    const last = loadJSON<{ id?: string; tab?: string } | null>(STORAGE_KEYS.lastPlace, null)
+    if (last?.id && TABS.includes(last.tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: last.tab as TripTab, params: { id: last.id }, replace: true }
+  }
   if (!settings.state.onboarded && !to.meta.public) return { name: 'splash' }
   if (to.meta.account && !settings.state.account) return { name: 'home' } // sync, partner and delete need an account
+})
+
+// Remember the trip tab you are on (per device) for the redirect above.
+router.afterEach((to, _from, failure) => {
+  if (!failure) launched = true
+  if (to.name === 'home') saveJSON(STORAGE_KEYS.lastPlace, { id: null, tab: 'home' }) // left on Home: a reload or relaunch stays on Home
+  if ((to.name === 'today' || to.name === 'planner' || to.name === 'stamps') && typeof to.params.id === 'string') saveJSON(STORAGE_KEYS.lastPlace, { id: to.params.id, tab: to.name })
 })

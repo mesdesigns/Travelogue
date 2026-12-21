@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardVisual, clampIndex, flingTarget, interp, isSettled, nearestIndex, rubberBand, stepSpring, VelocityTracker } from '@/utils/wheelPhysics'
+import { cardVisual, clampIndex, coverVisual, dialVisual, flingTarget, interp, isSettled, nearestIndex, rubberBand, stepSpring, VelocityTracker } from '@/utils/wheelPhysics'
 
 function simulate(from: number, to: number, v0 = 0) {
   let s = { x: from, v: v0 }, t = 0, peak = from
@@ -75,4 +75,53 @@ describe('card visuals', () => {
     expect(Math.abs(a.y - b.y)).toBeLessThan(3); expect(Math.abs(a.opacity - b.opacity)).toBeLessThan(0.02)
   })
   it('interpolates tables', () => { expect(interp([0, 10, 20], 0.5)).toBe(5); expect(interp([0, 10, 20], 9)).toBe(20) })
+})
+
+describe('desktop coverflow', () => {
+  it('the middle cover is flat, full size, in front', () => {
+    const v = coverVisual(0)
+    expect(v).toMatchObject({ x: 0, z: 0, rotateY: 0, opacity: 1, zIndex: 100 })
+  })
+  it('covers turn their faces towards the middle, mirrored left and right', () => {
+    const l = coverVisual(-1), r = coverVisual(1)
+    expect(l.x).toBe(-r.x)
+    expect(l.rotateY).toBeGreaterThan(0)
+    expect(r.rotateY).toBe(-l.rotateY)
+    expect(r.z).toBeLessThan(0) // behind the middle one
+  })
+  it('moves continuously and fades out with distance', () => {
+    let prevX = 0, prevO = 1
+    for (let d = 0.1; d <= 4; d += 0.1) {
+      const v = coverVisual(d)
+      expect(v.x).toBeGreaterThanOrEqual(prevX)
+      expect(v.opacity).toBeLessThanOrEqual(prevO)
+      prevX = v.x; prevO = v.opacity
+    }
+    expect(coverVisual(4).opacity).toBe(0)
+    expect(coverVisual(4).visible).toBe(false)
+    expect(coverVisual(3).visible).toBe(true)
+  })
+})
+
+describe('desktop day dial', () => {
+  it('the middle day sits on top of the ring, biggest and not tilted', () => {
+    const v = dialVisual(0)
+    expect(v).toMatchObject({ x: 0, y: 0, rotate: 0, opacity: 1 })
+    expect(v.scale).toBeGreaterThan(dialVisual(1).scale)
+  })
+  it('days sit on a circle: the further away, the lower, the more tilted and the fainter', () => {
+    const a = dialVisual(1), b = dialVisual(-1), c = dialVisual(3)
+    expect(a.x).toBeCloseTo(-b.x, 6)
+    expect(a.y).toBeCloseTo(b.y, 6)
+    expect(a.rotate).toBe(-b.rotate)
+    expect(a.y).toBeGreaterThan(0)
+    expect(c.y).toBeGreaterThan(a.y)
+    expect(c.opacity).toBeLessThan(a.opacity)
+    expect(Math.hypot(c.x, 520 - c.y)).toBeCloseTo(520, 4) // on the ring of radius 520 around (0, 520)
+  })
+  it('days far from the middle are not shown or clickable', () => {
+    expect(dialVisual(5).visible).toBe(false)
+    expect(dialVisual(5).interactive).toBe(false)
+    expect(dialVisual(2).interactive).toBe(true)
+  })
 })
