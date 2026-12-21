@@ -138,8 +138,11 @@ body {
   .nudge-icon:hover .nudge-back, .nudge-icon:focus-visible .nudge-back { translate: -3px 0; }
   .nudge-icon:hover .nudge-next, .nudge-icon:focus-visible .nudge-next { translate: 3px 0; }
   .nudge-icon:hover .nudge-up, .nudge-icon:focus-visible .nudge-up { translate: 0 -3px; }
-  .nudge-icon:hover .nudge-tilt, .nudge-icon:focus-visible .nudge-tilt { rotate: -12deg; scale: 1.1; }
+  .nudge-icon:hover .nudge-tilt, .nudge-icon:focus-visible .nudge-tilt { rotate: -12deg; }
 }
+/* Chevron that flips when its row opens (Tailwind's rotate-180 sets `rotate`, which transition-transform does not animate). */
+.caret-flip { transition: rotate 0.4s var(--ease-spring); }
+.caret-flip[data-open="true"] { rotate: 180deg; }
 /* Switch thumb: grows under the finger like the M3 switch handle (any pointer), and stretches a little on hover. */
 .switch-thumb { transition: width 0.3s var(--ease-spring), height 0.3s var(--ease-spring), left 0.3s var(--ease-spring), background-color 0.25s var(--ease-spring-soft); }
 .group:active .switch-thumb { width: 28px; height: 28px; }
@@ -239,7 +242,6 @@ body {
   .lift:active { translate: 0 0; box-shadow: 0 2px 6px #2b241d14; }
   /* Icons in sidebar rows and buttons nudge on hover/focus: .nudge-icon on the row, .nudge on the icon. */
   .nudge { transition: transform 0.4s var(--ease-spring), rotate 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), scale 0.4s var(--ease-spring); }
-  .nudge-icon:hover .nudge-scale, .nudge-icon:focus-visible .nudge-scale { transform: scale(1.14); }
   .nudge-icon:hover .nudge-turn, .nudge-icon:focus-visible .nudge-turn { rotate: 90deg; }
   .nudge-icon:hover .nudge-spin, .nudge-icon:focus-visible .nudge-spin { rotate: 60deg; }
 }

@@ -25,7 +25,7 @@ const interactive = computed(() => props.tag !== 'div' || !!props.to)
     :type="!to && tag === 'button' ? 'button' : undefined"
     :aria-expanded="expanded === undefined ? undefined : expanded"
     class="flex min-h-[66px] w-full items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 text-left outline-offset-[-2px]"
-    :class="[interactive && 'state nudge-icon cursor-pointer active:bg-card-deep/60', tone === 'danger' ? 'text-danger' : 'text-ink']"
+    :class="[interactive && 'state nudge-icon cursor-pointer', tone === 'danger' ? 'text-danger' : 'text-ink']"
   >
     <span v-if="$slots.icon" class="flex size-6 shrink-0 items-center justify-center" aria-hidden="true"><slot name="icon" /></span>
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">

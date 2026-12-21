@@ -48,6 +48,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 ## State layers, ripple, hover (added Dec 2026)
 - `.state` (veil on hover 8% / focus 10% / press 12% in the content color + ripple from the touch point) and `.press` (= `.state` + spring scale-down) live in `style.css`; the veil is a `background-image`, so an inline `background:` shorthand hides it (use `background-color`). `utils/ripple.ts` (installed in `main.ts`) animates `--rr`/`--ripple-o` with WAAPI, off under reduced motion.
 - Hover motion is pointer-only (`@media (hover: hover)`): `.hover-grow`, selected-chip grow, `.nudge-icon` + `.nudge` + `.nudge-back/-next/-up/-tilt/-scale/-turn/-spin`. Switch thumbs (`.switch-thumb`) grow while pressed.
+- Rule (David): icons never scale up on hover. Icon hover motion is translate or rotate only.
 
 ## Dock, to-dos, colors (added Dec 2026)
 - The bottom dock is one pill, no round button. Shortcut: hold the tab you are on and swipe up (or press Up while it has focus): Today = add activity, Planner = idea drawer, Stamps = conclude trip. Each tab registers its handler with `useTripNavAction`.

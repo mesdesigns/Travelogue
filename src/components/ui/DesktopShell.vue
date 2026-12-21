@@ -49,7 +49,7 @@ useShortcuts(() => ({
       <RouterLink to="/" class="px-3 font-display text-[26px] leading-tight text-ink no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink">{{ t('common.app.name') }}</RouterLink>
       <nav :aria-label="t('shell.main')" class="flex flex-col gap-4">
         <RouterLink to="/" :class="[link, route.name === 'home' && 'bg-card-deep/70']" :aria-current="route.name === 'home' ? 'page' : undefined" data-testid="sidebar-all-trips">
-          <PhSuitcaseSimple :size="24" class="nudge nudge-scale" aria-hidden="true" />{{ t('shell.allTrips') }}
+          <PhSuitcaseSimple :size="24" class="nudge nudge-up" aria-hidden="true" />{{ t('shell.allTrips') }}
         </RouterLink>
         <section v-if="trips.activeTrips.length" :aria-label="t('shell.trips')">
           <h2 class="px-3 pb-1 text-sm font-medium text-muted">{{ t('shell.trips') }}</h2>
@@ -68,7 +68,7 @@ useShortcuts(() => ({
       </nav>
       <div class="mt-auto flex flex-col gap-1">
         <button type="button" :class="[link, 'w-full text-left text-muted hover:text-ink']" data-testid="sidebar-shortcuts" @click="helpOpen = true">
-          <PhKeyboard :size="24" class="nudge nudge-scale" aria-hidden="true" /><span class="flex-1">{{ t('shell.shortcuts.open') }}</span><kbd class="keycap !h-6 !min-w-6 !px-1.5 !text-xs">?</kbd>
+          <PhKeyboard :size="24" class="nudge nudge-up" aria-hidden="true" /><span class="flex-1">{{ t('shell.shortcuts.open') }}</span><kbd class="keycap !h-6 !min-w-6 !px-1.5 !text-xs">?</kbd>
         </button>
         <RouterLink to="/settings" :class="[link, inSettings && 'bg-card-deep/70']" :aria-current="inSettings ? 'page' : undefined" data-testid="sidebar-settings">
           <PhGearSix :size="24" class="nudge nudge-spin" aria-hidden="true" />{{ t('shell.settings') }}

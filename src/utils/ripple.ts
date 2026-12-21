@@ -10,18 +10,33 @@ function reduced(): boolean {
 export function installRipple(): void {
   document.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || reduced()) return
-    const el = (e.target as Element | null)?.closest?.<HTMLElement>(SELECTOR)
-    if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true' || !el.animate) return
+    const found = (e.target as Element | null)?.closest?.<HTMLElement>(SELECTOR)
+    if (!found || (found as HTMLButtonElement).disabled || found.getAttribute('aria-disabled') === 'true' || !found.animate) return
+    const el: HTMLElement = found
     const r = el.getBoundingClientRect()
     const x = e.clientX - r.left
     const y = e.clientY - r.top
     const max = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y))
-    el.style.setProperty('--rx', `${x}px`)
-    el.style.setProperty('--ry', `${y}px`)
-    el.getAnimations().filter((a) => (a as CSSAnimation & { id: string }).id === 'ripple').forEach((a) => a.cancel())
-    el.animate(
-      [{ '--rr': '0px', '--ripple-o': 0.16 }, { '--rr': `${max}px`, '--ripple-o': 0 }],
-      { duration: 520, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)', id: 'ripple' },
-    )
+    const start = () => {
+      cleanup()
+      el.style.setProperty('--rx', `${x}px`)
+      el.style.setProperty('--ry', `${y}px`)
+      el.getAnimations().filter((a) => (a as Animation & { id: string }).id === 'ripple').forEach((a) => a.cancel())
+      el.animate(
+        [{ '--rr': '0px', '--ripple-o': 0.16 }, { '--rr': `${max}px`, '--ripple-o': 0 }],
+        { duration: 520, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)', id: 'ripple' },
+      )
+    }
+    // Touch: wait a beat so a scroll that starts on a row (pointercancel) does not flash a ripple; a tap (pointerup) starts it at once.
+    if (e.pointerType !== 'touch') { start(); return }
+    const timer = setTimeout(start, 90)
+    const stop = () => { cleanup(); clearTimeout(timer) }
+    function cleanup() {
+      el.removeEventListener('pointercancel', stop)
+      el.removeEventListener('pointerup', onUp)
+    }
+    function onUp() { clearTimeout(timer); start() }
+    el.addEventListener('pointercancel', stop, { once: true })
+    el.addEventListener('pointerup', onUp, { once: true })
   }, { capture: true, passive: true })
 }

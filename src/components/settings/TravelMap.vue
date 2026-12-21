@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -67,7 +68,7 @@ const placing = ref(false)
   <section class="relative flex flex-col gap-2 overflow-hidden p-3 text-on-accent" :class="bare ? '' : ['bg-accent', rounded === 'all' ? 'rounded-3xl' : 'rounded-t-3xl']" aria-labelledby="travel-map-title" data-testid="travel-map">
     <div class="flex items-center gap-2 px-1">
       <h2 id="travel-map-title" class="text-sm font-medium">{{ t('settings.map.title') }}</h2>
-      <span class="rounded-full bg-bg px-2 py-0.5 text-xs font-semibold text-ink" data-testid="map-beta" :title="t('settings.map.betaNote')">{{ t('settings.map.beta') }}</span>
+      <BetaBadge class="bg-bg" data-testid="map-beta" :hint="t('settings.map.betaNote')" />
     </div>
     <div ref="box" class="relative w-full select-none" :style="{ aspectRatio: `${MAP_W} / ${MAP_H}` }">
       <img :src="worldMap" alt="" class="absolute inset-0 size-full" draggable="false" />

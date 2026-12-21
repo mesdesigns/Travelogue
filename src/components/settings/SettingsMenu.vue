@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle, PhDevices } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
+import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { useSettingsStore } from '@/stores/settings'
 
 // The settings menu groups. Shown on the You page (phone, tablet) and as the second column of the desktop shell.
@@ -19,9 +20,9 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/layout', icon: PhDevices, text: t('settings.menu.layout') },
+    { to: '/settings/layout', icon: PhDevices, text: t('settings.menu.layout'), beta: true },
     { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
-    { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders') },
+    { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders'), beta: true },
   ] },
   { label: t('settings.sections.data'), items: [
     ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
@@ -41,6 +42,7 @@ const groups = computed(() => [
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false" class="settings-menu-row">
         <template #icon><component :is="i.icon" :size="24" /></template>
         {{ i.text }}
+        <template v-if="i.beta" #trailing><BetaBadge /></template>
       </SettingsRow>
     </SettingsSection>
   </div>
@@ -48,5 +50,5 @@ const groups = computed(() => [
 
 <style scoped>
 /* Desktop column: the page you are on is highlighted (Figma: rounded tint, no divider under it). */
-.settings-menu-row.router-link-active { background: var(--color-card-deep); border-radius: 12px; border-bottom-color: transparent; }
+.settings-menu-row.router-link-active { background-color: var(--color-card-deep); border-radius: 12px; border-bottom-color: transparent; }
 </style>

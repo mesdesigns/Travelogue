@@ -51,7 +51,7 @@ function back() {
       <PassportCard :rounded="account ? 'all' : 'top'" />
       <BackupNotice v-if="!account" />
       <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
-        <button type="button" class="press relative shrink-0 rounded-full outline-offset-2" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
+        <button type="button" class="press relative shrink-0 rounded-full outline-offset-2 hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="72" class="min-[390px]:hidden" />
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="94" class="max-[389px]:hidden" />
         </button>

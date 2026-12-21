@@ -74,7 +74,7 @@ function remove(tr: Trip) {
                 <span class="break-words text-base text-ink">{{ i.title }}</span>
                 <span class="text-xs text-muted">{{ t(`planner.categories.${i.category}`) }} · {{ t('settings.pool.from', { name: i.from }) }}</span>
               </div>
-              <button type="button" :aria-label="t('settings.pool.removeLabel', { title: i.title })" class="flex size-12 shrink-0 items-center justify-center rounded-lg text-ink active:bg-card-deep" @click="removeIdea(i)">
+              <button type="button" :aria-label="t('settings.pool.removeLabel', { title: i.title })" class="press flex size-12 shrink-0 items-center justify-center rounded-lg text-ink" @click="removeIdea(i)">
                 <PhTrash :size="22" aria-hidden="true" />
               </button>
             </li>

@@ -17,14 +17,18 @@ const open = ref<'designed' | 'icons' | null>(null)
       <SettingsRow tag="div" :caret="false" :value="APP_VERSION">{{ t('settings.about.version') }}</SettingsRow>
       <SettingsRow :caret="false" :expanded="open === 'designed'" @click="open = open === 'designed' ? null : 'designed'">
         {{ t('settings.about.designed') }}
-        <template #trailing><PhCaretDown :size="24" class="shrink-0 transition-transform" :class="open === 'designed' && 'rotate-180'" aria-hidden="true" /></template>
+        <template #trailing><PhCaretDown :size="24" class="caret-flip shrink-0" :data-open="open === 'designed'" aria-hidden="true" /></template>
       </SettingsRow>
-      <p v-if="open === 'designed'" class="border-b border-accent px-3 py-3 text-sm text-ink">{{ t('settings.about.designedText') }}</p>
+      <div class="expand" :data-open="open === 'designed'" :inert="open !== 'designed' || undefined">
+        <div class="expand-inner"><p class="border-b border-accent px-3 py-3 text-sm text-ink">{{ t('settings.about.designedText') }}</p></div>
+      </div>
       <SettingsRow :caret="false" :expanded="open === 'icons'" :value="t('settings.about.iconsValue')" @click="open = open === 'icons' ? null : 'icons'">
         {{ t('settings.about.icons') }}
-        <template #trailing><PhCaretDown :size="24" class="shrink-0 transition-transform" :class="open === 'icons' && 'rotate-180'" aria-hidden="true" /></template>
+        <template #trailing><PhCaretDown :size="24" class="caret-flip shrink-0" :data-open="open === 'icons'" aria-hidden="true" /></template>
       </SettingsRow>
-      <p v-if="open === 'icons'" class="border-b border-accent px-3 py-3 text-sm text-ink">{{ t('settings.about.iconsText') }}</p>
+      <div class="expand" :data-open="open === 'icons'" :inert="open !== 'icons' || undefined">
+        <div class="expand-inner"><p class="border-b border-accent px-3 py-3 text-sm text-ink">{{ t('settings.about.iconsText') }}</p></div>
+      </div>
     </div>
     <p class="mt-8 text-center font-display text-5xl text-muted" aria-hidden="true">{{ t('settings.about.wordmark') }}</p>
   </SettingsPage>
