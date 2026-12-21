@@ -1,6 +1,6 @@
-# Travelogue
+# Travelogue ☂️
 
-A mobile-first trip-planning app. Throw your ideas at the wall, see what you want to do and make the ideas more concrete to then stamp at the end of the day.
+A mobile-first trip-planning app. Throw your ideas at the wall, see what you want to actually do and make the ideas more concrete to then stamp at the end of the day.
 
 ## How it works
 
