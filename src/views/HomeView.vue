@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
+import AppLogo from '@/components/ui/AppLogo.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import TripWheel from '@/components/trip/TripWheel.vue'
@@ -81,7 +82,10 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
   >
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
-        <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+        <div class="flex min-w-0 items-center gap-3">
+          <AppLogo :size="40" />
+          <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+        </div>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
           <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />
           <PhUserCircle v-else :size="42" weight="regular" class="text-ink" aria-hidden="true" />

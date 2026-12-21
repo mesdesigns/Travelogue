@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppLogo from '@/components/ui/AppLogo.vue'
 import { getPendingInvite } from '@/utils/pendingInvite'
 // Figma: onboarding-start / onboarding-connecting / onboarding-error / onboarding-wrong-credentials.
 // One route, small state machine:
@@ -186,6 +187,7 @@ onBeforeUnmount(() => { attempt++ })
       @input="onInput"
     >
       <header class="flex flex-col items-center gap-3 text-center">
+        <AppLogo :size="72" />
         <h1 class="font-display text-4xl font-normal leading-[normal]">{{ t('onboarding.title') }}</h1>
         <p role="status" class="text-base font-normal" :class="{ invisible: !subtitleVisible }">{{ subtitleVisible ? subtitle : '' }}</p>
       </header>
