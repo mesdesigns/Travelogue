@@ -3,7 +3,8 @@ import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import { mergeSnapshots, sameSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
 import type { Trip } from '@/types'
-import { CloudError, fetchRemote, setDisplayNameRemote, fetchSharedTrips, getPartnerRemote, insertSharedTrip, pushRemote, updateSharedTrip, type SharedRow } from './supabase'
+import { imageFingerprint, isAvatarImage } from '@/utils/avatar'
+import { CloudError, fetchRemote, setDisplayNameRemote, setPictureRemote, fetchSharedTrips, getPartnerRemote, insertSharedTrip, pushRemote, updateSharedTrip, type SharedRow } from './supabase'
 
 let running: Promise<number> | null = null
 
@@ -30,7 +31,7 @@ async function syncShared(): Promise<void> {
     trips.sharedDeletes.splice(0)
     return
   }
-  settings.state.partner = { name: partner.name ?? '' }
+  settings.state.partner = { name: partner.name ?? '', avatar: isAvatarImage(partner.avatar) ? partner.avatar : null }
 
   for (let attempt = 0; attempt < 4; attempt++) {
     const rows = await fetchSharedTrips()
@@ -92,7 +93,7 @@ export function syncOnce(): Promise<number> {
     // Travel-partner sharing is optional: when its tables are missing on the server the personal sync still counts as done.
     const finish = async () => {
       try { await syncShared() } catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
-      await pushName(); return Date.now()
+      await pushName(); await pushPicture(); return Date.now()
     }
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await fetchRemote()
@@ -117,6 +118,18 @@ async function pushName() {
   const name = s.profile.displayName
   if (name === (s.sync.namePushed ?? '')) return
   try { await setDisplayNameRemote(name); s.sync.namePushed = name } catch { /* next round */ }
+}
+
+/**
+ * The profile picture also lives on the server (its own small record), so the travel partner sees it.
+ * Best effort like the name: a failure (offline, or the server's schema.sql not updated yet) is retried on the next round.
+ */
+async function pushPicture() {
+  const s = useSettingsStore().state
+  const image = s.profile.avatar.image
+  const mark = imageFingerprint(image)
+  if (mark === (s.sync.picturePushed ?? '')) return
+  try { await setPictureRemote(image); s.sync.picturePushed = mark } catch { /* next round */ }
 }
 
 /** Remembers why the last round failed, so the sync screens can say it (a signed-out device needs a different message than being offline). */

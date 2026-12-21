@@ -78,7 +78,7 @@ describe('shared trips between linked partners', () => {
     const bob = await useDevice('bob', 'bob')
     await syncOnce()
     expect(bob.trips.byId(t.id)).toMatchObject({ destination: 'Rome', shared: true })
-    expect(bob.settings.state.partner).toEqual({ name: 'ann' })
+    expect(bob.settings.state.partner).toEqual({ name: 'ann', avatar: null })
     bob.trips.addActivity(t.id, { title: 'Colosseum', category: 'culture', date: '2027-05-02' })
     await nextTick()
     await syncOnce()

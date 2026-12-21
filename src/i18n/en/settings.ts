@@ -13,13 +13,15 @@ export default {
     notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
     notBackedUpAction: 'Export your data',
     connected: 'Connected', // extra
-    changePicture: 'Change profile picture', pictureTitle: 'Profile picture', glyph: 'Picture', color: 'Color', colorN: 'Color {n}', done: 'Done',
+    changePicture: 'Change profile picture', pictureTitle: 'Profile picture', done: 'Done',
+    cropTitle: 'Crop your picture', cropHelp: 'Drag the photo to move it. Pinch, scroll or use the slider to zoom. The shaded part is cut off.',
+    cropArea: 'Picture crop area. Arrow keys move the photo, plus and minus zoom.', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+    pictureHint: 'Your travel partner sees this picture too. It follows you to your other devices.',
+    upload: 'Upload a photo', chooseAnother: 'Choose another photo', opening: 'Opening photo…', remove: 'Remove photo', apply: 'Use this picture', cancel: 'Cancel',
+    saved: 'Profile picture updated',
+    errors: { decode: 'That file could not be read as a photo. Try a JPEG or PNG.', encode: 'The picture could not be prepared. Try a different photo.', noSpace: 'There is not enough space on this device for the picture.' },
     nameHint: 'Your name and picture follow you to your other devices.',
-    placeholderNote: 'Placeholder animals: the final drawings are still to come.',
     serverLabel: 'Server {server}',
-    glyphs: {
-      paw: 'Paw print', dog: 'Dog', cat: 'Cat', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', rabbit: 'Rabbit', owl: 'Owl', bird: 'Bird', fish: 'Fish', horse: 'Horse', butterfly: 'Butterfly',
-    },
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {

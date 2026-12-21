@@ -15,12 +15,16 @@ export interface FakeCloud {
   /** When set, every request fails like a lost connection. */
   offline: boolean
   loggedOut: string[]
+  /** Profile pictures the server holds (set_my_picture), by user id. */
+  pictures: Map<string, string>
+  /** Linked travel partners, both directions: user id -> user id. */
+  partners: Map<string, string>
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 export function installFakeCloud(): FakeCloud {
-  const cloud: FakeCloud = { users: [], rows: new Map(), log: [], offline: false, loggedOut: [] }
+  const cloud: FakeCloud = { users: [], rows: new Map(), log: [], offline: false, loggedOut: [], pictures: new Map(), partners: new Map() }
   let seq = 0
   const userOf = (req: RequestInit): FakeUser | undefined => {
     const auth = (req.headers as Record<string, string> | undefined)?.Authorization ?? ''
@@ -48,7 +52,11 @@ export function installFakeCloud(): FakeCloud {
     if (url.pathname === '/auth/v1/logout') { if (me) cloud.loggedOut.push(`${me.id}:${url.searchParams.get('scope')}`); return json(null, 204) }
     if (!me) return json({ message: 'JWT expired' }, 401)
     if (url.pathname === '/auth/v1/user' && method === 'PUT') { me.meta = { ...me.meta, ...body.data }; return json({ id: me.id }) }
-    if (url.pathname === '/rest/v1/rpc/get_partner') return json({ status: 'none' })
+    if (url.pathname === '/rest/v1/rpc/set_my_picture') { if (body.p_image) cloud.pictures.set(me.id, body.p_image); else cloud.pictures.delete(me.id); return json(null, 204) }
+    if (url.pathname === '/rest/v1/rpc/get_partner') {
+      const other = cloud.users.find((u) => u.id === cloud.partners.get(me.id))
+      return json(other ? { status: 'joined', name: String(other.meta.display_name ?? 'Partner'), avatar: cloud.pictures.get(other.id) ?? null } : { status: 'none' })
+    }
     if (url.pathname === '/rest/v1/travelogue_data') {
       if (method === 'POST') { if (cloud.rows.has(me.id)) return json({}, 409); cloud.rows.set(me.id, { data: body.data, rev: 1 }); return json(null, 201) }
       if (method === 'PATCH') {

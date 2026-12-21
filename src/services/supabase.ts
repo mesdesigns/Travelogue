@@ -158,11 +158,14 @@ async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise
   throw new CloudError('unknown', msg || String(res.status))
 }
 
-export interface RemotePartner { status: 'joined' | 'waiting' | 'none'; name?: string }
+export interface RemotePartner { status: 'joined' | 'waiting' | 'none'; name?: string; avatar?: string | null }
 export const createPartnerInvite = () => rpc<string>('create_partner_invite')
 export const acceptPartnerInvite = (code: string) => rpc<string>('accept_partner_invite', { invite_code: code })
 export const getPartnerRemote = () => rpc<RemotePartner>('get_partner')
 export const removePartnerRemote = () => rpc<null>('remove_partner')
+
+/** Stores the profile picture where the travel partner's lookup reads it (null removes it). Throws on any failure. */
+export const setPictureRemote = (image: string | null) => rpc<null>('set_my_picture', { p_image: image })
 
 /** Deletes the account on the server (and with it the synced data, invites and partner link), then forgets the session. */
 export async function deleteAccountRemote(): Promise<void> {

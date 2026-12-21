@@ -40,7 +40,7 @@ export function dataUrlBytes(dataUrl: string): number {
   return Math.max(0, Math.floor((b64.length * 3) / 4) - padding)
 }
 
-async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
+export async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions)

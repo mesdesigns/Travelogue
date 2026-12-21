@@ -10,6 +10,7 @@ import { useTripsStore } from '@/stores/trips'
 import { mergeSynced, parseSynced, sanitizeSynced } from '@/utils/syncSettings'
 import { currentSession, installFakeCloud, newDevice, type FakeCloud } from '../helpers/fakeCloud'
 
+const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='
 let cloud: FakeCloud
 beforeEach(() => { cloud = installFakeCloud() })
 const tick = (ms = 4) => new Promise((r) => setTimeout(r, ms))
@@ -17,9 +18,9 @@ const tick = (ms = 4) => new Promise((r) => setTimeout(r, ms))
 describe('merging settings', () => {
   it('keeps the newer change of every setting separately', () => {
     const phone = { values: { textSize: 'large', reduceMotion: true }, stamps: { textSize: 100, reduceMotion: 50 } }
-    const tablet = { values: { textSize: 'small', avatar: { glyph: 'fox', color: '#be123c' } }, stamps: { textSize: 90, avatar: 200 } }
+    const tablet = { values: { textSize: 'small', avatar: { image: IMG } }, stamps: { textSize: 90, avatar: 200 } }
     const m = mergeSynced(phone, tablet)
-    expect(m.values).toEqual({ textSize: 'large', reduceMotion: true, avatar: { glyph: 'fox', color: '#be123c' } })
+    expect(m.values).toEqual({ textSize: 'large', reduceMotion: true, avatar: { image: IMG } })
   })
   it('a setting that was never changed on this device does not beat the other device', () => {
     expect(mergeSynced({ values: {}, stamps: {} }, { values: { wheelSort: 'color' }, stamps: { wheelSort: 5 } }).values.wheelSort).toBe('color')
@@ -43,10 +44,10 @@ describe('the settings store', () => {
   })
   it('taking over synced settings is not a local change (no new time, nothing echoed back)', async () => {
     const s = useSettingsStore()
-    s.applySynced({ values: { textSize: 'largest', avatar: { glyph: 'wolf', color: '#2a4d8f' } }, stamps: { textSize: 123, avatar: 456 } })
+    s.applySynced({ values: { textSize: 'largest', avatar: { image: IMG } }, stamps: { textSize: 123, avatar: 456 } })
     await nextTick()
     expect(s.state.textSize).toBe('largest')
-    expect(s.state.profile.avatar).toEqual({ glyph: 'wolf', color: '#2a4d8f' })
+    expect(s.state.profile.avatar).toEqual({ image: IMG })
     expect(s.synced().stamps).toEqual({ textSize: 123, avatar: 456 })
   })
   it('keeps the name people typed before profiles existed, but never the sign-in address', () => {
@@ -71,7 +72,7 @@ describe('settings travel between devices', () => {
   it('name, picture, text size, motion, sort and colors reach the second device', async () => {
     const a = await phone()
     a.s.state.profile.displayName = 'Dana'
-    a.s.state.profile.avatar = { glyph: 'fox', color: '#2a4d8f' }
+    a.s.state.profile.avatar = { image: IMG }
     a.s.state.textSize = 'large'
     a.s.state.reduceMotion = true
     a.s.state.wheelSort = 'color'
@@ -81,7 +82,7 @@ describe('settings travel between devices', () => {
     await syncOnce()
     const b = await tablet(currentSession())
     await syncOnce()
-    expect(b.s.state.profile).toEqual({ displayName: 'Dana', avatar: { glyph: 'fox', color: '#2a4d8f' } })
+    expect(b.s.state.profile).toEqual({ displayName: 'Dana', avatar: { image: IMG } })
     expect([b.s.state.textSize, b.s.state.reduceMotion, b.s.state.wheelSort]).toEqual(['large', true, 'color'])
     expect(b.s.state.customColors).toEqual(['#12ab34'])
     expect(b.s.state.reminders.endOfDay).toBe(true)

@@ -67,6 +67,32 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke all on function public.partner_name(uuid) from public, anon, authenticated;
 
+-- Profile pictures: one small square picture per person (a base64 image data URL made by the app, 256x256).
+-- Only the owner's own functions write it; a travel partner reads it through get_partner below. No direct table access.
+create table if not exists public.profile_pictures (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  image      text        not null check (char_length(image) <= 150000 and image ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$'),
+  updated_at timestamptz not null default now()
+);
+alter table public.profile_pictures enable row level security;
+revoke all on public.profile_pictures from anon, authenticated;
+
+-- Sets the caller's picture; null (or empty) removes it.
+create or replace function public.set_my_picture(p_image text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not-signed-in' using errcode = '28000'; end if;
+  if p_image is null or p_image = '' then
+    delete from public.profile_pictures where user_id = me;
+  else
+    insert into public.profile_pictures (user_id, image) values (me, p_image)
+    on conflict (user_id) do update set image = excluded.image, updated_at = now();
+  end if;
+end $$;
+revoke all on function public.set_my_picture(text) from public, anon;
+grant execute on function public.set_my_picture(text) to authenticated;
+
 -- Creates (or replaces) the caller's one-time invite and returns its code. Valid for 7 days.
 create or replace function public.create_partner_invite() returns text
 language plpgsql security definer set search_path = '' as $$
@@ -101,14 +127,16 @@ begin
   return public.partner_name(inv.inviter);
 end $$;
 
--- { "status": "joined", "name": "…" } | { "status": "waiting" } | { "status": "none" }
+-- { "status": "joined", "name": "…", "avatar": "data:image/…" | null } | { "status": "waiting" } | { "status": "none" }
 create or replace function public.get_partner() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); other uuid;
 begin
   if me is null then raise exception 'not-signed-in' using errcode = '28000'; end if;
   select case when user_a = me then user_b else user_a end into other from public.partnerships where me in (user_a, user_b);
-  if other is not null then return jsonb_build_object('status', 'joined', 'name', public.partner_name(other)); end if;
+  if other is not null then return jsonb_build_object('status', 'joined', 'name', public.partner_name(other),
+      'avatar', (select image from public.profile_pictures where user_id = other));
+  end if;
   if exists (select 1 from public.partner_invites where inviter = me and expires_at > now()) then
     return jsonb_build_object('status', 'waiting');
   end if;

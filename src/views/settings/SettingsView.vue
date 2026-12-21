@@ -29,6 +29,7 @@ const name = computed({
 })
 const tidyName = () => { settings.state.profile.displayName = cleanDisplayName(settings.state.profile.displayName) }
 const pictureOpen = ref(false)
+const avatarName = computed(() => settings.state.profile.displayName || account.value?.name || '')
 const server = computed(() => shortServer(account.value?.server ?? ''))
 function back() {
   if (window.history.state?.back) router.back()
@@ -40,7 +41,7 @@ function back() {
   <div class="flex min-h-dvh flex-col">
   <!-- Desktop: "Profile" top bar; the menu groups are the column to the left (see DesktopShell) -->
   <DesktopTopBar v-if="inShell" :title="t('shell.profile')" />
-  <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[860px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
+  <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[720px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
     <header v-if="!inShell" class="flex items-center">
       <BackButton @click="back" />
       <h1 class="min-w-0 flex-1 [overflow-wrap:anywhere] font-display text-[clamp(1.75rem,9vw,2.25rem)] leading-tight text-ink">{{ t('settings.title') }}</h1>
@@ -51,8 +52,8 @@ function back() {
       <BackupNotice v-if="!account" />
       <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
         <button type="button" class="press relative shrink-0 rounded-full outline-offset-2" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
-          <ProfileAvatar :avatar="settings.state.profile.avatar" :size="72" class="min-[390px]:hidden" />
-          <ProfileAvatar :avatar="settings.state.profile.avatar" :size="94" class="max-[389px]:hidden" />
+          <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="72" class="min-[390px]:hidden" />
+          <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="94" class="max-[389px]:hidden" />
         </button>
         <div class="flex min-w-0 flex-1 flex-col gap-3">
           <TextField v-model="name" :label="t('settings.profile.username')" hide-label :placeholder="t('settings.profile.usernamePlaceholder')" :disabled="!account" :maxlength="DISPLAY_NAME_MAX" autocomplete="nickname" enterkeyhint="done" name="display-name" @focusout="tidyName" />

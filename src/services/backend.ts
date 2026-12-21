@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { loadJSON, saveJSON } from '@/utils/storage'
 import { cloud } from './config'
+import { isAvatarImage } from '@/utils/avatar'
 import {
   CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, deleteCloudData, fetchCloudSummary, fetchRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutEverywhereRemote, signOutRemote,
   type CloudSummary,
@@ -21,7 +22,7 @@ export class BackendError extends Error {
   constructor(public code: 'unreachable' | 'credentials' | 'confirm-email' | 'invite-invalid' | 'own-invite' | 'already-linked', message?: string) { super(message ?? code) }
 }
 
-export interface Partner { name: string; status: 'joined' | 'waiting' }
+export interface Partner { name: string; status: 'joined' | 'waiting'; avatar?: string | null }
 
 export interface Backend {
   connect(input: { server: string; name: string; password: string }): Promise<{ name: string }>
@@ -96,7 +97,7 @@ const cloudBackend: Backend = {
   async getPartner() {
     try {
       const p = await getPartnerRemote()
-      return p.status === 'none' ? null : { name: p.name ?? '', status: p.status }
+      return p.status === 'none' ? null : { name: p.name ?? '', status: p.status, avatar: isAvatarImage(p.avatar) ? p.avatar : null }
     } catch (e) { mapError(e) }
   },
   async createInvite() {

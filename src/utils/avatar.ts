@@ -1,21 +1,32 @@
-import { TRIP_COLORS } from '@/types'
-import { normalizeHex } from '@/utils/tripColor'
+/** The profile picture: a photo the person chose, already cropped and shrunk (see `utils/avatarCrop.ts`). `null` = no photo yet. */
+export interface Avatar { image: string | null }
 
-/** The profile picture: one of a few animals on a color. Small enough to sync inside the settings. */
-export const AVATAR_GLYPHS = ['paw', 'dog', 'cat', 'fox', 'wolf', 'bear', 'rabbit', 'owl', 'bird', 'fish', 'horse', 'butterfly'] as const
-export type AvatarGlyph = (typeof AVATAR_GLYPHS)[number]
-export interface Avatar { glyph: AvatarGlyph; color: string }
+/** Side of the stored square picture, in pixels. Big enough for the largest place it is shown (94px at 2x, with room to spare). */
+export const AVATAR_SIZE = 256
+/** Longest stored picture (data URL characters). It syncs inside the settings and goes to the partner, so it stays small. */
+export const AVATAR_MAX_CHARS = 120_000
+export const DEFAULT_AVATAR: Avatar = { image: null }
 
-/** Colors offered for the picture: the trip colors plus the app's own brown. */
-export const AVATAR_COLORS: readonly string[] = ['#494541', ...TRIP_COLORS]
-export const DEFAULT_AVATAR: Avatar = { glyph: 'paw', color: '#494541' }
+/** A picture we produced ourselves: a small base64 image data URL. Anything else (a link, a script, an oversized blob) is rejected. */
+export const isAvatarImage = (v: unknown): v is string =>
+  typeof v === 'string' && v.length <= AVATAR_MAX_CHARS && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)
 
-/** Any stored value -> a valid avatar (unknown glyphs or colors fall back to the defaults, never throw). */
+/** Any stored value -> a valid avatar (older icon avatars and anything malformed become "no photo", never throw). */
 export function parseAvatar(raw: unknown): Avatar {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Avatar>
-  const glyph = (AVATAR_GLYPHS as readonly string[]).includes(o.glyph as string) ? (o.glyph as AvatarGlyph) : DEFAULT_AVATAR.glyph
-  return { glyph, color: normalizeHex(o.color) ?? DEFAULT_AVATAR.color }
+  return { image: isAvatarImage(o.image) ? o.image : null }
 }
+
+/** Short fingerprint of a picture, to remember which one the server already has without keeping a second copy. */
+export function imageFingerprint(image: string | null): string {
+  if (!image) return ''
+  let h = 5381
+  for (let i = 0; i < image.length; i++) h = ((h << 5) + h + image.charCodeAt(i)) | 0
+  return `${image.length}:${(h >>> 0).toString(36)}`
+}
+
+/** The letter shown while there is no photo: the first letter of the name (or of the sign-in address). */
+export const avatarInitial = (name: string | undefined, fallback?: string): string => (name?.trim() || fallback?.trim() || '').slice(0, 1).toUpperCase()
 
 export const DISPLAY_NAME_MAX = 40
 /** The name as it is stored: trimmed, control characters removed, one line, at most 40 characters. */

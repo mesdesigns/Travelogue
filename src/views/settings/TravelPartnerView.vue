@@ -24,7 +24,7 @@ const ready = ref(false)
 onMounted(async () => {
   partner.value = await backend.getPartner()
   if (partner.value?.status !== 'joined') { router.replace('/settings/partner/invite'); return }
-  settings.state.partner = { name: partner.value.name }
+  settings.state.partner = { name: partner.value.name, avatar: partner.value.avatar ?? null }
   ready.value = true
 })
 
@@ -41,7 +41,7 @@ async function unlink() {
 <template>
   <SettingsPage :title="t('settings.partner.title')" back-to="/settings">
     <template v-if="ready && partner">
-      <PartnerCard state="joined" :name="partner.name" />
+      <PartnerCard state="joined" :name="partner.name" :avatar="partner.avatar" />
       <p class="text-sm text-muted" data-testid="partner-share-hint">{{ t('settings.partner.shareHint') }}</p>
       <HoldToConfirmButton tone="danger" :label="t('settings.partner.unlink')" :hint="t('settings.partner.unlinkNote')" @confirm="unlink">
         <template #icon><PhUserMinus :size="24" /></template>

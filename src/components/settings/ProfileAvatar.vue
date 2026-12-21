@@ -1,17 +1,27 @@
+<script lang="ts">
+let seq = 0
+</script>
+
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AVATAR_SHAPE_PATH, parseAvatar, type Avatar } from '@/utils/avatar'
-import { onColor } from '@/utils/brand'
-import { GLYPHS } from './avatarIcons'
+import { AVATAR_SHAPE_PATH, avatarInitial, parseAvatar, type Avatar } from '@/utils/avatar'
 
-// Figma: the rounded avatar shape of the settings profile card, with an animal in the color the person chose.
-const props = withDefaults(defineProps<{ avatar?: Partial<Avatar>; size?: number }>(), { size: 94 })
-const a = computed(() => parseAvatar(props.avatar))
+// Figma: the rounded avatar shape of the settings profile card. It holds the person's photo; without one it shows the first letter of their name.
+const props = withDefaults(defineProps<{ avatar?: Partial<Avatar>; name?: string; size?: number }>(), { size: 94 })
+const image = computed(() => parseAvatar(props.avatar).image)
+const initial = computed(() => avatarInitial(props.name))
+const clipId = `avatar-clip-${++seq}`
 </script>
 
 <template>
   <span class="relative inline-flex shrink-0 items-center justify-center" :style="{ width: `${size}px`, height: `${size}px` }" aria-hidden="true">
-    <svg viewBox="0 0 94 94" class="absolute inset-0 size-full" fill="none" xmlns="http://www.w3.org/2000/svg"><path :d="AVATAR_SHAPE_PATH" :fill="a.color" /></svg>
-    <component :is="GLYPHS[a.glyph]" :size="Math.round(size * 0.44)" weight="regular" class="relative" :style="{ color: onColor(a.color) }" />
+    <svg viewBox="0 0 94 94" class="absolute inset-0 size-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <template v-if="image">
+        <defs><clipPath :id="clipId"><path :d="AVATAR_SHAPE_PATH" /></clipPath></defs>
+        <image :href="image" x="0" y="0" width="94" height="94" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${clipId})`" data-testid="avatar-image" />
+      </template>
+      <path v-else :d="AVATAR_SHAPE_PATH" fill="#494541" />
+    </svg>
+    <span v-if="!image && initial" class="relative font-display leading-none text-on-accent" :style="{ fontSize: `${Math.round(size * 0.42)}px` }">{{ initial }}</span>
   </span>
 </template>

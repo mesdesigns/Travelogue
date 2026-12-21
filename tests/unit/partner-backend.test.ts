@@ -44,7 +44,7 @@ describe('travel partner backend', () => {
     rpcResult = { status: 200, body: { status: 'none' } }
     expect(await backend.getPartner()).toBeNull()
     rpcResult = { status: 200, body: { status: 'joined', name: 'bob' } }
-    expect(await backend.getPartner()).toEqual({ name: 'bob', status: 'joined' })
+    expect(await backend.getPartner()).toEqual({ name: 'bob', status: 'joined', avatar: null })
   })
   it('does not forget the session when deleting the account fails, and does when it works', async () => {
     await signInOrUp('a@x.de', 'pw')

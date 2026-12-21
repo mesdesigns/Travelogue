@@ -60,3 +60,8 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Desktop = `DesktopShell` (sidebar with trips, settings column inside Settings) + `DesktopTopBar` per screen (title, Today/Planner/Stamps tabs on trips, no dock, no back button except one level down in settings). Screens learn they are in the shell with `useInShell()`. Intro/join screens (`meta.public`) stay a single column.
 - Tablet has no Figma frames: it is the phone layout in a 760px column (dock stays 480px). Desktop frames: Figma nodes `321:5663` (main) and `343:4967` (settings).
 - e2e: Auto-detection specs run with a mouse (desktop projects); forced-layout specs run everywhere. Specs that test phone-only UI (dock, drawers) must run on a phone or pin `layoutMode: 'mobile'` / a narrow window (`tests/helpers/viewport.ts`).
+
+## Profile picture (added Dec 2026)
+- `settings.state.profile.avatar = { image: string | null }`: a 256x256 JPEG data URL (<= `AVATAR_MAX_CHARS`), no icons or colors any more; without a photo `ProfileAvatar` shows the first letter of the name. Old `{glyph,color}` values parse to "no photo".
+- Choosing: `AvatarSheet` -> pick a file (any file that decodes as an image) -> move/zoom in a 256px window (drag, pinch, wheel, slider, arrow keys) -> `openPhoto().render()`. Crop math is in `utils/avatarCrop.ts` (unit tested).
+- It syncs between your devices as the synced setting `avatar`, and goes to the partner through the `profile_pictures` table + `set_my_picture` / `get_partner` in `supabase/schema.sql` (re-run the file after updating; without it the picture still syncs between your own devices). `sync.ts pushPicture` is best effort and remembers what it sent in `sync.picturePushed` (fingerprint, not a copy).
