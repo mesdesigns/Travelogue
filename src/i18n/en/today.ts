@@ -5,6 +5,7 @@ export default {
   badgeUndated: '{destination}',
   ticket: { open: 'Edit trip', daysToGo: '{n} days to go | 1 day to go | {n} days to go', dayOf: 'Day {n} of {total}', ended: 'Trip ended', startsToday: 'Starts today' },
   addIdeas: 'Add ideas to the idea drawer',
+  addIdeasWide: 'Plan ideas for this trip',
   heading: {
     first: 'Your first day', today: 'Today', planned: 'Next planned day', last: 'Your last planned day', date: '{date}',
     startsIn: 'Trip starts in {n} days | Trip starts tomorrow | Trip starts in {n} days',

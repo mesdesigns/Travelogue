@@ -107,7 +107,7 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
 </script>
 
 <template>
-  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 desktop:grid desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-14" :class="drag ? 'select-none' : ''">
+  <main v-if="trip" ref="root" class="relative flex flex-col gap-10 pb-[200px] pt-10 desktop:pb-16 desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-12" :class="drag ? 'select-none' : ''">
 
     <div ref="strip" class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll desktop:mx-0 desktop:px-0" role="group" :aria-label="t('planner.daysStrip')">
       <PlannerDayChip

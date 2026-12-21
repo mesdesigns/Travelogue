@@ -13,6 +13,7 @@ import TripSheet from '@/components/trip/TripSheet.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'
+import { useWideScreen } from '@/composables/useWideScreen'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
@@ -22,6 +23,7 @@ import { activitiesOn, dayNumberOf, focusDay, periodOf, DEFAULT_PERIOD_TIME } fr
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
+const wide = useWideScreen()
 const store = useTripsStore()
 const toast = useToastStore()
 
@@ -110,21 +112,21 @@ function toggleTodo(id: string) {
 </script>
 
 <template>
-  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 desktop:pb-12 desktop:grid desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-14">
+  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 desktop:pb-12 desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-12">
 
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-3 desktop:col-start-2 desktop:row-start-1">
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
       <a
         v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
         class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card px-4 text-base text-ink shadow-[inset_0_0_0_1px_var(--color-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
       <ActionButton @click="router.push({ name: 'planner', params: { id: trip.id }, query: { ideas: '1' } })">
-        <template #icon><PhPlus :size="24" /></template>{{ t('today.addIdeas') }}
+        <template #icon><PhPlus :size="24" /></template>{{ wide ? t('today.addIdeasWide') : t('today.addIdeas') }}
       </ActionButton>
     </div>
 
-    <!-- wide (Figma): the day sits in the right pane, the ticket and the to-dos in the left one -->
-    <section class="flex flex-col gap-6 desktop:col-start-2 desktop:row-span-2 desktop:row-start-1" :aria-labelledby="'today-heading'">
+    <!-- desktop: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
+    <section class="flex flex-col gap-6 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1" :aria-labelledby="'today-heading'">
       <div class="flex flex-col">
         <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
         <p class="text-sm text-muted">{{ dateLabel }}</p>
@@ -148,7 +150,7 @@ function toggleTodo(id: string) {
       </div>
     </section>
 
-    <section class="flex flex-col gap-3 desktop:col-start-1 desktop:row-start-2" aria-labelledby="todo-heading">
+    <section class="flex flex-col gap-3 desktop:col-start-2 desktop:row-start-2" aria-labelledby="todo-heading">
       <div class="mb-1 flex items-baseline justify-between gap-3">
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
         <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>

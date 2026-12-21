@@ -30,13 +30,13 @@ test.describe('desktop layout: two panes', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test.beforeEach(({}, info) => { test.skip(!/desktop/.test(info.project.name), 'mouse devices only') })
 
-  test('Today: the day sits in the right pane, the to-dos under the ticket on the left, tabs in the top bar instead of the dock', async ({ page }) => {
+  test('Today: the day is the main column on the left, ticket and to-dos stack in the right rail, tabs in the top bar instead of the dock', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const activity = (await page.getByRole('button', { name: /Coffee in Le Marais/ }).boundingBox())!
     const todos = (await page.getByRole('heading', { name: 'To-do' }).boundingBox())!
     const ticket = (await page.getByRole('button', { name: 'Edit trip' }).boundingBox())!
-    expect(activity.x).toBeGreaterThan(todos.x + 200) // day on the right
+    expect(todos.x).toBeGreaterThan(activity.x + 400) // day = main column on the left, rail on the right
     expect(Math.abs(ticket.x - todos.x)).toBeLessThan(40) // to-dos in the ticket's column
     expect(todos.y).toBeGreaterThan(ticket.y)
     await expect(page.getByTestId('dock')).toHaveCount(0)
@@ -87,19 +87,32 @@ test.describe('desktop layout: two panes', () => {
   test('Planner: "Add ideas" on Today lands in the ideas field', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Add ideas to the idea drawer' }).click()
+    await page.getByRole('button', { name: 'Plan ideas for this trip' }).click()
     await expect(page.getByLabel('New idea')).toBeFocused()
   })
 
-  test('Stamps: conclude sits beside the progress and the days share one panel in columns', async ({ page }) => {
+  test('Stamps: the days are one main column, progress and conclude stack in the right rail', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/stamps')
     const progress = (await page.getByRole('progressbar').boundingBox())!
     const conclude = (await page.getByRole('button', { name: 'Conclude trip' }).boundingBox())!
-    expect(conclude.x).toBeGreaterThan(progress.x + progress.width)
-    expect(Math.abs(conclude.y - progress.y)).toBeLessThan(120)
+    expect(Math.abs(conclude.x - progress.x)).toBeLessThan(40) // same rail
+    expect(conclude.y).toBeGreaterThan(progress.y)
+    expect(conclude.y - progress.y).toBeLessThan(120) // directly below, not pushed down by the days
     const xs = new Set<number>()
     for (const title of ['Coffee in Le Marais', 'Musée Picasso', 'Sainte-Chapelle']) xs.add(Math.round((await page.getByText(title).first().boundingBox())!.x))
-    expect(xs.size).toBe(3) // three days, three columns
+    expect(xs.size).toBe(1) // all days in one column
+    expect(conclude.x).toBeGreaterThan([...xs][0] + 500)
+  })
+
+  test('Home: trips are a grid of tickets (no wheel) with Add trip in the top bar', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/')
+    await expect(page.getByTestId('trip-grid').getByRole('link', { name: /Paris/ })).toBeVisible()
+    await expect(page.getByTestId('sort-toggle')).toHaveCount(0)
+    const add = (await page.getByTestId('add-trip').boundingBox())!
+    expect(add.y).toBeLessThan(56)
+    await page.getByTestId('trip-grid').getByRole('link', { name: /Paris/ }).click()
+    await expect(page).toHaveURL(/#\/trip\/t1/)
   })
 })
