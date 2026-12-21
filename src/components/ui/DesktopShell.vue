@@ -19,7 +19,7 @@ const trips = useTripsStore()
 const ordered = computed(() => orderTrips(trips.activeTrips, 'date')) // by date, like the sidebar in the Figma file
 const inSettings = computed(() => route.path === '/you' || route.path.startsWith('/settings'))
 const currentTripId = computed(() => (route.path.startsWith('/trip/') ? String(route.params.id ?? '') : ''))
-const link = 'press nudge-icon pop-current flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-base text-ink no-underline not-aria-[current=page]:hover:bg-card-deep/40 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink'
+const link = 'press nudge-icon pop-current flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-base text-ink no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink'
 const range = (x: { start: string; end: string; undated?: boolean }) => (x.undated ? t('home.noDates') : formatRange(x.start, x.end))
 
 // Keyboard shortcuts (listed in the dialog opened with ?). Tabs and trip switching only apply on a trip screen.

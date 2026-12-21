@@ -55,7 +55,7 @@ const path = computed(() => {
     <button
       type="button" role="checkbox" :aria-checked="todo.done"
       :aria-label="todo.done ? t('today.todo.undone', { title: todo.title }) : t('today.todo.done', { title: todo.title })"
-      class="group flex size-12 shrink-0 items-center justify-center rounded-full"
+      class="state group flex size-12 shrink-0 items-center justify-center rounded-full"
       :aria-describedby="hintId" aria-keyshortcuts="Delete"
       @click.capture="(e: MouseEvent) => { if (swipe.didDrag()) { e.stopPropagation(); e.preventDefault() } }"
       @click="$emit('toggle')"
