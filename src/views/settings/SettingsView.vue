@@ -11,7 +11,6 @@ import BackupNotice from '@/components/settings/BackupNotice.vue'
 import PassportCard from '@/components/settings/PassportCard.vue'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
 import AvatarSheet from '@/components/settings/AvatarSheet.vue'
-import { shortServer } from '@/utils/server'
 import { cleanDisplayName, DISPLAY_NAME_MAX } from '@/utils/avatar'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -30,7 +29,6 @@ const name = computed({
 const tidyName = () => { settings.state.profile.displayName = cleanDisplayName(settings.state.profile.displayName) }
 const pictureOpen = ref(false)
 const avatarName = computed(() => settings.state.profile.displayName || account.value?.name || '')
-const server = computed(() => shortServer(account.value?.server ?? ''))
 function back() {
   if (window.history.state?.back) router.back()
   else router.push('/')
@@ -42,15 +40,16 @@ function back() {
   <!-- Desktop: "Profile" top bar; the menu groups are the column to the left (see DesktopShell) -->
   <DesktopTopBar v-if="inShell" :title="t('shell.profile')" />
   <div class="flex flex-1 flex-col" style="padding-left: var(--shell-inset, 0px)">
-  <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[720px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
+  <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? '@container mx-auto w-full max-w-[1040px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
     <header v-if="!inShell" class="flex items-center">
       <BackButton @click="back" />
       <h1 class="min-w-0 flex-1 [overflow-wrap:anywhere] font-display text-[clamp(1.75rem,9vw,2.25rem)] leading-tight text-ink">{{ t('settings.title') }}</h1>
     </header>
 
-    <div class="flex w-full flex-col" :class="account && 'gap-2'">
-      <PassportCard :rounded="account ? 'all' : 'top'" />
-      <BackupNotice v-if="!account" />
+    <!-- Desktop, wide enough: the passport card and the account card sit side by side (the map would be needlessly tall on its own). -->
+    <div class="flex w-full flex-col @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6" :class="account && 'gap-2'">
+      <PassportCard :rounded="account ? 'all' : 'top'" class="@3xl:rounded-3xl" />
+      <BackupNotice v-if="!account" class="@3xl:justify-center @3xl:rounded-3xl" />
       <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
         <button type="button" class="press relative shrink-0 rounded-full outline-offset-2 hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="72" class="min-[390px]:hidden" />
@@ -59,8 +58,7 @@ function back() {
         <div class="flex min-w-0 flex-1 flex-col gap-3">
           <TextField v-model="name" :label="t('settings.profile.username')" hide-label :placeholder="t('settings.profile.usernamePlaceholder')" :disabled="!account" :maxlength="DISPLAY_NAME_MAX" autocomplete="nickname" enterkeyhint="done" name="display-name" @focusout="tidyName" />
           <p class="flex h-10 items-center gap-[11px] rounded-[10px] bg-muted p-2.5 text-sm font-normal text-on-accent" :title="account?.server">
-            <span class="min-w-0 flex-1 truncate opacity-90" data-testid="server-label" :aria-hidden="account?.server ? true : undefined">{{ server || t('settings.profile.notConnected') }}</span>
-            <span v-if="account?.server" class="sr-only">{{ t('settings.profile.serverLabel', { server: account.server }) }}</span>
+            <span class="min-w-0 flex-1 truncate opacity-90" data-testid="server-label">{{ account ? t('settings.profile.connectedToServer') : t('settings.profile.notConnected') }}</span>
             <span class="size-2.5 shrink-0 rounded-full" :class="account ? 'bg-trip-3' : 'bg-scrollbar'" role="img" :aria-label="account ? t('settings.profile.connected') : t('settings.profile.notConnected')" />
           </p>
         </div>

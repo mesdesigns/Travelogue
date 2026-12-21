@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle, PhPalette } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
+import PartnerAvatar from './PartnerAvatar.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -13,10 +14,12 @@ const { t } = useI18n()
 const settings = useSettingsStore()
 const account = computed(() => settings.state.account)
 
-const groups = computed(() => [
+type Item = { to: string; icon: Component; text: string; beta?: boolean; partner?: boolean }
+const groups = computed<{ label: string; items: Item[] }[]>(() => [
   { label: t('settings.sections.trips'), items: [
-    ...(account.value ? [{ to: '/settings/partner', icon: PhUsers, text: t('settings.menu.partner') }] : []),
+    ...(account.value ? [{ to: '/settings/partner', icon: PhUsers, text: t('settings.menu.partner'), partner: true }] : []),
     { to: '/settings/trips', icon: PhSuitcaseSimple, text: t('settings.menu.trips') },
+    { to: '/settings/colors', icon: PhPalette, text: t('settings.menu.colors') },
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
@@ -39,7 +42,7 @@ const groups = computed(() => [
   <div class="flex flex-col gap-6" :class="pills && 'menu-pills'">
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false" class="settings-menu-row">
-        <template #icon><component :is="i.icon" :size="24" /></template>
+        <template #icon><PartnerAvatar v-if="i.partner && settings.state.partner" :size="28" /><component :is="i.icon" v-else :size="24" /></template>
         {{ i.text }}
         <template v-if="i.beta" #trailing><BetaBadge /></template>
       </SettingsRow>
