@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhGearSix, PhKeyboard } from '@phosphor-icons/vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
-import PartnerAvatar from '@/components/settings/PartnerAvatar.vue'
+import AvatarPair from '@/components/settings/AvatarPair.vue'
 import TripSwitcher from '@/components/ui/TripSwitcher.vue'
 import { useShellActions } from '@/composables/useShell'
 import { useTripsStore } from '@/stores/trips'
@@ -29,7 +29,7 @@ const icon = 'press nudge-icon flex size-11 items-center justify-center rounded-
       <span class="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
       <slot name="start" />
       <TripSwitcher v-if="onTrip" :title="title" />
-      <PartnerAvatar v-if="sharedTrip" :size="28" class="-ml-2" />
+      <AvatarPair v-if="sharedTrip" :size="28" class="-ml-2" />
       <h1 v-else :key="title" class="bump min-w-0 truncate text-lg font-semibold text-ink">{{ title }}</h1>
     </div>
     <div><slot /></div>

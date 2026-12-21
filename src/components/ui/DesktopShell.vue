@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
+import PartnerAvatar from '@/components/settings/PartnerAvatar.vue'
+import { useSettingsStore } from '@/stores/settings'
 import SettingsMenu from '@/components/settings/SettingsMenu.vue'
 import ShortcutsDialog from '@/components/ui/ShortcutsDialog.vue'
 import { primaryShortcut, useShortcuts } from '@/composables/useShortcuts'
@@ -14,6 +17,9 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const trips = useTripsStore()
+const settings = useSettingsStore()
+const myName = computed(() => settings.state.profile.displayName || settings.state.account?.name || '')
+const onProfile = computed(() => route.path === '/settings' || route.path === '/you')
 const ordered = computed(() => orderTrips(trips.activeTrips, 'date'))
 const inSettings = computed(() => route.path === '/you' || route.path.startsWith('/settings'))
 const currentTripId = computed(() => (route.path.startsWith('/trip/') ? String(route.params.id ?? '') : ''))
@@ -44,6 +50,18 @@ useShortcuts(() => ({
   <div class="flex min-h-dvh flex-col" data-testid="desktop-shell" :style="{ '--shell-inset': inSettings ? '300px' : '0px' }">
     <!-- In Settings the menu is a column under the top bar; screens add --shell-inset as left padding to their content. -->
     <div v-if="inSettings" class="fixed bottom-0 left-0 top-14 z-20 w-[300px] overflow-y-auto border-r border-line bg-bg px-4 pb-8 pt-4" data-testid="settings-column">
+      <!-- your profile stays in view on every settings page; one click back to the profile page -->
+      <RouterLink to="/settings" class="state mb-4 flex min-h-[64px] items-center gap-3 rounded-2xl bg-card px-3 py-2 no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :class="onProfile && 'bg-card-deep'" :aria-current="onProfile ? 'page' : undefined" data-testid="settings-profile">
+        <span class="inline-flex shrink-0 items-center">
+          <ProfileAvatar :avatar="settings.state.profile.avatar" :name="myName" :size="44" />
+          <PartnerAvatar v-if="settings.state.partner" :size="32" class="-ml-3 rounded-full ring-2 ring-card" />
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-base font-medium text-ink">{{ myName || t('shell.profile') }}</span>
+          <span v-if="settings.state.partner" class="truncate text-xs text-muted">{{ settings.state.partner.name }}</span>
+          <span v-else class="truncate text-xs text-muted">{{ t('shell.profile') }}</span>
+        </span>
+      </RouterLink>
       <h2 class="px-3 pb-2 font-display text-3xl leading-tight text-ink">{{ t('shell.settings') }}</h2>
       <SettingsMenu pills />
     </div>

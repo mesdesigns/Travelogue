@@ -230,16 +230,16 @@ function toggleTodo(id: string) {
     <!-- the trip strip is the same on every layout and in both modes, so switching mode never moves what is below it.
          Wide layouts: it tops the right rail, and edit mode stacks the ideas panel under it. -->
     <div class="flex min-w-0 flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
-      <!-- desktop: the same cover the trip has on Home, with the small accommodation button beside it -->
-      <div v-if="isDesktop" class="flex items-stretch gap-2" data-testid="trip-cover-row">
+      <!-- desktop: the same cover the trip has on Home; the accommodation link is a full-width row under it, same width as everything in the rail -->
+      <div v-if="isDesktop" class="flex flex-col gap-3" data-testid="trip-cover-row">
         <button
           type="button" :aria-label="t('today.ticket.open')" data-testid="trip-cover"
-          class="lift block h-[208px] min-w-0 flex-1 rounded-3xl text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="tripOpen = true"
+          class="lift block h-[208px] w-full rounded-3xl text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="tripOpen = true"
         ><TripCover compact :trip="trip" :status="ticketTitle" /></button>
         <a
           v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
-          class="press flex size-14 shrink-0 items-center justify-center self-start rounded-2xl bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-line)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
-        ><PhBed :size="24" aria-hidden="true" /></a>
+          class="state flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-card px-3 text-base text-ink outline-offset-2 transition-[background-color,transform] duration-100 active:scale-[0.99] active:bg-card-deep focus-visible:outline-2 focus-visible:outline-ink"
+        ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
       </div>
       <TripStrip
         v-else :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"

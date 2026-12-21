@@ -8,7 +8,7 @@ import ActionButton from '@/components/ui/ActionButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import TripCodeBadge from '@/components/ui/TripCodeBadge.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
-import PartnerAvatar from '@/components/settings/PartnerAvatar.vue'
+import AvatarPair from '@/components/settings/AvatarPair.vue'
 import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
 import TripColorSwatches from './TripColorSwatches.vue'
 import DateRangeCalendar from './DateRangeCalendar.vue'
@@ -153,7 +153,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
 
       <TripColorSwatches v-model="form.color" :keep="trip ? tripColor(trip) : undefined" :code="form.destination.trim() ? code : undefined" :trip-id="trip?.id" />
 
-      <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share"><template #icon><PartnerAvatar :size="28" /></template></SettingsToggleRow>
+      <SettingsToggleRow v-if="mode === 'edit' && sharingAvailable" v-model="shared" :label="t('trips.share.label')" :description="shared ? t('trips.share.on', { name: settings.state.partner?.name || t('settings.partner.title') }) : t('trips.share.off')" data-testid="trip-share"><template #icon><AvatarPair :size="28" /></template></SettingsToggleRow>
 
       <SettingsToggleRow v-if="mode === 'edit' && todosAvailable" v-model="todosShared" :label="t('trips.todosShare.label')" :description="todosShared ? t('trips.todosShare.on') : t('trips.todosShare.off')" data-testid="trip-todos-share" />
 
