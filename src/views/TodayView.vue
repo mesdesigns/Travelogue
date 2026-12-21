@@ -128,7 +128,7 @@ function toggleTodo(id: string) {
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
       <a
         v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
-        class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card px-4 text-base text-ink shadow-[inset_0_0_0_1px_var(--color-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        class="state flex h-[66px] min-h-[48px] items-center justify-center gap-3 rounded-xl bg-card p-3 text-base text-ink transition-[background-color,transform] duration-100 active:scale-[0.99] active:bg-card-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
       <ActionButton @click="router.push({ name: 'planner', params: { id: trip.id }, query: { ideas: '1' } })">
         <template #icon><PhPlus :size="24" /></template>{{ wide ? t('today.addIdeasWide') : t('today.addIdeas') }}
