@@ -10,6 +10,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-21',
+    changes: [
+      'Desktop and tablet layouts. On a computer you get a trip sidebar, a top bar with Today, Planner and Stamps, and a side panel next to the day. Choose Auto, Mobile, Tablet or Desktop in Settings → Layout (per device).',
+      'Desktop: Home shows your trips as a coverflow. Scroll, drag, use the arrow keys or the two buttons to turn it.',
+      'Desktop: sheets open as centered dialogs with a close button, and single-key shortcuts get you around (press ? to see them all).',
+      'Planner: pick the day on an arching dial, on every device. Drag an activity onto a day, or hold it over another day for half a second and the dial turns to it. Today has a dial on desktop.',
+      'Home: press and hold a trip for a quick look at its next activity, accommodation link and progress. The Continue banner is gone.',
+      'Profile picture: choose your own photo, then move and zoom to crop it. It syncs across your devices and reaches your travel partner. The animal icons are gone.',
+      'The You page is a swipeable passport card: your travel map, what you do and your travels.',
+      'Trips can now be created without dates, and can carry an accommodation link. Today tells you when a trip has no date yet.',
+      'Reminders arrive as system notifications, and iOS devices get haptic feedback.',
+      'Buttons and cards respond to hover, focus and press with a soft tint, and taps ripple from where you touched.',
+      'Drag and drop looks calmer, with dotted frames and softer drop zones.',
+      'Editing a to-do has a clearer state, and the umbrella logo shows on Home and the sign-in screen.',
+      'Removed the Region & units, Currency and 24-hour settings.',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-18',
     changes: [

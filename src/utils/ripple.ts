@@ -30,7 +30,8 @@ export function installRipple(): void {
     // Touch: wait a beat so a scroll that starts on a row (pointercancel) does not flash a ripple; a tap (pointerup) starts it at once.
     if (e.pointerType !== 'touch') { start(); return }
     const timer = setTimeout(start, 90)
-    const stop = () => { cleanup(); clearTimeout(timer) }
+    // Function declarations (hoisted): `start()` calls cleanup() on the mouse path too, before the touch-only listeners exist.
+    function stop() { cleanup(); clearTimeout(timer) }
     function cleanup() {
       el.removeEventListener('pointercancel', stop)
       el.removeEventListener('pointerup', onUp)

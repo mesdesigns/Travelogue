@@ -107,9 +107,10 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
   >
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-3">
-          <AppLogo :size="40" class="shrink-0" />
-          <h1 class="min-w-0 truncate font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+        <!-- The name always shows in full; when the text size leaves no room for both, the logo steps aside. -->
+        <div class="@container flex min-w-0 flex-1 items-center gap-2">
+          <AppLogo :size="32" class="hidden shrink-0 @min-[250px]:block" />
+          <h1 class="min-w-0 font-display text-[1.65rem] leading-none text-ink">{{ t('common.app.name') }}</h1>
         </div>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
           <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />
