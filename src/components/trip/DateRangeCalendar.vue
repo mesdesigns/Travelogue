@@ -125,7 +125,7 @@ const hint = computed(() => (draft.picking === 'end' ? t('trips.calendar.selecti
 
     <div class="flex flex-col gap-1">
       <ActionButton type="button" @click="emit('apply', { start: draft.start, end: draft.end })">{{ t('trips.calendar.apply') }}</ActionButton>
-      <button type="button" class="min-h-12 rounded-xl text-base underline-offset-2 hover:underline" @click="emit('cancel')"><span class="text-muted">{{ t('trips.calendar.cancel') }}</span></button>
+      <button type="button" class="state min-h-12 rounded-xl text-base" @click="emit('cancel')"><span class="text-muted">{{ t('trips.calendar.cancel') }}</span></button>
     </div>
   </div>
 </template>

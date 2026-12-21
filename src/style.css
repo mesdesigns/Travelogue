@@ -238,8 +238,8 @@ body {
 /* Pointer devices only: tickets and cards rise a little under the mouse. Uses `translate`, so .press (transform) still works. */
 @media (hover: hover) {
   .lift { transition: transform 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }
-  .lift:hover { translate: 0 -3px; box-shadow: 0 14px 28px #2b241d1f; }
-  .lift:active { translate: 0 0; box-shadow: 0 2px 6px #2b241d14; }
+  .lift:hover { translate: 0 -3px; box-shadow: 0 14px 28px color-mix(in srgb, var(--color-ink) 12%, transparent); }
+  .lift:active { translate: 0 0; box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 8%, transparent); }
   /* Icons in sidebar rows and buttons nudge on hover/focus: .nudge-icon on the row, .nudge on the icon. */
   .nudge { transition: transform 0.4s var(--ease-spring), rotate 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), scale 0.4s var(--ease-spring); }
   .nudge-icon:hover .nudge-turn, .nudge-icon:focus-visible .nudge-turn { rotate: 90deg; }

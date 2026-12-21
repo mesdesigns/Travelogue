@@ -170,7 +170,7 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
             <HoldToConfirmButton tone="danger" :label="t('trips.holdToDelete')" :confirm-title="t('trips.deleteConfirm.title')" :confirm-body="t('trips.deleteConfirm.body', { destination: trip?.destination ?? '' })" :confirm-label="t('trips.deleteConfirm.action')" @confirm="remove" />
           </div>
         </template>
-        <button type="button" class="min-h-12 rounded-xl text-base underline-offset-2 hover:underline" @click="emit('close')"><span class="text-muted">{{ t('trips.cancel') }}</span></button>
+        <button type="button" class="state min-h-12 rounded-xl text-base" @click="emit('close')"><span class="text-muted">{{ t('trips.cancel') }}</span></button>
       </div>
     </form>
   </BottomSheet>

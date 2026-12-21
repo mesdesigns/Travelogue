@@ -33,7 +33,7 @@ const groups = [
         <div ref="panel" role="dialog" aria-modal="true" :aria-label="t('shell.shortcuts.title')" data-testid="shortcuts-dialog" class="dialog-in flex w-full max-w-[420px] flex-col gap-4 rounded-3xl bg-bg p-6 shadow-2xl">
           <div class="flex items-center justify-between gap-3">
             <h2 class="font-display text-2xl text-ink">{{ t('shell.shortcuts.title') }}</h2>
-            <button ref="closeBtn" type="button" class="press flex size-11 items-center justify-center rounded-full bg-card-deep/60 text-ink outline-offset-2 hover:bg-card-deep focus-visible:outline-2 focus-visible:outline-ink" :aria-label="t('common.close')" @click="emit('close')"><PhX :size="20" aria-hidden="true" /></button>
+            <button ref="closeBtn" type="button" class="press flex size-11 items-center justify-center rounded-full bg-card-deep/60 text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :aria-label="t('common.close')" @click="emit('close')"><PhX :size="20" aria-hidden="true" /></button>
           </div>
           <section v-for="g in groups" :key="g.key" :aria-label="t(`shell.shortcuts.${g.key}`)">
             <h3 class="pb-1 text-sm font-medium text-muted">{{ t(`shell.shortcuts.${g.key}`) }}</h3>
