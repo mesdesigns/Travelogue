@@ -1,0 +1,363 @@
+<script setup lang="ts">
+// EXPERIMENT (branch experiment/merged-days): Today and Planner as one screen.
+//  - view mode  = the old Today: calm, one day, trip ticket, to-dos. Nothing can be dragged by accident.
+//  - edit mode  = the old Planner: day dial you can drop on, period drop zones, ideas drawer / panel.
+// Which mode it opens in depends on the trip's timing (before / undated = edit, during / after = view); the "Edit plan" button always wins.
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { PhPlus, PhCaretDown, PhBed, PhLightbulb, PhPencilSimple, PhCheck } from '@phosphor-icons/vue'
+import ActionButton from '@/components/ui/ActionButton.vue'
+import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
+import TripTicketCard from '@/components/trip/TripTicketCard.vue'
+import TripDayHeader from '@/components/trip/TripDayHeader.vue'
+import PlannerDayChip from '@/components/trip/PlannerDayChip.vue'
+import ActivityPill from '@/components/trip/ActivityPill.vue'
+import TodoItem from '@/components/trip/TodoItem.vue'
+import IdeasDrawer from '@/components/trip/IdeasDrawer.vue'
+import IdeasPanel from '@/components/trip/IdeasPanel.vue'
+import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
+import TripSheet from '@/components/trip/TripSheet.vue'
+import DayDial from '@/components/trip/DayDial.vue'
+import { useTripsStore } from '@/stores/trips'
+import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
+import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useDragToDay'
+import { usePlannerActions } from '@/composables/usePlannerActions'
+import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
+import { useHideDock } from '@/composables/useDockHidden'
+import { useWideScreen } from '@/composables/useWideScreen'
+import { daysMode, useTripNavAction } from '@/composables/useTripNav'
+import { useShortcutAction } from '@/composables/useShortcuts'
+import { pullOf } from '@/composables/useDockPull'
+import { haptic } from '@/utils/haptics'
+import { CATEGORY_COLORS } from '@/utils/categories'
+import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
+import { safeLink } from '@/utils/links'
+import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, periodOf, PERIODS, tripDays, DEFAULT_PERIOD_TIME } from '@/utils/planner'
+
+const props = defineProps<{ id: string }>()
+const { t, locale } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const wide = useWideScreen()
+const store = useTripsStore()
+const toast = useToastStore()
+const settingsStore = useSettingsStore()
+const actions = usePlannerActions(() => props.id)
+const keyboardOpen = useKeyboardOpen()
+const panel = ref<InstanceType<typeof IdeasPanel> | null>(null)
+
+const trip = computed(() => store.byId(props.id))
+watchEffect(() => { if (trip.value) store.select(trip.value.id) })
+
+const today = todayISO()
+const focus = computed(() => (trip.value ? focusDay(trip.value, today) : null))
+const days = computed(() => (trip.value ? tripDays(trip.value) : []))
+
+// ---- the day
+const selected = ref('')
+function initialDay() {
+  const q = typeof route.query.day === 'string' ? route.query.day : ''
+  if (q && days.value.includes(q)) return q
+  const f = focus.value
+  if (f && days.value.includes(f.date)) return f.date
+  return days.value[0] ?? ''
+}
+selected.value = initialDay()
+watch(days, (d) => { if (!d.includes(selected.value)) selected.value = d[0] ?? '' })
+const onFocusDay = computed(() => selected.value === focus.value?.date)
+const dayActivities = computed(() => (trip.value ? activitiesOn(trip.value, selected.value) : []))
+const periods = computed(() => groupByPeriod(dayActivities.value))
+const numberOf = (id: string) => dayActivities.value.findIndex((a) => a.id === id) + 1
+
+// ---- mode: decided once when the screen opens, never flipped under your finger afterwards
+function defaultEditing() {
+  if (route.query.edit === '1' || route.query.ideas === '1') return true // old planner links and "add ideas"
+  const tr = trip.value
+  if (!tr) return false
+  if (tr.undated) return true
+  return focusDay(tr, todayISO()).phase === 'before' // planning time; during and after the trip the calm view is what you want
+}
+const editing = ref(defaultEditing())
+const ideasOpen = ref(route.query.ideas === '1')
+watch(editing, (e) => {
+  daysMode.value = e ? 'edit' : 'view'
+  if (!e) ideasOpen.value = false
+}, { immediate: true })
+onBeforeUnmount(() => { daysMode.value = 'view' })
+function toggleEditing() { haptic('tick'); editing.value = !editing.value }
+async function openIdeas() {
+  editing.value = true
+  await nextTick()
+  if (wide.value) panel.value?.focus(); else ideasOpen.value = true
+}
+
+// ---- headings
+const heading = computed(() => (selected.value && trip.value ? (trip.value.undated ? t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) }) : formatWeekdayDate(selected.value, locale.value)) : ''))
+const badge = computed(() => {
+  if (!trip.value || !selected.value || trip.value.undated) return ''
+  if (selected.value === todayISO()) return t('planner.dayBadge.today')
+  if (selected.value === trip.value.start) return t('planner.dayBadge.first')
+  if (selected.value === trip.value.end) return t('planner.dayBadge.last')
+  return t('planner.dayBadge.n', { n: dayNumberOf(trip.value, selected.value) })
+})
+const accommodationUrl = computed(() => safeLink(trip.value?.accommodationLink))
+const ticketTitle = computed(() => {
+  const f = focus.value; if (!f) return ''
+  if (trip.value?.undated) return t('home.noDates')
+  if (f.phase === 'before') return f.daysToGo === 0 ? t('today.ticket.startsToday') : t('today.ticket.daysToGo', { n: f.daysToGo }, f.daysToGo)
+  if (f.phase === 'during') return t('today.ticket.dayOf', { n: f.dayNumber, total: f.dayCount })
+  return t('today.ticket.ended')
+})
+const ticketSubtitle = computed(() => (trip.value?.undated ? t('trips.addDates') : trip.value ? formatRangeWithYear(trip.value.start, trip.value.end, locale.value) : ''))
+
+// ---- sheets: one sheet for adding and editing activities and for ideas
+const sheet = reactive<{ open: boolean; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; time?: string }>({ open: false, mode: 'add' })
+const tripOpen = ref(false)
+const openAdd = () => {
+  const now = new Date()
+  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  // Something concrete you want to do soon: on a trip day it starts in the current part of the day.
+  const time = focus.value?.phase === 'during' && onFocusDay.value ? DEFAULT_PERIOD_TIME[periodOf(clock)] : undefined
+  Object.assign(sheet, { open: true, mode: 'add', activityId: undefined, ideaId: undefined, time })
+}
+const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
+const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
+// The dock shortcut and desktop "N" follow the mode: view = add an activity, edit = the ideas.
+useTripNavAction(() => { if (!editing.value) openAdd(); else if (wide.value) panel.value?.focus(); else ideasOpen.value = !ideasOpen.value })
+useShortcutAction(() => { if (!editing.value) openAdd(); else if (wide.value) panel.value?.focus(); else ideasOpen.value = true })
+
+// ---- drag & drop (edit mode only: nothing is draggable in view mode)
+const root = ref<HTMLElement | null>(null)
+const { drag, over, attach } = useDragToDay({
+  root,
+  onDrop(kind: DragKind, id: string, target: DropTarget) {
+    const tr = trip.value; if (!tr) return
+    if (kind === 'activity') {
+      const a = tr.activities.find((x) => x.id === id); if (!a) return
+      if (target.ideas) actions.activityToIdeas(a)
+      else if (target.date) actions.moveActivity(a, target.date, target.period as never)
+    } else {
+      const i = tr.ideas.find((x) => x.id === id); if (!i || !target.date) return
+      actions.scheduleIdea(i, target.date, target.period as never)
+    }
+  },
+})
+onMounted(() => {
+  attach()
+  nextTick(() => { if (wide.value && route.query.ideas === '1') panel.value?.focus() })
+})
+// Hovering another day for half a second while dragging turns the dial to it.
+const overDay = computed(() => (over.value && !over.value.ideas && !over.value.period ? over.value.date : undefined))
+let dwell: ReturnType<typeof setTimeout> | undefined
+watch(overDay, (d) => {
+  clearTimeout(dwell)
+  if (d && d !== selected.value) dwell = setTimeout(() => { selected.value = d }, 500)
+})
+const draggingActivity = computed(() => drag.value?.kind === 'activity')
+const trayShown = computed(() => draggingActivity.value && !wide.value)
+useHideDock(trayShown)
+const dragged = computed(() => {
+  if (!drag.value || !trip.value) return null
+  return drag.value.kind === 'idea' ? trip.value.ideas.find((i) => i.id === drag.value!.id) : trip.value.activities.find((a) => a.id === drag.value!.id)
+})
+const isOver = (date?: string, period?: string) => !!over.value && !over.value.ideas && over.value.date === date && (period === undefined || over.value.period === period)
+
+// ---- to-dos
+const todoScope = computed(() => {
+  const tr = trip.value
+  if (tr?.shared) return t(tr.todosShared ? 'today.todo.scopeShared' : 'today.todo.scopeMine')
+  return t(settingsStore.state.account ? 'today.todo.scopeDevices' : 'today.todo.scopeLocal')
+})
+const newTodo = ref('')
+const showDone = ref(false)
+const justDone = reactive(new Set<string>()) // ticked a moment ago: shown green, then gone
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+const openTodos = computed(() => trip.value?.todos.filter((x) => !x.done || justDone.has(x.id)) ?? [])
+const doneTodos = computed(() => trip.value?.todos.filter((x) => x.done && !justDone.has(x.id)) ?? [])
+function addTodo() {
+  if (!newTodo.value.trim()) return
+  store.addTodo(props.id, newTodo.value)
+  newTodo.value = ''
+}
+function removeTodo(id: string) {
+  const list = trip.value?.todos; if (!list) return
+  const index = list.findIndex((x) => x.id === id); if (index < 0) return
+  const snapshot = { ...list[index] }
+  clearTimeout(timers.get(id)); justDone.delete(id)
+  store.removeTodo(props.id, id)
+  toast.show(t('today.todo.removed', { title: snapshot.title }), { undo: () => store.insertTodo(props.id, snapshot, index) })
+}
+function toggleTodo(id: string) {
+  const td = trip.value?.todos.find((x) => x.id === id); if (!td) return
+  const wasDone = td.done
+  store.toggleTodo(props.id, id)
+  clearTimeout(timers.get(id))
+  if (wasDone) { justDone.delete(id); return }
+  justDone.add(id)
+  timers.set(id, setTimeout(() => justDone.delete(id), 900))
+  toast.show(t('today.todo.doneToast', { title: td.title }), { undo: () => { justDone.delete(id); if (trip.value?.todos.find((x) => x.id === id)?.done) store.toggleTodo(props.id, id) } })
+}
+</script>
+
+<template>
+  <main
+    v-if="trip && focus" ref="root" data-testid="days-view" :data-mode="editing ? 'edit' : 'view'"
+    class="relative flex flex-col gap-6 pb-[200px] pt-6 desktop:pb-16 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="drag ? 'select-none' : ''"
+  >
+    <p class="sr-only" aria-live="polite">{{ editing ? t('days.modeEdit') : t('days.modeView') }}</p>
+
+    <!-- right rail, top: view = trip ticket, accommodation, ideas shortcut / edit = the ideas panel (desktop) -->
+    <div v-if="!editing" class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
+      <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
+      <a
+        v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
+        class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card px-4 text-base text-ink shadow-[inset_0_0_0_1px_var(--color-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
+      <ActionButton data-testid="add-ideas" @click="openIdeas">
+        <template #icon><PhLightbulb :size="24" /></template>{{ wide ? t('today.addIdeasWide') : t('today.addIdeas') }}
+      </ActionButton>
+    </div>
+    <IdeasPanel
+      v-else-if="wide" ref="panel" class="roomy:col-start-2 roomy:row-start-1"
+      :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
+      @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
+    />
+
+    <!-- the day -->
+    <section class="flex min-w-0 flex-col gap-6 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-label="heading">
+      <div class="flex items-start gap-3">
+        <PlannerDayChip
+          v-if="editing && !wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+          drop-ideas data-drawer-ignore :over="!!over?.ideas" class="mt-4" @click="ideasOpen = !ideasOpen"
+        />
+        <DayDial :trip="trip" :model-value="selected" :over-date="overDay" @update:model-value="selected = $event" />
+      </div>
+
+      <div class="flex items-center gap-3">
+        <TripDayHeader class="min-w-0 flex-1" :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
+        <button
+          type="button" data-testid="toggle-edit" :aria-pressed="editing"
+          class="press flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+          :class="editing ? 'bg-ink text-on-accent' : 'bg-card-deep/70 text-ink'" @click="toggleEditing"
+        >
+          <component :is="editing ? PhCheck : PhPencilSimple" :size="20" aria-hidden="true" />{{ editing ? t('days.done') : t('days.edit') }}
+        </button>
+      </div>
+
+      <p v-if="trip.undated" class="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        {{ t('today.heading.noDate') }}
+        <button type="button" data-testid="add-date" class="press inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" @click="tripOpen = true">{{ t('trips.addDates') }}</button>
+      </p>
+      <p v-else-if="!editing && onFocusDay && focus.phase === 'before' && focus.daysToGo > 0" class="-mt-3 text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
+      <p v-else-if="!editing && onFocusDay && focus.phase === 'after'" class="-mt-3 text-sm text-muted">{{ t('today.heading.ended') }}</p>
+      <p v-else-if="editing" class="-mt-3 text-sm text-muted">{{ t('days.editHint') }}</p>
+      <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
+
+      <!-- view mode: the day as a calm list, grouped by part of the day, nothing to drag -->
+      <template v-if="!editing">
+        <div v-if="dayActivities.length" class="flex flex-col gap-6">
+          <section v-for="p in PERIODS.filter((x) => periods[x].length)" :key="p" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
+            <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
+            <ul class="flex flex-col gap-3">
+              <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" :number="numberOf(a.id)" show-link @open="openActivity(a.id)" /></li>
+            </ul>
+          </section>
+          <ActionButton data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
+        </div>
+        <div v-else class="flex flex-col gap-3">
+          <EmptyStateCallout :title="t('today.empty.title')" :body="t('today.empty.body')" />
+          <div class="flex flex-wrap gap-3">
+            <ActionButton class="min-w-0 flex-1" data-testid="add-activity" @click="openAdd">{{ t('today.empty.add') }}</ActionButton>
+            <ActionButton class="min-w-0 flex-1" @click="toggleEditing">{{ t('days.edit') }}</ActionButton>
+          </div>
+        </div>
+      </template>
+
+      <!-- edit mode: the old Planner day -->
+      <template v-else>
+        <template v-for="p in PERIODS" :key="p">
+          <div
+            v-if="periods[p].length || drag"
+            :data-drop-date="selected" :data-drop-period="p"
+            class="drop-zone dashed-frame flex flex-col gap-6 rounded-2xl"
+            :class="[drag ? 'is-dragging' : '', isOver(selected, p) ? 'is-over' : '']"
+          >
+            <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
+            <ul v-if="periods[p].length" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
+              <li v-for="a in periods[p]" :key="a.id"><ActivityPill :activity="a" draggable show-link :dragging="drag?.id === a.id" @open="openActivity(a.id)" /></li>
+            </ul>
+            <div v-else class="flex min-h-[78px] items-center justify-center rounded-2xl bg-ink/[0.03] px-3 text-center text-base text-muted">
+              {{ t('planner.dropHere', { period: t(`planner.period.${p}`).toLowerCase() }) }}
+            </div>
+          </div>
+        </template>
+        <div v-if="!dayActivities.length && !drag" :data-drop-date="selected">
+          <EmptyStateCallout :title="t('planner.emptyDay')" :body="t('planner.emptyDayHint')" />
+        </div>
+        <ActionButton v-if="!drag" data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
+      </template>
+    </section>
+
+    <!-- to-dos: the same place in both modes -->
+    <section class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-2" aria-labelledby="todo-heading">
+      <div class="mb-1 flex items-baseline justify-between gap-3">
+        <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
+        <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>
+      </div>
+      <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" enter-active-class="transition-all duration-300 ease-emphasized-decelerate" enter-from-class="translate-y-2 opacity-0" leave-active-class="transition-all duration-300 ease-in" leave-to-class="-translate-x-4 opacity-0" move-class="transition-transform duration-300">
+        <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li>
+      </TransitionGroup>
+      <form class="flex items-center gap-2" novalidate @submit.prevent="addTodo">
+        <label class="min-w-0 flex-1">
+          <span class="sr-only">{{ t('today.todo.label') }}</span>
+          <input
+            v-model="newTodo" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" :placeholder="t('today.todo.placeholder')"
+            class="h-12 w-full rounded-[10px] border border-card-deep bg-card px-3 text-ink outline-none placeholder:text-[#7d746a] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            style="font-size: max(16px, 1rem)"
+          >
+        </label>
+        <button type="submit" :aria-label="t('today.todo.add')" class="press flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-card-deep text-ink transition-colors active:bg-line"><PhPlus :size="24" aria-hidden="true" /></button>
+      </form>
+      <button v-if="doneTodos.length" type="button" class="flex min-h-12 items-center gap-1 self-start text-sm text-muted underline underline-offset-4" :aria-expanded="showDone" @click="showDone = !showDone">
+        <PhCaretDown :size="16" class="transition-transform" :class="showDone ? 'rotate-180' : ''" aria-hidden="true" />
+        {{ showDone ? t('today.todo.hideCompleted') : t('today.todo.completed', { n: doneTodos.length }) }}
+      </button>
+      <ul v-if="showDone && doneTodos.length" class="flex flex-col gap-3"><li v-for="td in doneTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li></ul>
+    </section>
+
+    <IdeasDrawer
+      v-if="editing && !wide"
+      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
+      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
+    />
+
+    <AddActivitySheet
+      :open="sheet.open" :trip-id="trip.id" :mode="sheet.mode" :activity-id="sheet.activityId" :idea-id="sheet.ideaId"
+      :default-date="selected" :default-time="sheet.mode === 'add' ? sheet.time : undefined" :pull="!editing && sheet.mode === 'add' ? pullOf('days') : 0" @close="sheet.open = false"
+    />
+    <TripSheet :open="tripOpen" mode="edit" :trip-id="trip.id" @close="tripOpen = false" />
+
+    <Teleport to="body">
+      <Transition enter-active-class="transition duration-[260ms] ease-emphasized-decelerate" enter-from-class="translate-y-6 opacity-0" leave-active-class="transition duration-150" leave-to-class="translate-y-6 opacity-0">
+        <div v-if="trayShown" class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto w-full max-w-[480px] px-8" style="padding-bottom: max(20px, env(safe-area-inset-bottom))">
+          <div
+            data-drop-ideas data-testid="ideas-tray" aria-hidden="true"
+            class="dashed-frame pointer-events-auto flex h-[76px] items-center justify-center gap-3 rounded-2xl bg-card px-4 text-base text-ink shadow-lg transition-[transform,background-color,color,box-shadow] duration-200 ease-spring-soft [--frame-inset:6px] [--frame-radius:12px]"
+            :class="over?.ideas ? 'scale-[1.03] bg-ink text-on-accent shadow-2xl [--frame-color:var(--color-on-accent)]' : ''"
+          >
+            <PhLightbulb :size="28" aria-hidden="true" />{{ t('planner.drag.toIdeas') }}
+          </div>
+        </div>
+      </Transition>
+      <div v-if="drag && dragged" aria-hidden="true" class="drag-ghost pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
+        :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
+        <span class="truncate text-base text-ink">{{ dragged.title }}</span>
+        <span class="flex items-center gap-1.5 text-sm text-muted">
+          <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}
+        </span>
+      </div>
+    </Teleport>
+  </main>
+</template>

@@ -66,7 +66,7 @@ function save() {
     settings.rememberColor(form.color)
     const created = trips.addTrip({ destination, accommodationLink, ...(form.undated ? { undated: true } : { start: form.start, end: form.end }), ...fields })
     emit('close')
-    router.push({ name: 'today', params: { id: created.id } })
+    router.push({ name: 'days', params: { id: created.id } })
   } else if (trip.value) {
     const fields = colorFields(form.color)
     settings.rememberColor(form.color)

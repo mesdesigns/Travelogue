@@ -76,7 +76,7 @@ watch(() => route.fullPath, () => close())
         <ul class="flex max-h-[60dvh] flex-col overflow-y-auto">
           <li v-for="x in ordered" :key="x.id">
             <RouterLink
-              :to="{ name: 'today', params: { id: x.id } }" data-testid="switcher-trip" :aria-current="currentId === x.id ? 'page' : undefined"
+              :to="{ name: 'days', params: { id: x.id } }" data-testid="switcher-trip" :aria-current="currentId === x.id ? 'page' : undefined"
               class="press flex min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 text-base text-ink no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :class="currentId === x.id && 'bg-card-deep/70'"
             >
               <TripCodeBadge :code="x.code" :color-index="x.colorIndex" :color="x.color" :size="0.46" />

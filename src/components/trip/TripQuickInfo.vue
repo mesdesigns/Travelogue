@@ -47,7 +47,7 @@ function open() {
   const id = tr.value.id
   store.select(id)
   emit('close')
-  router.push({ name: 'today', params: { id } })
+  router.push({ name: 'days', params: { id } })
 }
 const linkRow = 'state flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 text-ink no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink'
 </script>

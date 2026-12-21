@@ -30,7 +30,7 @@ describe('TripSheet', () => {
     expect(store.trips).toHaveLength(1)
     expect(store.trips[0].code).toBe('LIS')
     expect(store.selected?.id).toBe(store.trips[0].id)
-    expect(push).toHaveBeenCalledWith({ name: 'today', params: { id: store.trips[0].id } })
+    expect(push).toHaveBeenCalledWith({ name: 'days', params: { id: store.trips[0].id } })
     expect(w.emitted('close')).toBeTruthy()
   })
 

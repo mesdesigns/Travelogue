@@ -39,7 +39,7 @@ const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.whee
 const byColor = computed(() => settings.state.wheelSort === 'color')
 function toggleSort() { settings.state.wheelSort = byColor.value ? 'date' : 'color'; haptic('select') }
 
-const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
+const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
 </script>
 
 <template>
