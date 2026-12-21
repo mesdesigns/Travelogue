@@ -7,10 +7,18 @@ import SettingsRadioGroup from '@/components/settings/SettingsRadioGroup.vue'
 import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
 import { useSettingsStore } from '@/stores/settings'
 import type { TextSize } from '@/types'
+import { useDetectedLayout } from '@/composables/useLayout'
+import { LAYOUT_MODES, type LayoutMode } from '@/utils/layout'
 
 const { t } = useI18n()
 const settings = useSettingsStore()
 const sizes = computed<{ value: TextSize; label: string }[]>(() => (['small', 'default', 'large', 'largest'] as const).map((value) => ({ value, label: t(`settings.accessibility.${value}`) })))
+const detected = useDetectedLayout()
+const layoutOptions = computed<{ value: LayoutMode; label: string }[]>(() =>
+  LAYOUT_MODES.map((value) => ({ value, label: t(`settings.layout.${value}`) })))
+const layoutDescription = computed(() => (settings.state.layoutMode === 'auto'
+  ? t('settings.layout.autoDesc', { detected: t(`settings.layout.${detected.value}`) })
+  : t(`settings.layout.${settings.state.layoutMode}Desc`)))
 </script>
 
 <template>
@@ -25,6 +33,13 @@ const sizes = computed<{ value: TextSize; label: string }[]>(() => (['small', 'd
     </SettingsSection>
     <SettingsSection :label="t('settings.accessibility.motion')">
       <SettingsToggleRow v-model="settings.state.reduceMotion" :label="t('settings.accessibility.reduceMotion')" :description="t('settings.accessibility.reduceMotionDesc')" />
+    </SettingsSection>
+    <SettingsSection :label="t('settings.layout.section')" :note="t('settings.layout.note')">
+      <SettingsRadioGroup v-model="settings.state.layoutMode" :label="t('settings.layout.section')" :options="layoutOptions" />
+      <p class="px-3 pt-3 text-sm font-medium text-ink" data-testid="layout-description" aria-live="polite">{{ layoutDescription }}</p>
+    </SettingsSection>
+    <SettingsSection :label="t('settings.startup.title')">
+      <SettingsToggleRow v-model="settings.state.reopenLast" :label="t('settings.startup.reopenLast')" :description="t('settings.startup.reopenLastDesc')" />
     </SettingsSection>
   </SettingsPage>
 </template>

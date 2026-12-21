@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
+import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus, PhArrowRight } from '@phosphor-icons/vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
@@ -11,6 +11,7 @@ import TripWheel from '@/components/trip/TripWheel.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCard from '@/components/trip/BookletCard.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
+import TripQuickInfo from '@/components/trip/TripQuickInfo.vue'
 import TripCoverflow from '@/components/trip/TripCoverflow.vue'
 import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
 import { useInShell } from '@/composables/useShell'
@@ -29,6 +30,8 @@ const settings = useSettingsStore()
 const inShell = useInShell()
 const photo = computed(() => parseAvatar(settings.state.profile.avatar).image)
 const sheetOpen = ref(false)
+const peekId = ref<string | null>(null) // press and hold on a ticket: quick info
+const peeked = computed(() => (peekId.value ? trips.byId(peekId.value) : undefined))
 useShortcutAction(() => { sheetOpen.value = true }) // desktop: N
 const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.wheelSort))
 const byColor = computed(() => settings.state.wheelSort === 'color')
@@ -41,6 +44,8 @@ const status = (tr: (typeof trips.activeTrips)[number]) => {
   if (trips.isOngoing(tr)) return trips.dayCount(tr) > 1 ? t('home.dayOf', { day: 1 - n, total: trips.dayCount(tr) }) : t('home.today')
   return n > 0 ? t('home.daysToGo', n) : t('home.ended')
 }
+// Phone: one tap back into the trip you are on (the selected one, else the first live one), next to the wheel.
+const resume = computed(() => trips.selected)
 const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 </script>
 
@@ -58,7 +63,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <section class="flex flex-col gap-4" aria-labelledby="trips-h">
       <h2 id="trips-h" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
-      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" />
+      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
     </section>
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
       <div class="flex items-center gap-2"><h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
@@ -68,6 +73,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
     </section>
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
+    <TripQuickInfo :trip="peeked" @close="peekId = null" />
   </main>
   <main
     v-else
@@ -89,12 +95,21 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
 
     <section class="flex flex-col gap-2">
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
+      <RouterLink
+        v-else-if="resume" :to="{ name: 'today', params: { id: resume.id } }" data-testid="continue"
+        class="press flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-ink px-5 text-on-accent no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+        :aria-label="t('home.continueLabel', { trip: resume.destination, status: status(resume) })"
+      >
+        <span class="flex min-w-0 flex-col"><span class="text-xs opacity-80">{{ t('home.continue') }}</span><span class="truncate text-base font-medium">{{ resume.destination }} · {{ status(resume) }}</span></span>
+        <PhArrowRight :size="24" aria-hidden="true" class="shrink-0" />
+      </RouterLink>
       <TripWheel
-        v-else
+        v-if="trips.activeTrips.length"
         :trips="ordered"
         :selected-id="trips.selected?.id ?? null"
         @select="trips.select"
         @open="openTrip"
+        @peek="peekId = $event"
       />
       <button
         v-if="trips.activeTrips.length > 1" type="button" data-testid="sort-toggle"
@@ -124,6 +139,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     </section>
 
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
+    <TripQuickInfo :trip="peeked" @close="peekId = null" />
   </main>
   </div>
 </template>

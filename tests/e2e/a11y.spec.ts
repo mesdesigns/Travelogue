@@ -50,7 +50,7 @@ test.describe('axe-core accessibility', () => {
   }
 })
 
-// The same screens in the desktop layout (sidebar shell, top bar tabs, settings columns) and the tablet layout.
+// The same screens in the desktop layout (top bar with trip switcher and tabs, settings column) and the tablet layout.
 for (const layoutMode of ['desktop', 'tablet'] as const) {
   test.describe(`axe-core accessibility, ${layoutMode} layout`, () => {
     test.beforeEach(async ({ page }) => {

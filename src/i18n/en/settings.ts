@@ -25,12 +25,12 @@ export default {
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
-    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility', layout: 'Layout', region: 'Language',
+    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility & layout', region: 'Language',
     reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
   },
 
   accessibility: {
-    title: 'Accessibility', textSize: 'Text size', small: 'Small', default: 'Default', large: 'Large', largest: 'Largest',
+    title: 'Accessibility & layout', textSize: 'Text size', small: 'Small', default: 'Default', large: 'Large', largest: 'Largest',
     preview: 'Preview', previewText: 'Activities, notes and booklets use this size.',
     textNote: 'Text follows your device’s text size too. This setting adds to it.',
     motion: 'Motion', reduceMotion: 'Reduce motion',
@@ -42,8 +42,13 @@ export default {
     autoDesc: 'Picks the layout that fits this screen: {detected} right now.',
     mobileDesc: 'One column with the navigation dock at the bottom.',
     tabletDesc: 'A roomier single column for medium screens.',
-    desktopDesc: 'Sidebar with all your trips, tabs at the top and two panes.',
+    desktopDesc: 'Trip switcher and tabs at the top, a wide page below.',
     note: 'This is saved on this device only. Auto follows the size and kind of screen.',
+  },
+
+  startup: {
+    title: 'When the app opens', reopenLast: 'Reopen where I left off',
+    reopenLastDesc: 'Opens the last trip and tab you used instead of the trip list. Saved on this device only.',
   },
 
   language: {

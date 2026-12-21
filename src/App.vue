@@ -26,9 +26,11 @@ watchEffect(() => {
 // Layout: Auto follows the device, or the person's choice from Settings. CSS reads it from <html data-layout> (`mobile:`, `tablet:`, `desktop:` variants).
 const { layout, isDesktop } = useLayout()
 watchEffect(() => { document.documentElement.dataset.layout = layout.value })
-// Desktop: sidebar + content around every screen except the intro/join ones, which stay a single focused column.
+// Desktop: top bar + content around every screen except the intro/join ones, which stay a single focused column.
 const inShell = computed(() => isDesktop.value && route.matched.length > 0 && !route.meta.public)
 provideShell(inShell)
+// Tablet: trip screens use two panes, so their column is wider than the single-column screens' (Home, Settings).
+const tripScreen = computed(() => route.matched[0]?.path === '/trip/:id')
 
 // Apply accessibility settings globally.
 watchEffect(() => {
@@ -39,8 +41,8 @@ watchEffect(() => {
 </script>
 
 <template>
-  <!-- Desktop: sidebar + content (see DesktopShell). Phone and tablet: one centered column, 480px / 760px wide. -->
-  <component :is="inShell ? DesktopShell : 'div'" :class="inShell ? undefined : 'mx-auto min-h-dvh w-full max-w-[480px] tablet:max-w-[760px] desktop:max-w-[480px]'">
+  <!-- Desktop: top bar + content (see DesktopShell). Phone and tablet: one centered column, 480px / 760px wide. -->
+  <component :is="inShell ? DesktopShell : 'div'" :class="inShell ? undefined : ['mx-auto min-h-dvh w-full max-w-[480px] desktop:max-w-[480px]', tripScreen ? 'tablet:max-w-[1040px]' : 'tablet:max-w-[760px]']">
     <RouterView v-slot="{ Component, route }">
       <Transition name="page" mode="out-in">
         <!-- trip tabs share one layout instance: key by trip, not by tab, so switching tabs does not remount it -->

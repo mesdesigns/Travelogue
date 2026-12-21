@@ -67,7 +67,7 @@ test.describe('desktop shortcuts', () => {
     await expect(dlg.getByText('Next trip')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dlg).toBeHidden()
-    await page.getByTestId('sidebar-shortcuts').click()
+    await page.getByTestId('topbar-shortcuts').click()
     await expect(dlg).toBeVisible()
   })
 

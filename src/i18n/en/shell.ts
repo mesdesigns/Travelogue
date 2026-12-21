@@ -1,6 +1,6 @@
-// desktop layout: sidebar and top bar strings
+// desktop layout: top bar strings
 export default {
-  sidebar: 'Sidebar', main: 'Main navigation', allTrips: 'All trips', trips: 'Trips', settings: 'Settings',
+  home: 'Travelogue, all trips', switchTrip: 'Switch trip', allTrips: 'All trips', trips: 'Trips', settings: 'Settings',
   profile: 'Profile',
   shortcuts: {
     open: 'Keyboard shortcuts', title: 'Keyboard shortcuts', go: 'Go to', do: 'Do',

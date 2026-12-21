@@ -7,12 +7,14 @@ import TripCover from './TripCover.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useWheelMotion } from '@/composables/useWheelMotion'
 import { coverVisual } from '@/utils/wheelPhysics'
+import { useLongPress } from '@/composables/useLongPress'
+import { haptic } from '@/utils/haptics'
 
 // Desktop Home: the trips as a coverflow in the middle of the screen. The wheel's physics (one float position, drag, fling, spring),
 // turned sideways: scroll, drag, arrow keys or the two buttons spin it, a click on a side cover brings it to the middle and the
 // middle cover is a real link into the trip. Every cover is a link, so Tab reaches them all and brings the focused one forward.
 const props = defineProps<{ trips: Trip[]; selectedId: string | null }>()
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; peek: [id: string] }>()
 const { t } = useI18n()
 const store = useTripsStore()
 
@@ -59,7 +61,11 @@ function status(tr: Trip): string {
 const label = (tr: Trip) => `${tr.destination}, ${status(tr)}`
 const live = computed(() => (props.trips[index.value] ? label(props.trips[index.value]) : ''))
 
+const press = useLongPress()
+function peek(id: string) { haptic('select'); emit('peek', id) }
+const onContext = (id: string) => { if (!press.justFired()) peek(id) } // right click or the menu key; a long press already did
 function onCover(e: MouseEvent, i: number, navigate: (e: MouseEvent) => void) {
+  if (press.consumed()) { e.preventDefault(); return } // the click that ends a long press is not a tap
   if (i === motion.current()) { navigate(e); return } // the middle cover is a link
   e.preventDefault()
   motion.goTo(i)
@@ -108,7 +114,7 @@ const arrow = 'press nudge-icon absolute top-1/2 z-[200] flex size-12 -translate
         <a
           :ref="setLink(tr.id)" :href="href" :aria-label="label(tr)" :aria-current="i === index ? 'true' : undefined" draggable="false" :data-testid="`cover-${tr.id}`"
           class="block size-full cursor-pointer rounded-3xl no-underline outline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
-          @click="onCover($event, i, navigate)" @focus="onFocusCover($event, i)"
+          @click="onCover($event, i, navigate)" @pointerdown="press.arm($event, () => peek(tr.id))" @pointermove="press.move" @pointerup="press.cancel" @pointercancel="press.cancel" @pointerleave="press.cancel" @contextmenu.prevent="onContext(tr.id)" @focus="onFocusCover($event, i)"
         ><TripCover :trip="tr" :status="status(tr)" /></a>
       </RouterLink>
     </div>

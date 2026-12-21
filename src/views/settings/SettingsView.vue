@@ -41,6 +41,7 @@ function back() {
   <div class="flex min-h-dvh flex-col">
   <!-- Desktop: "Profile" top bar; the menu groups are the column to the left (see DesktopShell) -->
   <DesktopTopBar v-if="inShell" :title="t('shell.profile')" />
+  <div class="flex flex-1 flex-col" style="padding-left: var(--shell-inset, 0px)">
   <main class="flex flex-col gap-6 bg-bg px-8" :class="inShell ? 'mx-auto w-full max-w-[720px] flex-1 py-8' : 'safe-top min-h-dvh pb-28'">
     <header v-if="!inShell" class="flex items-center">
       <BackButton @click="back" />
@@ -69,5 +70,6 @@ function back() {
     <SettingsMenu v-if="!inShell" />
     <AvatarSheet :open="pictureOpen" @close="pictureOpen = false" />
   </main>
+  </div>
   </div>
 </template>

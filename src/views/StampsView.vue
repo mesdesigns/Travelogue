@@ -86,10 +86,10 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
 </script>
 
 <template>
-  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 desktop:pb-16 outline-none desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_auto_1fr] desktop:items-start desktop:gap-x-12 desktop:gap-y-4">
+  <main v-if="trip" ref="main" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 roomy:pb-16 outline-none roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_auto_1fr] roomy:items-start roomy:gap-x-12 roomy:gap-y-4">
 
-    <!-- desktop: main column = the days; right rail (360px) = progress, then "conclude" -->
-    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6 desktop:col-start-2 desktop:row-start-1 desktop:rounded-2xl desktop:bg-card desktop:p-5">
+    <!-- roomy: main column = the days; right rail (360px) = progress, then "conclude" -->
+    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6 roomy:col-start-2 roomy:row-start-1 roomy:rounded-2xl roomy:bg-card roomy:p-5">
       <p class="text-base text-ink">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
       <div
         role="progressbar" :aria-label="t('stamps.progressLabel')" aria-valuemin="0" :aria-valuemax="progress.total" :aria-valuenow="progress.done"
@@ -99,7 +99,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </div>
     </section>
 
-    <div class="contents desktop:col-start-1 desktop:row-span-3 desktop:row-start-1 desktop:flex desktop:flex-col desktop:gap-8">
+    <div class="contents roomy:col-start-1 roomy:row-span-3 roomy:row-start-1 roomy:flex roomy:flex-col roomy:gap-8">
     <EmptyStateCallout v-if="!hasPlanned" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
     <div v-else-if="!pendingDays.length" class="rounded-2xl bg-card px-6 py-8 text-center">
       <h2 class="text-xl">{{ t('stamps.allDone.title') }}</h2>
@@ -150,7 +150,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </div>
     </div>
 
-    <details v-if="stampedCount" class="group rounded-2xl desktop:col-start-1 desktop:row-start-4">
+    <details v-if="stampedCount" class="group rounded-2xl roomy:col-start-1 roomy:row-start-4">
       <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl text-base marker:hidden [&::-webkit-details-marker]:hidden">
         <span>{{ t('stamps.stampedSection', { n: stampedCount }) }}</span>
         <PhCaretDown :size="16" aria-hidden="true" class="shrink-0 text-muted transition-transform duration-300 ease-emphasized group-open:rotate-180" />
@@ -166,7 +166,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
       </section>
     </details>
 
-    <section v-if="hasPlanned" class="flex flex-col gap-2 desktop:col-start-2 desktop:row-start-2 desktop:justify-self-stretch">
+    <section v-if="hasPlanned" class="flex flex-col gap-2 roomy:col-start-2 roomy:row-start-2 roomy:justify-self-stretch">
       <ActionButton :disabled="!concludeOpen" aria-describedby="conclude-hint" @click="conclude">
         <template #icon><PhBookBookmark :size="24" /></template>
         {{ t('stamps.conclude') }}

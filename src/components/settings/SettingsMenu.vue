@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle, PhDevices } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhUsers, PhArrowsClockwise, PhSparkle } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
@@ -20,7 +20,6 @@ const groups = computed(() => [
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
-    { to: '/settings/layout', icon: PhDevices, text: t('settings.menu.layout'), beta: true },
     { to: '/settings/language', icon: PhGlobe, text: t('settings.menu.region') },
     { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders'), beta: true },
   ] },

@@ -84,7 +84,7 @@ const openAdd = () => {
   sheetMode.value = 'add'; activityId.value = undefined; addOpen.value = true
 }
 useTripNavAction(openAdd) // round nav button = add activity
-useShortcutAction(openAdd) // desktop: N
+useShortcutAction(openAdd) // roomy: N
 const openEdit = (id: string) => { sheetMode.value = 'edit'; activityId.value = id; editOpen.value = true }
 
 // ---- to-dos
@@ -122,9 +122,9 @@ function toggleTodo(id: string) {
 </script>
 
 <template>
-  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 desktop:pb-12 desktop:grid desktop:grid-cols-[minmax(0,1fr)_360px] desktop:grid-rows-[auto_1fr] desktop:items-start desktop:gap-x-12">
+  <main v-if="trip && focus" class="relative flex flex-col gap-6 pb-[140px] pt-6 roomy:pb-12 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12">
 
-    <div class="flex flex-col gap-3 desktop:col-start-2 desktop:row-start-1">
+    <div class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
       <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
       <a
         v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
@@ -135,8 +135,8 @@ function toggleTodo(id: string) {
       </ActionButton>
     </div>
 
-    <!-- desktop: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
-    <section class="flex flex-col gap-6 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1" :aria-labelledby="'today-heading'">
+    <!-- roomy: main column = the day; right rail (360px, same on every trip tab) = ticket, ideas shortcut, to-dos -->
+    <section class="flex flex-col gap-6 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-labelledby="'today-heading'">
       <DayDial v-if="inShell" :trip="trip" :model-value="date" @update:model-value="picked = $event" />
       <div class="flex flex-col">
         <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
@@ -165,7 +165,7 @@ function toggleTodo(id: string) {
       </div>
     </section>
 
-    <section class="flex flex-col gap-3 desktop:col-start-2 desktop:row-start-2" aria-labelledby="todo-heading">
+    <section class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-2" aria-labelledby="todo-heading">
       <div class="mb-1 flex items-baseline justify-between gap-3">
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
         <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>
