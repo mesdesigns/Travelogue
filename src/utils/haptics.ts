@@ -21,8 +21,18 @@ function iosTap(kind: Kind) {
     label = document.createElement('label')
     label.append(input); host.append(label); document.body.append(host)
   }
-  label.click()
-  for (let i = 1; i < CLICKS[kind]; i++) setTimeout(() => label?.click(), i * 60)
+  // Clicking the label focuses the hidden input, which would pull the keyboard focus (and the next key press) away from
+  // whatever the user is on, e.g. the trip wheel with a hardware keyboard. Put the focus back where it was.
+  const tap = () => {
+    const was = document.activeElement as HTMLElement | null
+    label?.click()
+    const now = document.activeElement as HTMLElement | null
+    if (now === was) return
+    if (was && was !== document.body && was.isConnected) was.focus({ preventScroll: true })
+    else now?.blur()
+  }
+  tap()
+  for (let i = 1; i < CLICKS[kind]; i++) setTimeout(tap, i * 60)
 }
 
 export function haptic(kind: Kind = 'tick'): void {

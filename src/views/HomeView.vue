@@ -72,8 +72,8 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-3">
-          <AppLogo :size="40" />
-          <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+          <AppLogo :size="40" class="shrink-0" />
+          <h1 class="min-w-0 truncate font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         </div>
         <div class="flex items-center gap-3">
           <button type="button" data-testid="add-trip" class="press nudge-icon flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
@@ -108,8 +108,8 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-3">
-          <AppLogo :size="40" />
-          <h1 class="min-w-0 font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
+          <AppLogo :size="40" class="shrink-0" />
+          <h1 class="min-w-0 truncate font-display text-4xl leading-none text-ink">{{ t('common.app.name') }}</h1>
         </div>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
           <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />

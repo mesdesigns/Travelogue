@@ -138,11 +138,11 @@ test.describe('umbrella logo and favicon', () => {
 })
 
 test.describe('day chips and tickets', () => {
-  test('planner day chips: selected is brown, idle is beige', async ({ page }) => {
+  test('planner day dial: selected is brown, idle is beige', async ({ page }) => {
     await seed(page, [trip('t1', { colorIndex: 3 })])
     await page.goto('/#/trip/t1/planner')
-    const selected = page.locator('button[aria-pressed="true"][data-drop-date]').first()
-    const idle = page.locator('button[aria-pressed="false"][data-drop-date]').first()
+    const selected = page.locator('[role=option][aria-selected="true"][data-drop-date] > span').first() // the tile inside the dial option
+    const idle = page.locator('[role=option][aria-selected="false"][data-drop-date] > span').first()
     await expect(selected).toHaveCSS('background-color', 'rgb(51, 48, 46)')
     await expect(idle).toHaveCSS('background-color', 'rgb(227, 221, 213)')
   })
@@ -155,9 +155,12 @@ test.describe('day chips and tickets', () => {
     await expect(stub).toContainText('3–5 Jan 2030')
   })
   test('a selected chip springs in with the pop animation', async ({ page }) => {
+    await useDrawerLayout(page) // the Ideas chip is the phone layout; the day dial moves by its own motion
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
-    const chip = page.locator('button[aria-pressed="true"][data-drop-date]').first()
+    const chip = page.getByRole('button', { name: /^Ideas, \d+ saved/ })
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(await chip.evaluate((el) => getComputedStyle(el).animationName)).toBe('pop')
   })
 })
