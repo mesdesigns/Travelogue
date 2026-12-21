@@ -10,7 +10,6 @@ import { PhPlus, PhCaretDown, PhLightbulb, PhPencilSimple, PhCheck } from '@phos
 import TripStrip from '@/components/trip/TripStrip.vue'
 import TripCover from '@/components/trip/TripCover.vue'
 import { PhBed } from '@phosphor-icons/vue'
-import ActionButton from '@/components/ui/ActionButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import PlannerDayChip from '@/components/trip/PlannerDayChip.vue'
@@ -140,7 +139,6 @@ const openPlan = async () => {
   await nextTick()
   if (wide.value) panel.value?.focus(); else ideasOpen.value = true
 }
-const openAdd = openPlan
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 // The dock shortcut and desktop "N" follow the mode: view = add an activity, edit = the ideas.
@@ -286,7 +284,6 @@ function toggleTodo(id: string) {
           </section>
         </div>
         <EmptyStateCallout v-else :title="t('today.empty.title')" :body="t('today.empty.body')" />
-        <ActionButton data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
       </template>
 
       <!-- edit mode: the old Planner day -->
@@ -310,7 +307,6 @@ function toggleTodo(id: string) {
         <div v-if="!dayActivities.length && !drag" :data-drop-date="selected">
           <EmptyStateCallout :title="t('planner.emptyDay')" :body="t('planner.emptyDayHint')" />
         </div>
-        <ActionButton v-if="!drag" data-testid="add-activity" @click="openAdd"><template #icon><PhPlus :size="24" /></template>{{ t('today.empty.add') }}</ActionButton>
       </template>
 
       <!-- One control for both directions, at the end of the list: a quiet text row at rest, a filled Done while editing.
