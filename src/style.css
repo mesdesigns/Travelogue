@@ -251,10 +251,22 @@ body {
 /* Sliding indicator behind the top tabs. */
 .tab-indicator { transition: transform 0.45s var(--ease-spring); }
 
-/* Settings rows: on hover the row becomes a rounded card-deep tile (same family as the sidebar's current page) and the divider
-   strokes above and below it fade out, so stroke, fill and radius never fight. No veil here: the tint is the hover color. */
-.settings-row { transition: border-color 0.2s var(--ease-spring-soft), border-radius 0.2s var(--ease-spring-soft), --state-o 0.2s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }
+/* Settings rows: always a 12px-radius tile. The divider is a pseudo-element (not the border), so the radius never has to animate and the
+   line can fade on its own. Hover/focus raises a card-deep tile (same family as the sidebar's current page), the dividers above and below it
+   fade out, press deepens the tile and sinks the row a hair. No veil: the tint is the state color. */
+.settings-row { position: relative; border-radius: 12px; border-bottom-color: transparent; transition: background-color 0.25s var(--ease-spring-soft), scale 0.35s var(--ease-spring); }
+.settings-row::after { content: ""; position: absolute; inset-inline: 0; bottom: -1px; height: 1px; background-color: var(--color-accent); pointer-events: none; transition: opacity 0.2s var(--ease-spring-soft); }
+.settings-row.state:not(:disabled):not([aria-disabled="true"]):focus-visible { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); }
+.settings-row.state:not(:disabled):not([aria-disabled="true"]):focus-visible::after,
+.settings-row:has(+ .settings-row.state:not(:disabled):focus-visible)::after { opacity: 0; }
 @media (hover: hover) {
-  .settings-row:not(:disabled):not([aria-disabled="true"]):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); border-radius: 12px; border-bottom-color: transparent; }
-  .settings-row:has(+ .settings-row:not(:disabled):hover) { border-bottom-color: transparent; }
+  .settings-row.state:not(:disabled):not([aria-disabled="true"]):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); }
+  .settings-row.state:not(:disabled):not([aria-disabled="true"]):hover::after,
+  .settings-row:has(+ .settings-row.state:not(:disabled):not([aria-disabled="true"]):hover)::after { opacity: 0; }
+}
+.settings-row.state:not(:disabled):not([aria-disabled="true"]):active { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 85%, transparent); scale: 0.99; transition-duration: 0.08s; }
+/* Leading icons in toggle and radio rows drift a little on hover (translate only, icons never scale). */
+@media (hover: hover) {
+  .settings-row .row-icon { transition: translate 0.4s var(--ease-spring); }
+  .settings-row:hover .row-icon { translate: 2px 0; }
 }

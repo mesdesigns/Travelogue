@@ -51,7 +51,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
 <style scoped>
 /* Desktop column (`pills`): rows are rounded tiles with no divider strokes. The current page is a card-deep tile, hover is a lighter tint of
    the same color, so stroke, fill and radius never fight. */
-.menu-pills .settings-menu-row { border-radius: 12px; border-bottom-color: transparent; }
+.menu-pills .settings-menu-row::after { opacity: 0; }
 .menu-pills .settings-menu-row.router-link-active { background-color: var(--color-card-deep); }
 @media (hover: hover) {
   .menu-pills .settings-menu-row:not(.router-link-active):hover { --state-o: 0; background-color: color-mix(in srgb, var(--color-card-deep) 50%, transparent); }
