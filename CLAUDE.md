@@ -64,6 +64,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - App.vue writes `<html data-layout>`. CSS uses the `mobile:` `tablet:` `desktop:` `roomy:` variants from `style.css` (NOT `lg:`), so a forced layout works at any window size. Never use width media queries for layout decisions.
 - Desktop = `DesktopShell` (sidebar with trips, settings column inside Settings) + `DesktopTopBar` per screen (title, Today/Planner/Stamps tabs on trips, no dock, no back button except one level down in settings). Screens learn they are in the shell with `useInShell()`. Intro/join screens (`meta.public`) stay a single column.
 - Tablet has no Figma frames: it is the phone layout in a 760px column (dock stays 480px). Desktop frames: Figma nodes `321:5663` (main) and `343:4967` (settings).
+- No drawers on desktop: `BottomSheet` renders as a centered modal dialog with a close button (no grab handle, no swipe, scale-in) when the layout is `desktop`; phone and tablet keep the bottom sheet. The Planner's ideas drawer is the permanent `IdeasPanel` there. `tests/e2e/desktop-dialogs.spec.ts` covers it.
 - e2e: Auto-detection specs run with a mouse (desktop projects); forced-layout specs run everywhere. Specs that test phone-only UI (dock, drawers) must run on a phone or pin `layoutMode: 'mobile'` / a narrow window (`tests/helpers/viewport.ts`).
 
 ## Profile picture (added Dec 2026)
