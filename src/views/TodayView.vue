@@ -130,7 +130,11 @@ function toggleTodo(id: string) {
       <div class="flex flex-col">
         <h2 id="today-heading" class="text-base text-ink">{{ sectionTitle }}</h2>
         <p class="text-sm text-muted">{{ dateLabel }}</p>
-        <p v-if="focus.phase === 'before' && focus.daysToGo > 0" class="text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
+        <p v-if="trip.undated" class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          {{ t('today.heading.noDate') }}
+          <button type="button" data-testid="add-date" class="press inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" @click="tripOpen = true">{{ t('trips.addDates') }}</button>
+        </p>
+        <p v-else-if="focus.phase === 'before' && focus.daysToGo > 0" class="text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
         <p v-else-if="focus.phase === 'after'" class="text-sm text-muted">{{ t('today.heading.ended') }}</p>
       </div>
       <div v-if="activities.length" class="flex flex-col gap-3">

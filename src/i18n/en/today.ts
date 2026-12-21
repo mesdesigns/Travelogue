@@ -9,6 +9,7 @@ export default {
   heading: {
     first: 'Your first day', today: 'Today', planned: 'Next planned day', last: 'Your last planned day', date: '{date}',
     startsIn: 'Trip starts in {n} days | Trip starts tomorrow | Trip starts in {n} days',
+    noDate: "This trip doesn't have a date yet.",
     ended: 'This trip has ended',
   },
   nearest: 'Showing {date}, the nearest planned day.',
