@@ -189,3 +189,28 @@ body {
 .drop-zone.is-over { --frame-opacity: 1; --frame-color: var(--color-ink); }
 .drop-zone.is-over::before { opacity: 1; }
 
+
+/* ---- Desktop microinteractions (same springs as the rest of the app; reduced motion neutralises them globally) ---- */
+/* A link that becomes the current page (sidebar item, top tab) springs once, like .pop-selected. */
+.pop-current[aria-current="page"] { animation: pop 380ms var(--ease-spring); }
+/* Pointer devices only: tickets and cards rise a little under the mouse. Uses `translate`, so .press (transform) still works. */
+@media (hover: hover) {
+  .lift { transition: transform 0.4s var(--ease-spring), translate 0.4s var(--ease-spring), box-shadow 0.3s var(--ease-spring-soft), background-color 0.25s var(--ease-spring-soft); }
+  .lift:hover { translate: 0 -3px; box-shadow: 0 14px 28px #2b241d1f; }
+  .lift:active { translate: 0 0; box-shadow: 0 2px 6px #2b241d14; }
+  /* Icons in sidebar rows and buttons nudge on hover/focus: .nudge-icon on the row, .nudge on the icon. */
+  .nudge { transition: transform 0.4s var(--ease-spring), rotate 0.4s var(--ease-spring); }
+  .nudge-icon:hover .nudge-scale, .nudge-icon:focus-visible .nudge-scale { transform: scale(1.14); }
+  .nudge-icon:hover .nudge-turn, .nudge-icon:focus-visible .nudge-turn { rotate: 90deg; }
+  .nudge-icon:hover .nudge-spin, .nudge-icon:focus-visible .nudge-spin { rotate: 60deg; }
+}
+.nudge-icon:active .nudge { transition-duration: 0.08s; }
+/* Dialogs on desktop arrive with a small spring instead of rising from the bottom. */
+@keyframes dialog-in { from { scale: 0.94; opacity: 0; translate: 0 8px; } to { scale: 1; opacity: 1; translate: 0 0; } }
+.dialog-in { animation: dialog-in 420ms var(--ease-spring) backwards; }
+/* Rows in the shortcut list settle in one after another. */
+.key-row { animation: bump 240ms var(--ease-emphasized-decelerate) backwards; animation-delay: calc(var(--i, 0) * 28ms + 80ms); }
+/* Key caps: a small raised key that presses down with the real key (:active) and when its shortcut is used. */
+.keycap { display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center; padding: 0 0.5rem; border-radius: 0.5rem; background: var(--color-card); border: 1px solid var(--color-line); box-shadow: 0 2px 0 var(--color-line); font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+/* Sliding indicator behind the top tabs. */
+.tab-indicator { transition: transform 0.45s var(--ease-spring); }

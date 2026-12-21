@@ -184,6 +184,15 @@ test.describe('view booklet', () => {
     await expect(page).toHaveURL(/#\/$/)
   })
 
+  test('back returns to the screen you opened it from (Manage trips), home only when there is no history', async ({ page }) => {
+    await page.goto('/#/settings/trips')
+    await page.getByTestId('view-booklet').first().click()
+    await expect(page).toHaveURL(/#\/trip\/t1\/booklet$/)
+    await expect(page.getByTestId('view-booklet')).toHaveCount(0) // the booklet is on screen, not just in the address bar
+    await page.getByRole('button', { name: 'Back' }).first().click()
+    await expect(page).toHaveURL(/#\/settings\/trips$/)
+  })
+
   test('an open trip has no booklet and redirects to today', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [{ id: 't1', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-05', colorIndex: 0, activities: [], ideas: [], todos: [], createdAt: 1 }], selectedId: 't1' })))
     await page.goto('/#/trip/t1/booklet')

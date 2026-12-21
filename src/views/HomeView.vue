@@ -20,6 +20,7 @@ import { parseAvatar } from '@/utils/avatar'
 import { formatRange } from '@/utils/dates'
 import { orderTrips } from '@/utils/tripOrder'
 import { haptic } from '@/utils/haptics'
+import { useShortcutAction } from '@/composables/useShortcuts'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -28,6 +29,7 @@ const settings = useSettingsStore()
 const inShell = useInShell()
 const photo = computed(() => parseAvatar(settings.state.profile.avatar).image)
 const sheetOpen = ref(false)
+useShortcutAction(() => { sheetOpen.value = true }) // desktop: N
 const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.wheelSort))
 const byColor = computed(() => settings.state.wheelSort === 'color')
 function toggleSort() { settings.state.wheelSort = byColor.value ? 'date' : 'color'; haptic('select') }
@@ -47,8 +49,8 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
   <!-- Desktop (Figma): "Trips" top bar, booklets on the left, the trip wheel and Add trip on the right. -->
   <DesktopTopBar v-if="inShell" :title="t('home.trips')">
     <template #end>
-      <button type="button" data-testid="add-trip" class="press flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
-        <PhPlus :size="20" aria-hidden="true" />{{ t('home.addTrip') }}
+      <button type="button" data-testid="add-trip" class="press nudge-icon flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
+        <PhPlus :size="20" class="nudge nudge-turn" aria-hidden="true" />{{ t('home.addTrip') }}
       </button>
     </template>
   </DesktopTopBar>
@@ -58,7 +60,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <ul v-else class="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-5" data-testid="trip-grid">
         <li v-for="tr in ordered" :key="tr.id">
-          <RouterLink :to="{ name: 'today', params: { id: tr.id } }" class="press block rounded-3xl no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :aria-label="`${tr.destination}, ${status(tr)}`">
+          <RouterLink :to="{ name: 'today', params: { id: tr.id } }" class="press lift block rounded-3xl no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :aria-label="`${tr.destination}, ${status(tr)}`">
             <TripTicket :trip="tr" :title="tr.destination" :detail="status(tr)" :subtitle="tr.undated ? t('home.noDates') : formatRange(tr.start, tr.end)" />
           </RouterLink>
         </li>

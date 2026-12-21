@@ -17,6 +17,7 @@ import { useHideDock } from '@/composables/useDockHidden'
 import { useWideScreen } from '@/composables/useWideScreen'
 import { PhLightbulb } from '@phosphor-icons/vue'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatWeekdayDate, fromISO, todayISO } from '@/utils/dates'
@@ -68,6 +69,7 @@ const countOn = (d: string) => trip.value?.activities.filter((a) => a.date === d
 // The Planner is for rough ideas and time slots: activities are edited here, but only added from Today.
 const sheet = reactive<{ open: boolean; mode: 'edit' | 'idea'; activityId?: string; ideaId?: string }>({ open: false, mode: 'idea' })
 useTripNavAction(() => { if (wide.value) panel.value?.focus(); else ideasOpen.value = !ideasOpen.value })
+useShortcutAction(() => { if (wide.value) panel.value?.focus(); else ideasOpen.value = true }) // desktop: N
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 

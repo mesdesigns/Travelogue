@@ -81,7 +81,8 @@ function saveImages() {
   )
 }
 const savePdf = () => window.print()
-const goHome = () => router.push({ name: 'home' })
+// Back goes to where you came from (Manage trips, the passport map, the stamps screen); Home only when opened directly.
+const goHome = () => { if (window.history.state?.back) router.back(); else router.push({ name: 'home' }) }
 </script>
 
 <template>

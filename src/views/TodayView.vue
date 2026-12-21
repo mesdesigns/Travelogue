@@ -15,6 +15,7 @@ import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'
 import { useWideScreen } from '@/composables/useWideScreen'
 import { useTripNavAction } from '@/composables/useTripNav'
+import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
@@ -75,6 +76,7 @@ const openAdd = () => {
   sheetMode.value = 'add'; activityId.value = undefined; addOpen.value = true
 }
 useTripNavAction(openAdd) // round nav button = add activity
+useShortcutAction(openAdd) // desktop: N
 const openEdit = (id: string) => { sheetMode.value = 'edit'; activityId.value = id; editOpen.value = true }
 
 // ---- to-dos
