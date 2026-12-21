@@ -28,7 +28,7 @@ test.describe('closing drawers by tapping outside', () => {
     await expect(drawer).toBeVisible()
     await drawer.getByRole('heading', { name: 'Idea drawer' }).click() // inside: stays
     await expect(drawer).toBeVisible()
-    await page.getByRole('heading', { name: 'Planner' }).click() // outside
+    await page.getByRole('heading', { name: 'Days', level: 1 }).click() // outside
     await expect(drawer).toBeHidden()
   })
 

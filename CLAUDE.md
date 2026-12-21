@@ -94,3 +94,12 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Planner: `DayDial` is the day picker on every layout (the old day chips are gone). Its days carry `data-drop-date`, so dragging works; hovering another day for 0.5s while dragging turns the dial to it. Phones keep the Ideas chip beside the dial (drawer toggle + drop spot); the dial's prev/next buttons are hidden on phones (swipe or arrow keys instead).
 - Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
 - The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.
+
+## Days screen: Today + Planner merged (EXPERIMENT, branch `experiment/merged-days`)
+Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, and the per-tab dock shortcuts.
+- Two trip tabs: **Days** and **Stamps** (`days` / `stamps` routes). `/trip/:id/planner` redirects to `days?edit=1`; saved places with tab `today`/`planner` map to `days`. Stamping stays in Stamps only.
+- `views/DaysView.vue` has two modes on one screen: **view** (old Today: calm list grouped by part of the day, nothing draggable) and **edit** (old Planner: drop zones, drag, Ideas drawer on phones / `IdeasPanel` on wide layouts). The round pencil / check button (`data-testid="toggle-edit"`, labelled Edit / Done) switches; `data-mode` on `[data-testid=days-view]` says which.
+- The mode a visit opens in comes from `opensInEditMode` (`utils/planner.ts`, unit tested): before the trip or no dates = edit, during and after = view. Decided once on entry, never flipped live; the button always wins. `?edit=1` / `?ideas=1` (also while already on Days) switch to edit; Done removes them from the address.
+- Same layout in both modes so nothing jumps: `TripStrip` (slim trip row + accommodation icon) on every layout, the dial, the Ideas chip on phones (from view mode it enters edit and opens the drawer). Wide layouts stack the `IdeasPanel` under the strip in edit mode; to-dos sit in the same place in both.
+- Dock shortcut and desktop `N` follow the mode: view = add activity, edit = ideas (`daysMode` in `composables/useTripNav.ts` lets the dock name it). Desktop keys: `1` Days, `2` Stamps.
+- e2e: `tests/e2e/days.spec.ts` (mode defaults, no-jump measurement, shortcut label); the old today/planner specs were adapted, not dropped.

@@ -37,7 +37,7 @@ test('header and bottom nav do not move or remount when switching tabs', async (
   })
   const base = await read()
 
-  for (const name of ['Planner', 'Stamps', 'Today', 'Stamps', 'Planner']) {
+  for (const name of ['Stamps', 'Days', 'Stamps', 'Days']) {
     await nav.getByRole('link', { name }).click()
     await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
     await page.waitForTimeout(250)
@@ -59,6 +59,6 @@ test('the page never goes blank between tabs (no frame without a header)', async
     tick()
   })
   const nav = page.getByRole('navigation', { name: 'Trip navigation' })
-  for (const name of ['Planner', 'Stamps', 'Today']) { await nav.getByRole('link', { name }).click(); await page.waitForTimeout(300) }
+  for (const name of ['Stamps', 'Days', 'Stamps']) { await nav.getByRole('link', { name }).click(); await page.waitForTimeout(300) }
   expect(await page.evaluate(() => (window as any).__blank)).toBe(0)
 })

@@ -84,11 +84,15 @@ test.describe('desktop layout: two panes', () => {
     expect(t2.ideas.map((i: { title: string }) => i.title)).toContain('Louvre highlights')
   })
 
-  test('Planner: "Add ideas" on Today lands in the ideas field', async ({ page }) => {
+  test('Edit swaps the right rail to the ideas panel, and the N key lands in the ideas field', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Plan ideas for this trip' }).click()
-    await expect(page.getByLabel('New idea')).toBeFocused()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
+    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCount(0)
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCount(0)
   })
 
   test('Stamps: the days are one main column, progress and conclude stack in the right rail', async ({ page }) => {

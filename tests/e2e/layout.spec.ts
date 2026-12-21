@@ -47,10 +47,11 @@ test.describe('auto: the layout follows the device', () => {
     await paris.click()
     await paris.click()
     await expect(page).toHaveURL(/#\/trip\/t1$/)
-    await expect(page.getByTestId('top-tabs').getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('top-tabs').getByRole('link', { name: 'Days' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('dock')).toHaveCount(0) // the tabs live in the top bar
-    await page.getByTestId('top-tabs').getByRole('link', { name: 'Planner' }).click()
-    await expect(page).toHaveURL(/planner$/)
+    await expect(page.getByTestId('top-tabs').getByRole('link')).toHaveCount(2)
+    await page.evaluate(() => { location.hash = '#/trip/t1?edit=1' }) // the old planner address: edit mode, which stacks the ideas panel in the right rail
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
   })
 

@@ -6,10 +6,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhPlus, PhCaretDown, PhBed, PhLightbulb, PhPencilSimple, PhCheck } from '@phosphor-icons/vue'
+import { PhPlus, PhCaretDown, PhLightbulb, PhPencilSimple, PhCheck } from '@phosphor-icons/vue'
+import TripStrip from '@/components/trip/TripStrip.vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
-import TripTicketCard from '@/components/trip/TripTicketCard.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import PlannerDayChip from '@/components/trip/PlannerDayChip.vue'
 import ActivityPill from '@/components/trip/ActivityPill.vue'
@@ -34,7 +34,7 @@ import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
-import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, periodOf, PERIODS, tripDays, DEFAULT_PERIOD_TIME } from '@/utils/planner'
+import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, opensInEditMode, periodOf, PERIODS, tripDays, DEFAULT_PERIOD_TIME } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -75,9 +75,7 @@ const numberOf = (id: string) => dayActivities.value.findIndex((a) => a.id === i
 function defaultEditing() {
   if (route.query.edit === '1' || route.query.ideas === '1') return true // old planner links and "add ideas"
   const tr = trip.value
-  if (!tr) return false
-  if (tr.undated) return true
-  return focusDay(tr, todayISO()).phase === 'before' // planning time; during and after the trip the calm view is what you want
+  return tr ? opensInEditMode(tr, todayISO()) : false
 }
 const editing = ref(defaultEditing())
 const ideasOpen = ref(route.query.ideas === '1')
@@ -86,11 +84,26 @@ watch(editing, (e) => {
   if (!e) ideasOpen.value = false
 }, { immediate: true })
 onBeforeUnmount(() => { daysMode.value = 'view' })
-function toggleEditing() { haptic('tick'); editing.value = !editing.value }
-async function openIdeas() {
+function toggleEditing() {
+  haptic('tick')
+  editing.value = !editing.value
+  // Done also drops ?edit=1 / ?ideas=1 from the address, so a reload does not put you back in edit mode.
+  if (!editing.value && (route.query.edit || route.query.ideas)) void router.replace({ query: { ...route.query, edit: undefined, ideas: undefined } })
+}
+// A link to the old planner address (?edit=1) or to the ideas (?ideas=1) while you are already on Days switches the mode too.
+watch(() => [route.query.edit, route.query.ideas], async ([edit, ideas]) => {
+  if (edit !== '1' && ideas !== '1') return
   editing.value = true
+  if (ideas !== '1') return
   await nextTick()
   if (wide.value) panel.value?.focus(); else ideasOpen.value = true
+})
+/** The Ideas chip (phones) and "Plan ideas": from view mode they switch to edit mode and open the drawer in one go. */
+async function openIdeas() {
+  const wasEditing = editing.value
+  editing.value = true
+  await nextTick()
+  if (wide.value) panel.value?.focus(); else ideasOpen.value = wasEditing ? !ideasOpen.value : true
 }
 
 // ---- headings
@@ -206,31 +219,28 @@ function toggleTodo(id: string) {
     v-if="trip && focus" ref="root" data-testid="days-view" :data-mode="editing ? 'edit' : 'view'"
     class="relative flex flex-col gap-6 pb-[200px] pt-6 desktop:pb-16 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="drag ? 'select-none' : ''"
   >
-    <p class="sr-only" aria-live="polite">{{ editing ? t('days.modeEdit') : t('days.modeView') }}</p>
+    <p class="sr-only" aria-live="polite">{{ editing ? `${t('days.modeEdit')} ${t('days.editHint')}` : t('days.modeView') }}</p>
 
-    <!-- right rail, top: view = trip ticket, accommodation, ideas shortcut / edit = the ideas panel (desktop) -->
-    <div v-if="!editing" class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
-      <TripTicketCard :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')" @open="tripOpen = true" />
-      <a
-        v-if="accommodationUrl" :href="accommodationUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('trips.accommodation.openLabel')" data-testid="accommodation-link"
-        class="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-card px-4 text-base text-ink shadow-[inset_0_0_0_1px_var(--color-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-      ><PhBed :size="24" aria-hidden="true" />{{ t('trips.accommodation.open') }}</a>
-      <ActionButton data-testid="add-ideas" @click="openIdeas">
-        <template #icon><PhLightbulb :size="24" /></template>{{ wide ? t('today.addIdeasWide') : t('today.addIdeas') }}
-      </ActionButton>
+    <!-- the trip strip is the same on every layout and in both modes, so switching mode never moves what is below it.
+         Wide layouts: it tops the right rail, and edit mode stacks the ideas panel under it. -->
+    <div class="flex min-w-0 flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
+      <TripStrip
+        :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"
+        :accommodation-url="accommodationUrl" :accommodation-label="t('trips.accommodation.openLabel')" @open="tripOpen = true"
+      />
+      <IdeasPanel
+        v-if="wide && editing" ref="panel"
+        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
+        @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
+      />
     </div>
-    <IdeasPanel
-      v-else-if="wide" ref="panel" class="roomy:col-start-2 roomy:row-start-1"
-      :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas"
-      @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
-    />
 
     <!-- the day -->
     <section class="flex min-w-0 flex-col gap-6 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-label="heading">
-      <div class="flex items-start gap-3">
+      <div class="-mb-7 flex items-start gap-3"> <!-- the dial's box is taller than its arc -->
         <PlannerDayChip
-          v-if="editing && !wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
-          drop-ideas data-drawer-ignore :over="!!over?.ideas" class="mt-4" @click="ideasOpen = !ideasOpen"
+          v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+          :drop-ideas="editing" data-drawer-ignore :over="!!over?.ideas" class="mt-4" data-testid="ideas-chip" @click="openIdeas"
         />
         <DayDial :trip="trip" :model-value="selected" :over-date="overDay" @update:model-value="selected = $event" />
       </div>
@@ -239,10 +249,10 @@ function toggleTodo(id: string) {
         <TripDayHeader class="min-w-0 flex-1" :title="heading" :badge="badge" :color-index="trip.colorIndex" :color="trip.color" />
         <button
           type="button" data-testid="toggle-edit" :aria-pressed="editing"
-          class="press flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
-          :class="editing ? 'bg-ink text-on-accent' : 'bg-card-deep/70 text-ink'" @click="toggleEditing"
+          class="press flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink roomy:px-4"
+          :class="editing ? 'bg-ink text-on-accent' : 'bg-card-deep/70 text-ink'" :aria-label="editing ? t('days.done') : t('days.edit')" :title="editing ? t('days.done') : t('days.edit')" @click="toggleEditing"
         >
-          <component :is="editing ? PhCheck : PhPencilSimple" :size="20" aria-hidden="true" />{{ editing ? t('days.done') : t('days.edit') }}
+          <component :is="editing ? PhCheck : PhPencilSimple" :size="22" aria-hidden="true" /><span class="mobile:sr-only tablet:sr-only">{{ editing ? t('days.done') : t('days.edit') }}</span>
         </button>
       </div>
 
@@ -250,14 +260,11 @@ function toggleTodo(id: string) {
         {{ t('today.heading.noDate') }}
         <button type="button" data-testid="add-date" class="press inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" @click="tripOpen = true">{{ t('trips.addDates') }}</button>
       </p>
-      <p v-else-if="!editing && onFocusDay && focus.phase === 'before' && focus.daysToGo > 0" class="-mt-3 text-sm text-muted">{{ t('today.heading.startsIn', { n: focus.daysToGo }, focus.daysToGo) }}</p>
-      <p v-else-if="!editing && onFocusDay && focus.phase === 'after'" class="-mt-3 text-sm text-muted">{{ t('today.heading.ended') }}</p>
-      <p v-else-if="editing" class="-mt-3 text-sm text-muted">{{ t('days.editHint') }}</p>
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
       <!-- view mode: the day as a calm list, grouped by part of the day, nothing to drag -->
       <template v-if="!editing">
-        <div v-if="dayActivities.length" class="flex flex-col gap-6">
+        <div v-if="dayActivities.length" class="flex flex-col gap-6" role="group" :aria-label="t('today.activities')">
           <section v-for="p in PERIODS.filter((x) => periods[x].length)" :key="p" class="flex flex-col gap-3" :aria-label="t(`planner.period.${p}`)">
             <h3 class="text-base text-ink">{{ t(`planner.period.${p}`) }}</h3>
             <ul class="flex flex-col gap-3">
@@ -270,7 +277,7 @@ function toggleTodo(id: string) {
           <EmptyStateCallout :title="t('today.empty.title')" :body="t('today.empty.body')" />
           <div class="flex flex-wrap gap-3">
             <ActionButton class="min-w-0 flex-1" data-testid="add-activity" @click="openAdd">{{ t('today.empty.add') }}</ActionButton>
-            <ActionButton class="min-w-0 flex-1" @click="toggleEditing">{{ t('days.edit') }}</ActionButton>
+            <ActionButton class="min-w-0 flex-1" data-testid="plan-ideas" @click="openIdeas"><template #icon><PhLightbulb :size="24" /></template>{{ t('days.planIdeas') }}</ActionButton>
           </div>
         </div>
       </template>
