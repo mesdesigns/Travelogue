@@ -136,3 +136,13 @@ describe('to-dos sync with your devices, not the partner', () => {
     expect(s.byId(t.id)!.todos.map((x) => x.title).sort()).toEqual(['passport', 'tickets'])
   })
 })
+
+describe('private to-dos of a shared trip on a second device', () => {
+  it('arrive even when the partner edited the trip after the to-dos were written', () => {
+    localStorage.clear(); setActivePinia(createPinia()); const s = useTripsStore() // device B: has never seen this trip
+    // the partner's copy carries no to-dos and a newer edit time than the to-dos
+    s.adoptSharedTrip({ ...trip('shared1', 5000), shared: true })
+    s.applySnapshot(snap({ privateTodos: { shared1: { at: 1000, todos: [{ id: 'r1', title: 'tickets', done: false }] } } }))
+    expect(s.byId('shared1')!.todos.map((x) => x.title)).toEqual(['tickets'])
+  })
+})

@@ -9,6 +9,8 @@ import BackButton from '@/components/ui/BackButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import BackupNotice from '@/components/settings/BackupNotice.vue'
 import PassportCard from '@/components/settings/PassportCard.vue'
+import PartnerAvatar from '@/components/settings/PartnerAvatar.vue'
+import { PhCaretRight, PhUsers } from '@phosphor-icons/vue'
 import ProfileAvatar from '@/components/settings/ProfileAvatar.vue'
 import AvatarSheet from '@/components/settings/AvatarSheet.vue'
 import { cleanDisplayName, DISPLAY_NAME_MAX } from '@/utils/avatar'
@@ -50,7 +52,8 @@ function back() {
     <div class="flex w-full flex-col @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6" :class="account && 'gap-2'">
       <PassportCard :rounded="account ? 'all' : 'top'" class="@3xl:rounded-3xl" />
       <BackupNotice v-if="!account" class="@3xl:justify-center @3xl:rounded-3xl" />
-      <div v-else class="flex items-center gap-3 rounded-3xl bg-card-deep px-3 py-5">
+      <div v-else class="flex flex-col gap-4 rounded-3xl bg-card-deep px-3 py-5">
+       <div class="flex items-center gap-3">
         <button type="button" class="press relative shrink-0 rounded-full outline-offset-2 hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-ink)_12%,transparent)]" :aria-label="t('settings.profile.changePicture')" data-testid="avatar-button" @click="pictureOpen = true">
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="72" class="min-[390px]:hidden" />
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="avatarName" :size="94" class="max-[389px]:hidden" />
@@ -62,6 +65,17 @@ function back() {
             <span class="size-2.5 shrink-0 rounded-full" :class="account ? 'bg-trip-3' : 'bg-scrollbar'" role="img" :aria-label="account ? t('settings.profile.connected') : t('settings.profile.notConnected')" />
           </p>
         </div>
+       </div>
+        <!-- The travel partner lives in the profile card: their picture and status, one tap to the partner page -->
+        <RouterLink to="/settings/partner" class="press flex min-h-[56px] items-center gap-3 rounded-2xl bg-card px-3 py-2" data-testid="partner-link">
+          <PartnerAvatar v-if="settings.state.partner" :size="40" />
+          <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-card-deep" aria-hidden="true"><PhUsers :size="24" /></span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-base font-medium text-ink">{{ settings.state.partner?.name || t('settings.menu.partner') }}</span>
+            <span class="truncate text-xs font-medium text-muted">{{ settings.state.partner ? t('settings.partner.joined') : t('settings.partner.noneDesc') }}</span>
+          </span>
+          <PhCaretRight :size="20" class="shrink-0 text-muted" aria-hidden="true" />
+        </RouterLink>
       </div>
     </div>
 

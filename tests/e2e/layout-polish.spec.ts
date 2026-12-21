@@ -48,6 +48,16 @@ test('partner picture shows on shared trips and in the settings menu', async ({ 
   await expect(page.getByTestId('partner-avatar-small').first()).toBeAttached()
 })
 
+test('the travel partner sits inside the profile card, not in the menu', async ({ page }) => {
+  await seed(page, { onboarded: true, account: { name: 'a@b.c', server: 'x.example.com' }, partner: { name: 'Sam', avatar: PIC } })
+  await page.goto('/#/settings')
+  const link = page.getByTestId('partner-link')
+  await expect(link).toContainText('Sam')
+  await expect(page.getByRole('link', { name: 'Travel partner' })).toHaveCount(0)
+  await link.click()
+  await expect(page).toHaveURL(/#\/settings\/partner/)
+})
+
 test('settings: the passport and account cards sit side by side on a wide desktop window', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await seed(page, { onboarded: true, layoutMode: 'desktop' })

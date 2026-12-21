@@ -104,7 +104,8 @@ export const useTripsStore = defineStore('trips', () => {
     deleted.value = { ...next.deleted }
     for (const t of mine.filter(privateList)) { // private to-dos of shared trips come from your other devices
       const r = next.privateTodos?.[t.id]
-      if (r && r.at > todosAt(t)) { t.todos = r.todos; t.todosUpdatedAt = r.at; todoSigs.set(t.id, JSON.stringify(r.todos)) }
+      const neverHadTodos = t.todosUpdatedAt === undefined && t.todos.length === 0 // e.g. a partner's copy just arrived: nothing here to lose, whatever its edit time
+      if (r && (neverHadTodos || r.at > todosAt(t))) { t.todos = r.todos; t.todosUpdatedAt = r.at; todoSigs.set(t.id, JSON.stringify(r.todos)) }
     }
     if (selectedId.value && !trips.value.some((t) => t.id === selectedId.value)) selectedId.value = null
   }
