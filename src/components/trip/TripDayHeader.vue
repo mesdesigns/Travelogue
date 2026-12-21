@@ -1,8 +1,13 @@
 <script setup lang="ts">
-// Figma: trip-day-header — plain heading text for a day: the day ("1st day", "Day 3", "Today") and the date.
-defineProps<{ title: string; badge?: string; colorIndex?: number; color?: string }>()
+import { tripColor } from '@/utils/tripColor'
+import { onColor } from '@/utils/brand'
+// Figma: trip-day-header — date heading with a trip-colored pill ("1st day", "Day 3", "Today").
+const props = defineProps<{ title: string; badge?: string; colorIndex: number; color?: string }>()
 </script>
 
 <template>
-  <h2 class="text-base text-ink"><span v-if="badge" class="font-extrabold">{{ badge }}</span><span v-if="badge" aria-hidden="true"> · </span><span v-if="badge" class="sr-only">, </span>{{ title }}</h2>
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="text-base text-ink">{{ title }}</h2>
+    <span v-if="badge" class="shrink-0 rounded-full px-3 py-1 text-sm font-extrabold" :style="{ background: tripColor(props), color: onColor(tripColor(props)) }">{{ badge }}</span>
+  </div>
 </template>
