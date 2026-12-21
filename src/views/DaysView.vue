@@ -243,7 +243,7 @@ function toggleTodo(id: string) {
       </div>
       <TripStrip
         v-else :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"
-        :accommodation-url="accommodationUrl" :accommodation-label="t('trips.accommodation.openLabel')" @open="tripOpen = true"
+        :accommodation-url="accommodationUrl" :accommodation-label="t('trips.accommodation.openLabel')" :accommodation-text="t('trips.accommodation.open')" @open="tripOpen = true"
       />
       <IdeasPanel
         v-if="wide && editing" ref="panel"
