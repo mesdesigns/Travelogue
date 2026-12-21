@@ -45,17 +45,19 @@ test.describe('desktop shortcuts', () => {
     await expect(page.getByTestId('top-tabs')).toBeVisible()
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     // The screen registers its action when it mounts (after the page fade), so retry the key until it is there.
-    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByRole('dialog')).toBeVisible({ timeout: 500 }) }).toPass()
+    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible({ timeout: 500 }) }).toPass()
     await page.keyboard.press('Escape')
     await page.goto('/#/trip/t1') // Paris starts in 3 days: edit mode, so N goes to the ideas field
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByLabel('New idea')).toBeFocused({ timeout: 500 }) }).toPass()
+    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByLabel('What do you want to do?')).toBeFocused({ timeout: 500 }) }).toPass()
   })
 
   test('keys are ignored while typing and while a dialog is open', async ({ page }) => {
     await open(page, '/#/trip/t2')
-    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByRole('dialog')).toBeVisible({ timeout: 500 }) }).toPass()
+    await expect(page.getByTestId('top-tabs')).toBeVisible()
+    await page.getByRole('button', { name: 'Edit trip' }).click() // a real dialog
     const dlg = page.getByRole('dialog')
+    await expect(dlg).toBeVisible()
     await page.keyboard.press('2') // a dialog is open: no tab switch
     await expect(page).toHaveURL(/\/trip\/t2$/)
     await page.keyboard.press('Escape')

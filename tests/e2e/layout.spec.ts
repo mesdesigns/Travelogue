@@ -52,7 +52,7 @@ test.describe('auto: the layout follows the device', () => {
     await expect(page.getByTestId('top-tabs').getByRole('link')).toHaveCount(2)
     await page.evaluate(() => { location.hash = '#/trip/t1?edit=1' }) // the old planner address: edit mode, which stacks the ideas panel in the right rail
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
   })
 
   test('medium window: a roomier single column, dock, no sidebar', async ({ page }) => {

@@ -46,6 +46,8 @@ test.describe('Days: which mode it opens in', () => {
     expect(await mode(page)).toBe('view')
     await toggle(page).click()
     expect(await mode(page)).toBe('edit')
+    const close = page.getByRole('button', { name: 'Close plan drawer' }) // Edit plan opens the plan drawer on phones; it sits over Done
+    if (await close.count()) await close.click()
     await toggle(page).click()
     expect(await mode(page)).toBe('view')
   })
@@ -68,7 +70,7 @@ test.describe('Days: which mode it opens in', () => {
     await seed(page)
     await page.goto('/#/trip/t1?ideas=1')
     expect(await mode(page)).toBe('edit')
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
   })
 })
 
@@ -132,13 +134,13 @@ test.describe('Days: switching mode keeps the screen still', () => {
     await expect(page.locator('[data-drop-period]').first()).toBeVisible()
   })
 
-  test('the dock shortcut follows the mode (add activity, then the idea drawer)', async ({ page }) => {
+  test('the dock shortcut follows the mode (it opens the plan drawer in both modes)', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const tab = page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]')
-    await expect(tab).toHaveAccessibleDescription(/to Add activity/)
+    await expect(tab).toHaveAccessibleDescription(/to Open the plan drawer/)
     await toggle(page).click()
-    await expect(tab).toHaveAccessibleDescription(/to Open idea drawer/)
+    await expect(tab).toHaveAccessibleDescription(/to Open the plan drawer/)
   })
 
   test('stamping stays in Stamps: the Days list has no stamp controls', async ({ page }) => {

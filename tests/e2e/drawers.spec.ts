@@ -24,9 +24,9 @@ test.describe('closing drawers by tapping outside', () => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Idea drawer' })
+    const drawer = page.getByRole('region', { name: 'Plan' })
     await expect(drawer).toBeVisible()
-    await drawer.getByRole('heading', { name: 'Idea drawer' }).click() // inside: stays
+    await drawer.getByRole('heading', { name: 'Plan' }).click() // inside: stays
     await expect(drawer).toBeVisible()
     await page.getByRole('heading', { name: 'Days', level: 1 }).click() // outside
     await expect(drawer).toBeHidden()
@@ -36,18 +36,18 @@ test.describe('closing drawers by tapping outside', () => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
     await page.getByRole('button', { name: /^Ideas, 1 saved/ }).click()
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeHidden()
     await page.getByRole('button', { name: /^Ideas, 1 saved/ }).click()
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
   })
 
   test('the idea drawer does not close while an idea is being dragged or scrolled', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Idea drawer' })
+    const drawer = page.getByRole('region', { name: 'Plan' })
     await expect(drawer).toBeVisible()
     await page.mouse.move(200, 150); await page.mouse.down(); await page.mouse.move(200, 220, { steps: 6 }); await page.mouse.up() // a scroll, not a tap
     await expect(drawer).toBeVisible()

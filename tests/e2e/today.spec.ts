@@ -29,12 +29,9 @@ test.describe('today', () => {
     await page.goto('/#/trip/t1')
     await expect(page.getByRole('button', { name: 'Profile and settings' })).toHaveCount(0)
     await dockShortcut(page)
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    // starts in the current part of the day (evening) so a spontaneous plan is ready to save
-    await expect(dialog.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '19:00')
-    await expect(dialog.getByRole('button', { name: 'Evening' })).toHaveAttribute('aria-pressed', 'true')
-    await dialog.getByLabel('What are you doing?').fill('Night market')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Night market at 19:00')
+    await drawer.getByTestId('add-to-day').click()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Night market', date: plus(0), time: '19:00' })
 
     await page.getByRole('button', { name: 'Back' }).click()
@@ -43,12 +40,16 @@ test.describe('today', () => {
     await expect(page.getByRole('heading', { name: 'You', level: 1 })).toBeVisible()
   })
 
-  test('the dock shortcut in the morning adds an activity without a time', async ({ page }) => {
+  test('an activity added from the plan drawer without a time has none', async ({ page }) => {
     await seed(page, makeTrip())
-    await page.clock.install({ time: new Date(new Date().setHours(8, 0, 0, 0)) })
     await page.goto('/#/trip/t1')
     await dockShortcut(page)
-    await expect(page.getByRole('dialog', { name: 'Add activity' }).getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '')
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Breakfast')
+    await drawer.getByTestId('add-to-day').click()
+    const added = (await stored(page)).activities[0]
+    expect(added.title).toBe('Breakfast')
+    expect(added.time).toBeUndefined()
   })
 
   test('the header badge shows only the destination; the ticket carries the dates with the year', async ({ page }) => {
@@ -153,11 +154,12 @@ test.describe('today', () => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1')
     await page.getByRole('button', { name: 'Add activity' }).first().click()
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    await dialog.getByLabel('What are you doing?').fill('Walk by the Seine')
-    await dialog.getByRole('radio', { name: 'Nature & outdoors' }).click()
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
-    await expect(page.getByRole('group', { name: 'Activities' })).toContainText('Walk by the Seine')
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Walk by the Seine')
+    await drawer.getByRole('radio', { name: 'Nature & outdoors' }).click()
+    await drawer.getByTestId('add-to-day').click()
+    await expect(page.getByRole('list', { name: 'Morning' }).or(page.getByRole('list', { name: 'Afternoon' })).or(page.getByRole('list', { name: 'Evening' })).or(page.getByRole('list', { name: 'Activities' }))).toBeAttached()
+    await expect(page.getByText('Walk by the Seine').first()).toBeVisible()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'nature', date: plus(0) })
   })
 
@@ -178,7 +180,7 @@ test.describe('today', () => {
     // the Ideas chip switches to edit mode and opens the drawer in one tap
     await page.getByRole('button', { name: /^Ideas, \d+ saved$/ }).click()
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
   })
 
   test('navbar has two tabs: Days and Stamps', async ({ page }) => {

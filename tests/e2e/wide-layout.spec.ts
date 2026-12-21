@@ -47,14 +47,14 @@ test.describe('desktop layout: two panes', () => {
   test('Planner: ideas are a permanent pane (no chip, no drawer); adding and dragging work from it', async ({ page, browserName }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Ideas, \d+ saved$/ })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Close plan drawer' })).toHaveCount(0) // no drawer on wide screens
 
-    await page.getByLabel('New idea').fill('Seine river cruise')
-    await page.getByRole('button', { name: 'Add idea' }).click()
+    await page.getByLabel('What do you want to do?').fill('Seine river cruise')
+    await page.getByRole('button', { name: 'Save as idea' }).click()
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(2)
-    await expect(page.getByLabel('New idea')).toBeFocused()
+    await expect(page.getByLabel('What do you want to do?')).toBeFocused()
 
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     const card = page.getByRole('button', { name: /Louvre highlights/ })
@@ -63,7 +63,7 @@ test.describe('desktop layout: two panes', () => {
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
     await page.mouse.move(c.x - 40, c.y + 40, { steps: 4 })
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible() // the pane stays put while dragging
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible() // the pane stays put while dragging
     await page.mouse.move(d.x + 20, d.y + 20, { steps: 8 })
     await page.mouse.up()
     const t = await stored(page)
@@ -88,11 +88,11 @@ test.describe('desktop layout: two panes', () => {
     await seed(page)
     await page.goto('/#/trip/t1')
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
     await page.getByTestId('toggle-edit').click()
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
     await page.getByTestId('toggle-edit').click()
-    await expect(page.getByRole('region', { name: 'Ideas' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
   })
 
   test('Stamps: the days are one main column, progress and conclude stack in the right rail', async ({ page }) => {

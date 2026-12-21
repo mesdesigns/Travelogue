@@ -20,7 +20,7 @@ test.describe('Days on desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test.beforeEach(({}, info) => { test.skip(!/desktop/.test(info.project.name), 'mouse devices only') })
 
-  test('the right rail shows the trip cover from Home, with a small accommodation button beside it', async ({ page }) => {
+  test('the right rail shows the trip cover from Home, with the accommodation link as a full-width row under it', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const cover = page.getByTestId('trip-cover')
@@ -29,8 +29,8 @@ test.describe('Days on desktop', () => {
     await expect(page.getByTestId('trip-strip')).toHaveCount(0) // the slim strip is for phones and tablets
     const link = page.getByTestId('accommodation-link')
     const a = (await link.boundingBox())!, c = (await cover.boundingBox())!
-    expect(a.width).toBeGreaterThanOrEqual(44); expect(a.width).toBeLessThanOrEqual(64)
-    expect(a.x).toBeGreaterThan(c.x + c.width - 4) // beside the cover
+    expect(Math.abs(a.width - c.width)).toBeLessThan(2) // same width as the cover
+    expect(a.y).toBeGreaterThan(c.y + c.height - 4) // under the cover
     await cover.click()
     await expect(page.getByRole('dialog')).toBeVisible() // the cover opens trip editing
   })

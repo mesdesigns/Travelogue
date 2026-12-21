@@ -5,7 +5,7 @@ export const ideasChip = (page: Page) => page.getByRole('button', { name: /^Idea
 /** Clicks the chip and waits for the drawer to finish sliding in, so positions measured afterwards are final. */
 export async function openIdeas(page: Page) {
   await ideasChip(page).click()
-  const drawer = page.getByRole('region', { name: 'Idea drawer' })
+  const drawer = page.getByRole('region', { name: 'Plan' })
   await drawer.waitFor()
   await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))))
 }
@@ -27,4 +27,15 @@ export async function dockSwipeUp(page: Page, { hold = 320, rise = 90 } = {}) {
   await page.mouse.move(x, y - rise / 2, { steps: 4 })
   await page.mouse.move(x, y - rise, { steps: 4 })
   await page.mouse.up()
+}
+
+/** Adds an activity to the shown day through the plan drawer (opened with the dock shortcut), then closes the drawer. */
+export async function addViaPlanDrawer(page: Page, text: string) {
+  await dockShortcut(page)
+  const drawer = page.getByRole('region', { name: 'Plan' })
+  await drawer.waitFor()
+  await drawer.getByLabel('What do you want to do?').fill(text)
+  await drawer.getByTestId('add-to-day').click()
+  await page.keyboard.press('Escape')
+  await drawer.waitFor({ state: 'hidden' })
 }

@@ -37,7 +37,8 @@ import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
-import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, opensInEditMode, periodOf, PERIODS, tripDays, DEFAULT_PERIOD_TIME } from '@/utils/planner'
+import type { Category } from '@/types'
+import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, opensInEditMode, PERIODS, tripDays } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -90,7 +91,8 @@ watch(editing, (e) => {
 onBeforeUnmount(() => { daysMode.value = 'view' })
 function toggleEditing() {
   haptic('tick')
-  editing.value = !editing.value
+  if (!editing.value) { void openPlan(); return } // Edit plan: edit mode and the plan drawer open together
+  editing.value = false
 
   // Done also drops ?edit=1 / ?ideas=1 from the address, so a reload does not put you back in edit mode.
   if (!editing.value && (route.query.edit || route.query.ideas)) void router.replace({ query: { ...route.query, edit: undefined, ideas: undefined } })
@@ -133,18 +135,24 @@ const ticketSubtitle = computed(() => (trip.value?.undated ? t('trips.addDates')
 // ---- sheets: one sheet for adding and editing activities and for ideas
 const sheet = reactive<{ open: boolean; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; time?: string }>({ open: false, mode: 'add' })
 const tripOpen = ref(false)
-const openAdd = () => {
-  const now = new Date()
-  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  // Something concrete you want to do soon: on a trip day it starts in the current part of the day.
-  const time = focus.value?.phase === 'during' && onFocusDay.value ? DEFAULT_PERIOD_TIME[periodOf(clock)] : undefined
-  Object.assign(sheet, { open: true, mode: 'add', activityId: undefined, ideaId: undefined, time })
+/** Adding an activity and the idea drawer are one drawer now: it opens in edit mode (bottom drawer on phones, the permanent panel on wide screens). */
+const openPlan = async () => {
+  editing.value = true
+  await nextTick()
+  if (wide.value) panel.value?.focus(); else ideasOpen.value = true
+}
+const openAdd = openPlan
+/** The drawer's "Add to <day>": the sentence becomes an activity on the shown day (a time in it, like "at 17:30", is kept). */
+function addActivityHere(title: string, category: Category, time?: string) {
+  if (!selected.value) return
+  store.addActivity(props.id, { title, category, date: selected.value, time })
+  toast.show(t('planner.sheet.added'))
 }
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 // The dock shortcut and desktop "N" follow the mode: view = add an activity, edit = the ideas.
-useTripNavAction(() => { if (!editing.value) openAdd(); else if (wide.value) panel.value?.focus(); else ideasOpen.value = !ideasOpen.value })
-useShortcutAction(() => { if (!editing.value) openAdd(); else if (wide.value) panel.value?.focus(); else ideasOpen.value = true })
+useTripNavAction(() => { if (editing.value && !wide.value && ideasOpen.value) ideasOpen.value = false; else void openPlan() })
+useShortcutAction(() => { void openPlan() })
 
 // ---- drag & drop (edit mode only: nothing is draggable in view mode)
 const root = ref<HTMLElement | null>(null)
@@ -247,8 +255,8 @@ function toggleTodo(id: string) {
       />
       <IdeasPanel
         v-if="wide && editing" ref="panel"
-        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
-        @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
+        :ideas="trip.ideas" :day-label="heading" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
+        @add="(title, c, text) => actions.addIdea(title, c, text)" @add-activity="addActivityHere" @open-idea="openIdea"
       />
     </div>
 
@@ -350,8 +358,8 @@ function toggleTodo(id: string) {
 
     <IdeasDrawer
       v-if="editing && !wide"
-      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
-      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
+      :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :day-label="heading" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
+      @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @add-activity="addActivityHere" @open-idea="openIdea"
     />
 
     <AddActivitySheet

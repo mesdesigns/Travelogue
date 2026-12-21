@@ -62,8 +62,9 @@ test.describe('planner', () => {
     await expect(page.getByRole('button', { name: 'Add activity' })).toBeVisible()
     await expect(page.getByText('Drag an idea here from your ideas.')).toBeVisible()
     await page.getByRole('button', { name: 'Add activity' }).click()
-    await page.getByRole('dialog', { name: 'Add activity' }).getByLabel('What are you doing?').fill('Late snack')
-    await page.getByRole('dialog', { name: 'Add activity' }).getByRole('button', { name: 'Add to plan' }).click()
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Late snack')
+    await drawer.getByTestId('add-to-day').click()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Late snack', date: plus(0) })
   })
 
@@ -98,11 +99,11 @@ test.describe('planner', () => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Idea drawer' })
-    await expect(drawer.getByText('Hold and drag to plan')).toBeVisible()
-    await drawer.getByLabel('New idea').fill('Seine river cruise')
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await expect(drawer.getByText('Hold an idea and drag it to plan')).toBeVisible()
+    await drawer.getByLabel('What do you want to do?').fill('Seine river cruise')
     await drawer.getByRole('radio', { name: 'Events' }).click()
-    await drawer.getByRole('button', { name: 'Add idea' }).click()
+    await drawer.getByRole('button', { name: 'Save as idea' }).click()
     await expect(drawer.getByRole('button', { name: /Seine river cruise/ })).toBeVisible()
     expect((await stored(page)).ideas[0]).toMatchObject({ title: 'Seine river cruise', category: 'events' })
     await page.reload()
@@ -123,7 +124,7 @@ test.describe('planner', () => {
     const card = page.getByRole('button', { name: /Louvre highlights/ })
     const chip = page.locator(`[data-drop-date="${plus(2)}"]`)
     const c = (await card.boundingBox())!, d = (await chip.boundingBox())!
-    const drawerBox = page.getByRole('region', { name: 'Idea drawer' })
+    const drawerBox = page.getByRole('region', { name: 'Plan' })
     const fullHeight = (await drawerBox.boundingBox())!.height
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
@@ -139,7 +140,7 @@ test.describe('planner', () => {
     // and back: select that day, drag the activity onto the Ideas chip
     await chip.click()
     // tapping the day chip is an outside tap and slides the drawer away by itself
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
     const pill = page.getByRole('button', { name: /Louvre highlights/ })
     const p = (await pill.boundingBox())!, ideasChip = (await page.getByRole('button', { name: /^Ideas, / }).boundingBox())!
     await page.mouse.move(p.x + 30, p.y + 20)
@@ -169,7 +170,7 @@ test.describe('planner', () => {
     await touch('touchStart', sx, sy)
     await page.waitForTimeout(450) // long press
     await touch('touchMove', sx + 5, sy - 30)
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '0.5')
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCSS('opacity', '0.5')
     for (let i = 1; i <= 10; i++) { await touch('touchMove', sx + (chip.x + 20 - sx) * i / 10, sy - 30 + (chip.y + 20 - sy + 30) * i / 10); await page.waitForTimeout(16) }
     await touch('touchEnd')
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(0)
@@ -194,7 +195,7 @@ test.describe('planner', () => {
     for (let i = 1; i <= 8; i++) { await touch('touchMove', card.x + 100 - i * 20, card.y + 20); await page.waitForTimeout(16) }
     await touch('touchEnd')
     await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(20)
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCSS('opacity', '1')
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCSS('opacity', '1')
     expect((await stored(page)).ideas).toHaveLength(12)
   })
 
@@ -221,7 +222,7 @@ test.describe('planner', () => {
       (window as unknown as { __vv: typeof vv }).__vv = vv
     })
     await page.goto('/#/trip/t1/planner?ideas=1')
-    const field = page.getByLabel('New idea')
+    const field = page.getByLabel('What do you want to do?')
     await field.focus()
     await page.evaluate(() => { const vv = (window as any).__vv; vv.height = 667 - 300; vv.dispatchEvent(new Event('resize')) })
     await expect.poll(() => field.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 300)
@@ -229,7 +230,7 @@ test.describe('planner', () => {
     await page.evaluate(() => { const vv = (window as any).__vv; vv.height = 667; vv.dispatchEvent(new Event('resize')) })
     // the drawer is still open, so the dock stays out of the way; closing the drawer brings it back
     await expect(page.getByRole('navigation', { name: 'Trip navigation' })).not.toBeInViewport()
-    await page.getByRole('button', { name: 'Close idea drawer' }).click()
+    await page.getByRole('button', { name: 'Close plan drawer' }).click()
     await expect(page.getByRole('navigation', { name: 'Trip navigation' })).toBeInViewport()
   })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { PhLightbulb, PhPlus } from '@phosphor-icons/vue'
+import { PhCalendarPlus, PhLightbulb, PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
@@ -9,10 +9,10 @@ import { useIdeaForm } from '@/composables/useIdeaForm'
 // Wide screens: the idea drawer's content as a permanent pane next to the days, so ideas are always one drag away.
 // It is also the drop spot for turning an activity back into an idea (data-drop-ideas).
 // `accepting` = an activity is being dragged somewhere (the panel shows it can take it); `over` = it is right above the panel.
-defineProps<{ ideas: Idea[]; draggingId?: string; over?: boolean; accepting?: boolean }>()
-const emit = defineEmits<{ add: [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
+defineProps<{ ideas: Idea[]; draggingId?: string; over?: boolean; accepting?: boolean; dayLabel?: string }>()
+const emit = defineEmits<{ add: [title: string, category: Category, time?: string]; 'add-activity': [title: string, category: Category, time?: string]; 'open-idea': [id: string] }>()
 const { t } = useI18n()
-const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
+const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time), (title, c, time) => emit('add-activity', title, c, time))
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
@@ -29,7 +29,7 @@ defineExpose({ focus: () => input.value?.focus() })
       </div>
       <p class="text-sm text-on-dark-muted">{{ t('planner.panel.hint') }}</p>
     </div>
-    <form class="flex items-end gap-2" novalidate @submit.prevent="submit">
+    <form class="flex items-end gap-2" novalidate @submit.prevent="submit()">
       <label class="min-w-0 flex-1">
         <span class="sr-only">{{ t('planner.drawer.fieldLabel') }}</span>
         <input
@@ -43,6 +43,9 @@ defineExpose({ focus: () => input.value?.focus() })
         <PhPlus :size="24" aria-hidden="true" />
       </button>
     </form>
+    <button type="button" class="press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-on-accent px-4 text-base font-medium text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-on-accent" data-testid="add-to-day" @click="submit(true)">
+              <PhCalendarPlus :size="22" aria-hidden="true" />{{ t('planner.drawer.addToDay', { day: dayLabel }) }}
+            </button>
     <p v-if="changed" class="-my-2 text-xs text-on-dark-muted" role="status" aria-live="polite" data-testid="idea-preview">{{ t('planner.drawer.preview', { idea: preview }) }}</p>
     <CategoryChips :model-value="finalCategory" dark icon-only @update:model-value="pick" />
     <!-- one idea per line; a long list scrolls inside the panel instead of pushing the to-dos away -->

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { dockShortcut } from '../helpers/dock'
+import { addViaPlanDrawer } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -23,18 +23,18 @@ test.describe('activity links', () => {
   test('a link is checked before it is saved', async ({ page }) => {
     await seed(page, base())
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    await dialog.getByLabel('What are you doing?').fill('Louvre')
+    await addViaPlanDrawer(page, 'Louvre')
+    await page.getByRole('button', { name: /Louvre/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit activity' })
     await dialog.getByLabel('Link (optional)').fill('louvre museum')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByRole('alert')).toContainText('Enter a web address')
-    expect((await stored(page)).activities).toHaveLength(0) // nothing saved with a bad link
+    expect((await stored(page)).activities[0].link).toBeUndefined() // nothing saved with a bad link
     await dialog.getByLabel('Link (optional)').fill('javascript:alert(1)')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByRole('alert')).toContainText('Enter a web address')
     await dialog.getByLabel('Link (optional)').fill('maps.google.com/?q=louvre')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Louvre', link: 'https://maps.google.com/?q=louvre' })
   })
 
