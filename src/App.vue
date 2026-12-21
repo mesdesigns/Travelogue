@@ -31,6 +31,11 @@ const inShell = computed(() => isDesktop.value && route.matched.length > 0 && !r
 provideShell(inShell)
 // Tablet: trip screens use two panes, so their column is wider than the single-column screens' (Home, Settings).
 const tripScreen = computed(() => route.matched[0]?.path === '/trip/:id')
+// Intro screens (splash, onboarding, welcome) paint the whole window dark and center their own content, so a wide window never shows a dark strip on a light page.
+const darkScreen = computed(() => DARK_SCREENS.has(String(route.name)))
+const columnClass = computed(() => darkScreen.value
+  ? 'mx-auto min-h-dvh w-full'
+  : ['mx-auto min-h-dvh w-full max-w-[480px] desktop:max-w-[480px]', tripScreen.value ? 'tablet:max-w-[1040px]' : 'tablet:max-w-[760px]'])
 
 // Apply accessibility settings globally.
 watchEffect(() => {
@@ -42,7 +47,7 @@ watchEffect(() => {
 
 <template>
   <!-- Desktop: top bar + content (see DesktopShell). Phone and tablet: one centered column, 480px / 760px wide. -->
-  <component :is="inShell ? DesktopShell : 'div'" :class="inShell ? undefined : ['mx-auto min-h-dvh w-full max-w-[480px] desktop:max-w-[480px]', tripScreen ? 'tablet:max-w-[1040px]' : 'tablet:max-w-[760px]']">
+  <component :is="inShell ? DesktopShell : 'div'" :class="inShell ? undefined : columnClass">
     <RouterView v-slot="{ Component, route }">
       <Transition name="page" mode="out-in">
         <!-- trip tabs share one layout instance: key by trip, not by tab, so switching tabs does not remount it -->

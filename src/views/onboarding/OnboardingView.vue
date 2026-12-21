@@ -174,9 +174,11 @@ onBeforeUnmount(() => { attempt++ })
 <template>
   <main class="onboarding relative isolate min-h-dvh overflow-hidden bg-dark text-on-dark">
     <!-- Figma "stamp": decorative -->
-    <img :src="stampShape" alt="" aria-hidden="true" width="402" height="996"
-      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+24px)] w-full transition-transform duration-[250ms] ease-in-out"
-      :style="{ transform: stampTransform }" />
+    <div class="pointer-events-none absolute inset-0 -z-10 mx-auto w-full max-w-[520px]" aria-hidden="true">
+      <img :src="stampShape" alt="" width="402" height="996"
+        class="absolute inset-x-0 top-0 h-[calc(100%+24px)] w-full transition-transform duration-[250ms] ease-in-out"
+        :style="{ transform: stampTransform }" />
+    </div>
 
     <form
       ref="formEl"

@@ -38,6 +38,7 @@ export const router = createRouter({
     { path: '/settings/partner/invite', name: 'settings-partner-invite', component: () => import('@/views/settings/TravelPartnerInviteView.vue'), meta: { account: true } },
     { path: '/settings/privacy/delete', name: 'settings-delete', component: () => import('@/views/settings/DeleteConfirmView.vue'), meta: { account: true } },
     { path: '/settings/trips', name: 'settings-trips', component: () => import('@/views/settings/ManageTripsView.vue') },
+    { path: '/settings/colors', name: 'settings-colors', component: () => import('@/views/settings/TripColorsView.vue') },
     { path: '/settings/privacy', name: 'settings-privacy', component: () => import('@/views/settings/PrivacyDataView.vue') },
     { path: '/settings/privacy/files', name: 'settings-files', component: () => import('@/views/settings/StoredFilesView.vue') },
     { path: '/settings/privacy/wipe', name: 'settings-wipe', component: () => import('@/views/settings/WipeConfirmView.vue') },

@@ -4,8 +4,10 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhGearSix, PhKeyboard } from '@phosphor-icons/vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
+import PartnerAvatar from '@/components/settings/PartnerAvatar.vue'
 import TripSwitcher from '@/components/ui/TripSwitcher.vue'
 import { useShellActions } from '@/composables/useShell'
+import { useTripsStore } from '@/stores/trips'
 
 // Desktop top bar (replaces the sidebar). Left: app name (home) and the screen title; on a trip the title is the trip switcher.
 // Middle: the tabs (slot). Right: screen actions (#end), keyboard shortcuts, settings.
@@ -14,6 +16,8 @@ const { t } = useI18n()
 const route = useRoute()
 const { openShortcuts } = useShellActions()
 const onTrip = computed(() => route.path.startsWith('/trip/'))
+const trips = useTripsStore()
+const sharedTrip = computed(() => onTrip.value && !!trips.byId(String(route.params.id ?? ''))?.shared)
 const inSettings = computed(() => route.path === '/you' || route.path.startsWith('/settings'))
 const icon = 'press nudge-icon flex size-11 items-center justify-center rounded-full text-ink outline-offset-2 hover:bg-card-deep/60 focus-visible:outline-2 focus-visible:outline-ink'
 </script>
@@ -25,6 +29,7 @@ const icon = 'press nudge-icon flex size-11 items-center justify-center rounded-
       <span class="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
       <slot name="start" />
       <TripSwitcher v-if="onTrip" :title="title" />
+      <PartnerAvatar v-if="sharedTrip" :size="28" class="-ml-2" />
       <h1 v-else :key="title" class="bump min-w-0 truncate text-lg font-semibold text-ink">{{ title }}</h1>
     </div>
     <div><slot /></div>

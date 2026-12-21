@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
-import ActionButton from '@/components/ui/ActionButton.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
@@ -68,7 +67,7 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
     <TripQuickInfo :trip="peeked" @close="peekId = null" />
   </main>
-  <main v-else-if="isTablet" class="safe-top flex min-h-dvh flex-col gap-10 px-8 pb-16" data-testid="tablet-home">
+  <main v-else-if="isTablet" class="safe-top flex min-h-dvh flex-col gap-8 px-8 pb-16" data-testid="tablet-home">
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-3">
@@ -105,46 +104,45 @@ const openTrip = (id: string) => router.push({ name: 'today', params: { id } })
     v-else
     class="safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8"
   >
-    <header class="flex flex-col gap-2">
-      <div class="flex h-[42px] items-center justify-between gap-2">
-        <!-- The name always shows in full; when the text size leaves no room for both, the logo steps aside. -->
-        <div class="@container flex min-w-0 flex-1 items-center gap-2">
-          <AppLogo :size="32" class="hidden shrink-0 @min-[250px]:block" />
-          <h1 class="min-w-0 font-display text-[1.65rem] leading-none text-ink">{{ t('common.app.name') }}</h1>
-        </div>
+    <header class="flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <!-- The name always shows in full; when the text size leaves no room for it beside the buttons, the buttons drop to their own line. -->
+      <div class="@container flex min-w-fit flex-1 items-center gap-2">
+        <AppLogo :size="32" class="hidden shrink-0 @min-[250px]:block" />
+        <h1 class="whitespace-nowrap font-display text-[1.65rem] leading-none text-ink">{{ t('common.app.name') }}</h1>
+      </div>
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <button type="button" data-testid="add-trip" :aria-label="t('home.addTrip')" class="press flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="sheetOpen = true">
+          <PhPlus :size="24" aria-hidden="true" />
+        </button>
         <RoundIconButton :label="t('home.settings')" @click="router.push({ name: 'settings' })">
           <ProfileAvatar v-if="photo" :avatar="settings.state.profile.avatar" :size="42" />
           <PhUserCircle v-else :size="42" weight="regular" class="text-ink" aria-hidden="true" />
         </RoundIconButton>
       </div>
-      <h2 class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
     </header>
 
-    <section class="flex flex-col gap-2">
+    <section class="flex flex-col gap-3" aria-labelledby="trips-h-m">
+      <div class="flex min-h-12 items-center justify-between gap-2">
+        <h2 id="trips-h-m" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
+        <button
+          v-if="trips.activeTrips.length > 1" type="button" data-testid="sort-toggle"
+          class="press flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card-deep px-4 text-sm text-ink"
+          :aria-label="byColor ? t('home.sort.labelColor') : t('home.sort.labelDate')" @click="toggleSort"
+        >
+          <PhPalette v-if="byColor" :size="20" aria-hidden="true" /><PhCalendarBlank v-else :size="20" aria-hidden="true" />
+          {{ byColor ? t('home.sort.color') : t('home.sort.date') }}
+        </button>
+      </div>
       <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripWheel
-        v-if="trips.activeTrips.length"
+        v-else
         :trips="ordered"
         :selected-id="trips.selected?.id ?? null"
         @select="trips.select"
         @open="openTrip"
         @peek="peekId = $event"
       />
-      <button
-        v-if="trips.activeTrips.length > 1" type="button" data-testid="sort-toggle"
-        class="press flex min-h-12 items-center gap-2 self-center rounded-full bg-card-deep px-4 text-sm text-ink"
-        :aria-label="byColor ? t('home.sort.labelColor') : t('home.sort.labelDate')" @click="toggleSort"
-      >
-        <PhPalette v-if="byColor" :size="20" aria-hidden="true" /><PhCalendarBlank v-else :size="20" aria-hidden="true" />
-        {{ byColor ? t('home.sort.color') : t('home.sort.date') }}
-      </button>
-      <ActionButton data-testid="add-trip" @click="sheetOpen = true">
-        <template #icon><PhPlus :size="24" aria-hidden="true" /></template>
-        {{ t('home.addTrip') }}
-      </ActionButton>
     </section>
-
-    <hr class="mx-2 h-px border-0 bg-line" />
 
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h-m">
       <div class="flex items-center gap-2"><h2 id="booklets-h-m" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>

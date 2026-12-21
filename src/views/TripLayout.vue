@@ -65,7 +65,7 @@ const goBack = () => router.push('/')
         >{{ t(`nav.${k}`) }}</RouterLink>
       </nav>
     </DesktopTopBar>
-    <ScreenHeader v-else :title="title" :badge="badge" @back="goBack" />
+    <ScreenHeader v-else :title="title" :badge="badge" :shared="!!trip.shared" @back="goBack" />
 
     <div class="flex flex-1 flex-col" :class="inShell ? 'mx-auto w-full max-w-[1280px] px-10' : ''" style="touch-action: pan-y" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="tracking = false">
     <RouterView v-slot="{ Component }">

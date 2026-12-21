@@ -12,7 +12,7 @@ export default {
     notBackedUpTitle: 'Nothing here is backed up',
     notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
     notBackedUpAction: 'Export your data',
-    connected: 'Connected', // extra
+    connected: 'Connected', connectedToServer: 'Connected to server', // extra
     changePicture: 'Change profile picture', pictureTitle: 'Profile picture', done: 'Done',
     cropTitle: 'Crop your picture', cropHelp: 'Drag the photo to move it. Pinch, scroll or use the slider to zoom. The shaded part is cut off.',
     cropArea: 'Picture crop area. Arrow keys move the photo, plus and minus zoom.', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
@@ -20,12 +20,20 @@ export default {
     upload: 'Upload a photo', chooseAnother: 'Choose another photo', opening: 'Opening photo…', remove: 'Remove photo', apply: 'Use this picture', cancel: 'Cancel',
     saved: 'Profile picture updated',
     errors: { decode: 'That file could not be read as a photo. Try a JPEG or PNG.', encode: 'The picture could not be prepared. Try a different photo.', noSpace: 'There is not enough space on this device for the picture.' },
-    serverLabel: 'Server {server}',
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
-    partner: 'Travel partner', trips: 'Manage trips', accessibility: 'Accessibility & layout', region: 'Language',
+    partner: 'Travel partner', trips: 'Manage trips', colors: 'Trip colors', accessibility: 'Accessibility & layout', region: 'Language',
     reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
+  },
+
+  colors: {
+    title: 'Trip colors',
+    mixTitle: 'Your colors',
+    mixNote: 'Mix a new color, or choose a saved one to change or remove it. Removing a color never changes a trip that already wears it.',
+    usageTitle: 'Where they are used',
+    usageNote: 'Trips with exactly the same color share their waiting ideas.',
+    noTrips: 'No trips yet.',
   },
 
   accessibility: {

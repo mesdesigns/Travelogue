@@ -247,6 +247,7 @@ test.describe('trip colors: only the ones you add', () => {
     await dialog.getByLabel('Destination').fill('Rome')
     await mixColor(dialog, '#2a4d8f')
     await dialog.getByTestId('trip-save').click()
+    await expect(page).toHaveURL(/#\/trip\//) // saving opens the new trip; going Home before that lands in a race
     await page.goto('/#/')
     await page.getByTestId('add-trip').click()
     dialog = page.getByRole('dialog', { name: 'Add trip' })
