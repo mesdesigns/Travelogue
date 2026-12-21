@@ -65,3 +65,15 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - `settings.state.profile.avatar = { image: string | null }`: a 256x256 JPEG data URL (<= `AVATAR_MAX_CHARS`), no icons or colors any more; without a photo `ProfileAvatar` shows the first letter of the name. Old `{glyph,color}` values parse to "no photo".
 - Choosing: `AvatarSheet` -> pick a file (any file that decodes as an image) -> move/zoom in a 256px window (drag, pinch, wheel, slider, arrow keys) -> `openPhoto().render()`. Crop math is in `utils/avatarCrop.ts` (unit tested).
 - It syncs between your devices as the synced setting `avatar`, and goes to the partner through the `profile_pictures` table + `set_my_picture` / `get_partner` in `supabase/schema.sql` (re-run the file after updating; without it the picture still syncs between your own devices). `sync.ts pushPicture` is best effort and remembers what it sent in `sync.picturePushed` (fingerprint, not a copy).
+
+## Desktop shortcuts & microinteractions (added Dec 2026)
+- Single-key shortcuts, desktop shell only (`useShortcuts` in `composables/useShortcuts.ts`, registered in `DesktopShell`): `1 2 3` tabs, `[ ]` previous/next trip, `H` all trips, `,` settings, `N` new, `?` list (`ShortcutsDialog`). Ignored with modifiers, while typing, or while any `[aria-modal]` dialog is open.
+- `N` is whatever the visible screen registers with `useShortcutAction` (Home = add trip, Today = add activity, Planner = ideas). Stamps registers nothing: concluding a trip must stay deliberate.
+- Motion classes in `style.css`: `.lift` (hover rise, pointer devices), `.nudge-icon` + `.nudge-scale/-turn/-spin`, `.pop-current` (spring when a link becomes current), `.tab-indicator`, `.dialog-in`, `.keycap`. `tests/e2e/shortcuts.spec.ts` covers it.
+
+## Branches & releases (added Dec 2026)
+- `main` is live: every push to it deploys to GitHub Pages (`deploy.yml`). Never commit or push to `main` directly.
+- Work happens on `dev` (or a short-lived `feature/...` branch off `dev` for bigger changes). Pushing `dev` deploys nothing; `ci.yml` runs unit tests, build and e2e on it.
+- Release = pull request `dev` -> `main`, merged by David once CI is green. Do not merge it yourself.
+- Dev environment: `npm run dev` (add `-- --host` to open it from a phone on the same Wi-Fi; a LAN address is not a secure context, so no service worker). `npm run build && npm run preview` serves the production build.
+- Keep dev data away from real trips: leave the `VITE_SUPABASE_*` keys out of `.env.local` (local-only mock mode) or point them at a separate Supabase project with `supabase/schema.sql` applied.
