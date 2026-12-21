@@ -79,6 +79,12 @@ export default {
     partner: 'Partner notifications', partnerDesc: 'When your travel partner changes the plan.',
     times: 'Times', stampTime: 'Stamp reminder', endOfDayTime: 'End of day wrap-up',
     timesNote: 'Reminders respect your device’s notification settings.', timeLabel: '{name}, {time}',
+    allow: 'Allow notifications', allowDesc: 'Your device asks once. Reminders cannot appear without it.',
+    granted: 'Notifications are allowed on this device.', denied: 'Notifications are blocked for Travelogue. Allow them in your browser or device settings, then come back.',
+    unsupported: 'This browser cannot show notifications. On iPhone and iPad, add Travelogue to your Home Screen first.',
+    howItWorks: 'Reminders appear while Travelogue is open or running in the background. A closed app cannot wake your phone without a server, so one that was missed shows up when you open the app again, within 3 hours.',
+    partnerNote: 'Partner notifications need a server to deliver them and are not sent yet.',
+    test: 'Send a test notification', testFailed: 'Could not show a notification. Check your device settings.', allowFailed: 'Notifications stay off: the permission was not given.',
   },
 
   sync: {

@@ -11,5 +11,6 @@ import settings from './settings'
 import join from './join'
 import you from './you'
 import shell from './shell'
+import reminders from './reminders'
 
-export default { common, nav, home, trips, booklets, today, planner, stamps, onboarding, settings, join, you, shell }
+export default { common, nav, home, trips, booklets, today, planner, stamps, onboarding, settings, join, you, shell, reminders }
