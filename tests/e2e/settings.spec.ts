@@ -112,9 +112,11 @@ test('without an account: no sync/partner entries and a not-backed-up note', asy
 test('manage trips: empty state, restore and hold-to-delete', async ({ page }) => {
   await useDrawerLayout(page) // checks the phone wheel
   await seed(page, { trips: [trip('a', 'Vienna', { booklet: { createdAt: 1 } }), trip('b', 'Rome', { booklet: { createdAt: 2 } }), trip('c', 'Active trip')] })
+  // the colors-in-use list further down repeats trip names (live ones too), so look only at the concluded trips' list
+  const concluded = page.locator('ul').filter({ has: page.getByRole('button', { name: /^Restore / }) })
   await page.goto('/#/settings/trips')
-  await expect(page.getByText('Vienna')).toBeVisible()
-  await expect(page.getByText('Active trip')).toHaveCount(0)
+  await expect(concluded.getByText('Vienna', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Active trip')).toHaveCount(0)
   // View booklet is a separate, read-only door: it opens the booklet and nothing changes
   await page.getByRole('button', { name: /View the Vienna booklet/ }).click()
   await expect(page).toHaveURL(/#\/trip\/a\/booklet$/)
@@ -135,10 +137,10 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   for (const n of [/View the Rome booklet/, /Restore Rome/]) expect((await page.getByRole('button', { name: n }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // a short press must not delete
   await hold(page, /Hold to delete Rome/, 300)
-  await expect(page.getByText('Rome', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
   await page.getByRole('button', { name: 'Cancel' }).click() // the extra confirmation: canceling keeps the trip
-  await expect(page.getByText('Rome', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
   await page.getByTestId('confirm-dialog-ok').click()
   await expect(page.getByText('No concluded trips yet.')).toBeVisible()

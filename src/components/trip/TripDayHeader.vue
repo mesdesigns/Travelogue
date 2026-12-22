@@ -5,6 +5,6 @@ const props = defineProps<{ title: string; badge?: string; colorIndex: number; c
 </script>
 
 <template>
-  <TripTicket v-if="badge" :trip="{ code: badge, colorIndex: props.colorIndex, color: props.color }" :title="title" slim plain data-testid="day-ticket" />
+  <TripTicket v-if="badge" :trip="{ code: badge, colorIndex: props.colorIndex, color: props.color }" :title="title" slim plain heading data-testid="day-ticket" />
   <h2 v-else class="text-base text-ink">{{ title }}</h2>
 </template>
