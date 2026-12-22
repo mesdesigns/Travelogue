@@ -1,10 +1,19 @@
+/** Where an unreadable value is kept (before the demo suffix, so the live and demo lists stay apart). */
+export const unreadableKey = (key: string) => key.replace(/(-demo)?$/, '-unreadable$1')
+
 // Small, defensive localStorage wrapper. Never throws; reports failure so callers can warn the user.
+// A value that exists but cannot be parsed is copied to "<key>-unreadable" first (the first copy is kept), because callers fall back
+// to an empty state and the next save would otherwise overwrite the only remaining copy of the user's data.
 export function loadJSON<T>(key: string, fallback: T): T {
+  let raw: string | null = null
   try {
-    const raw = localStorage.getItem(key)
+    raw = localStorage.getItem(key)
     if (raw == null) return fallback
     return JSON.parse(raw) as T
   } catch {
+    if (raw != null) {
+      try { if (localStorage.getItem(unreadableKey(key)) == null) localStorage.setItem(unreadableKey(key), raw) } catch { /* storage full: nothing more we can do here */ }
+    }
     return fallback
   }
 }

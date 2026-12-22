@@ -94,3 +94,11 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Planner: `DayDial` is the day picker on every layout (the old day chips are gone). Its days carry `data-drop-date`, so dragging works; hovering another day for 0.5s while dragging turns the dial to it. Phones keep the Ideas chip beside the dial (drawer toggle + drop spot); the dial's prev/next buttons are hidden on phones (swipe or arrow keys instead).
 - Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
 - The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.
+
+## Live data safety (David, Dec 2026)
+- Real users' data (trips, activities, stamps, booklets, to-dos, pool ideas, settings, profile picture) lives in localStorage keys `travelogue-v2-*` and in the cloud copy. It must survive every change, including big rewrites.
+- Never rename or re-version a storage key, change the persisted shape (`Persisted` in `stores/trips.ts`, settings, backup format), or alter sync/merge rules without (1) a migration that reads the old shape and keeps every field, (2) a unit test with an old-shape fixture, and (3) a visible warning to David in the reply BEFORE doing it: "DATA-LOSS RISK: ...".
+- Also warn about: removing/renaming a field on `Trip`/`Activity`/booklet types, deleting a view or component that holds the only UI to some data, changing the Supabase schema, changing `syncMerge` winner rules, and any code that overwrites storage after a failed or empty load.
+- Known risk (not fixed): `loadJSON` returns the fallback on unparsable JSON and the trips watcher then saves the empty state over the unreadable original. Keep a copy of the raw value before overwriting if you touch this.
+- Demo mode only uses `-demo` suffixed keys; keep it that way and never let it read, write or delete live keys.
+- Before any release PR (`dev` -> `main`), say explicitly whether the diff touches persisted data or sync, and what protects existing data.
