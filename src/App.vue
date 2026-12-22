@@ -4,8 +4,8 @@ import { useRoute } from 'vue-router'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore, TEXT_SCALE } from '@/stores/settings'
 import ToastHost from '@/components/ui/ToastHost.vue'
-import DemoBadge from '@/components/ui/DemoBadge.vue'
-import { isDemo } from '@/utils/mode'
+import SandboxBadge from '@/components/ui/SandboxBadge.vue'
+import { isSandbox } from '@/utils/mode'
 import DesktopShell from '@/components/ui/DesktopShell.vue'
 import { useKeyboardInset } from '@/composables/useKeyboardInset'
 import { useLayout } from '@/composables/useLayout'
@@ -28,7 +28,7 @@ watchEffect(() => {
 // Layout: Auto follows the device, or the person's choice from Settings. CSS reads it from <html data-layout> (`mobile:`, `tablet:`, `desktop:` variants).
 const { layout, isDesktop } = useLayout()
 watchEffect(() => { document.documentElement.dataset.layout = layout.value })
-if (isDemo) document.documentElement.dataset.demo = ''
+if (isSandbox) document.documentElement.dataset.sandbox = ''
 // Desktop: top bar + content around every screen except the intro/join ones, which stay a single focused column.
 const inShell = computed(() => isDesktop.value && route.matched.length > 0 && !route.meta.public)
 provideShell(inShell)
@@ -58,7 +58,7 @@ watchEffect(() => {
       </Transition>
     </RouterView>
   </component>
-  <DemoBadge v-if="isDemo" />
+  <SandboxBadge v-if="isSandbox" />
   <ToastHost />
 </template>
 

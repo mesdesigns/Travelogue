@@ -108,9 +108,15 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, and 
 - Never rename or re-version a storage key, change the persisted shape (`Persisted` in `stores/trips.ts`, settings, backup format), or alter sync/merge rules without (1) a migration that reads the old shape and keeps every field, (2) a unit test with an old-shape fixture, and (3) a visible warning to the designer in the reply BEFORE doing it: "DATA-LOSS RISK: ...".
 - Also warn about: removing/renaming a field on `Trip`/`Activity`/booklet types, deleting a view or component that holds the only UI to some data, changing the Supabase schema, changing `syncMerge` winner rules, and any code that overwrites storage after a failed or empty load.
 - Known risk (not fixed): `loadJSON` returns the fallback on unparsable JSON and the trips watcher then saves the empty state over the unreadable original. Keep a copy of the raw value before overwriting if you touch this.
-- Demo mode only uses `-demo` suffixed keys; keep it that way and never let it read, write or delete live keys.
+- The test sandbox (below) only uses `-demo` suffixed keys; keep it that way and never let it read, write or delete live keys.
 - Before any release PR (`dev` -> `main`), say explicitly whether the diff touches persisted data or sync, and what protects existing data.
 
 ## Guest & registering later (added Dec 2026)
 - Guest = onboarded with `settings.state.account === null` (onboarding's "Continue as guest" button; everything stays on the device, sync/partner/delete screens are hidden and guarded by `meta.account`).
 - Guests register from inside the app: `/settings/account` (`CreateAccountView`, `meta.guest`, sent back to You when already registered). Entry points: the You page's not-backed-up card (`data-testid="create-account"`), a "Create account" row in the settings menu, and the invite-link screen. It uses `backend.connect` (sign-in doubles as registration); local trips are kept and merged by the first sync, never replaced. The password is never stored.
+
+## Developer mode & test sandbox (Dec 2026)
+- Hidden: tap the version in Settings -> About 7 times (`utils/devUnlock.ts`, silent until the 4th tap, then a countdown toast). It sets `travelogue-v2-debug` (per device) and adds Settings -> Developer options (`views/settings/DeveloperView.vue`, route `/settings/developer`); "Hide developer options" turns it off again. There is no visible toggle.
+- Sandbox = the old demo, same isolation: `utils/mode.ts` (`isSandbox`, `sandboxKind`, `enterSandbox('sample'|'empty')`, `leaveSandbox`, `resetSandbox`). Storage keys keep the `-demo` suffix and `travelogue-v2-mode` is `demo` (sample trips) or `demo-empty` (blank, to try onboarding/empty states). Cloud, session and reminders are off. `SandboxBadge` shows on every screen with a one-tap exit.
+- An empty sandbox is never seeded, not even by the dev server's mock data.
+- e2e: `tests/e2e/developer-mode.spec.ts`. `playwright.config` reuses whatever is on :4173, which can be another worktree's server: use `BASE_URL` with your own `vite preview` port.

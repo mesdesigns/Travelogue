@@ -27,7 +27,7 @@ async function join() {
   try {
     partnerName.value = (await backend.acceptInvite(code.value)).name
     clearPendingInvite()
-    settings.state.partner = { name: partnerName.value }
+    settings.state.partner = { name: partnerName.value, avatar: (await backend.getPartner().catch(() => null))?.avatar ?? null } // their picture right away, not at the next sync
     state.value = 'joined'
   } catch (e) {
     if (e instanceof BackendError && e.code === 'invite-invalid') { clearPendingInvite(); state.value = 'invalid' }

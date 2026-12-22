@@ -1,41 +1,45 @@
-// Debug mode and the demo sandbox.
-// The live app is never changed by the demo: in demo mode every storage key gets a "-demo" suffix (see storage.ts), cloud sync, the session and
-// reminders are off, and the demo is filled with sample trips. Entering or leaving the demo flips one per-device flag and reloads the page,
-// so no store ever holds both worlds. The real data is not read, written or deleted while you are in the demo.
+// Developer mode and the test sandbox.
+// Developer mode is hidden: it is unlocked by tapping the version in Settings -> About seven times (utils/devUnlock.ts) and adds "Developer options" to settings.
+// The sandbox never changes the live app: in the sandbox every storage key gets a "-demo" suffix (see storage.ts; the suffix keeps its old name so existing
+// sandboxes survive), cloud sync, the session and reminders are off. It starts with sample trips or empty (to try onboarding). Entering or leaving flips one
+// per-device flag and reloads the page, so no store ever holds both worlds. The real data is not read, written or deleted while you are in the sandbox.
 import { ref, watch } from 'vue'
 
-export const MODE_KEY = 'travelogue-v2-mode' // 'demo' while the sandbox is on; never suffixed
-export const DEBUG_KEY = 'travelogue-v2-debug' // '1' while debug mode is on; never suffixed, shared by live and demo
+export const MODE_KEY = 'travelogue-v2-mode' // 'demo' (sample trips) or 'demo-empty' while the sandbox is on; never suffixed
+export const DEBUG_KEY = 'travelogue-v2-debug' // '1' while developer mode is unlocked; never suffixed, shared by live and sandbox
 
 function read(key: string): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
 
-/** True for this page load. Changes only through enterDemo / leaveDemo, which reload. */
-export const isDemo: boolean = read(MODE_KEY) === 'demo'
+export type SandboxKind = 'sample' | 'empty'
+const stored = read(MODE_KEY)
+/** Which sandbox this page load is in, or null in the live app. Changes only through enterSandbox / leaveSandbox, which reload. */
+export const sandboxKind: SandboxKind | null = stored === 'demo' ? 'sample' : stored === 'demo-empty' ? 'empty' : null
+export const isSandbox: boolean = sandboxKind !== null
 /** Suffix for every storage key of the data stores. */
-export const KEY_SUFFIX = isDemo ? '-demo' : ''
+export const KEY_SUFFIX = isSandbox ? '-demo' : ''
 
-/** Debug mode: shows the Debug page in settings. Per device. */
-export const debugMode = ref(read(DEBUG_KEY) === '1')
-watch(debugMode, (on) => {
+/** Developer mode: shows Developer options in settings. Per device. */
+export const devMode = ref(read(DEBUG_KEY) === '1')
+watch(devMode, (on) => {
   try { if (on) localStorage.setItem(DEBUG_KEY, '1'); else localStorage.removeItem(DEBUG_KEY) } catch { /* ignore */ }
 })
 
-function switchTo(demo: boolean): boolean {
+function switchTo(value: string | null): boolean {
   try {
-    if (demo) localStorage.setItem(MODE_KEY, 'demo'); else localStorage.removeItem(MODE_KEY)
+    if (value) localStorage.setItem(MODE_KEY, value); else localStorage.removeItem(MODE_KEY)
   } catch { return false } // storage refused: stay where we are rather than pretend
   window.location.hash = '#/'
   window.location.reload()
   return true
 }
-export const enterDemo = () => switchTo(true)
-export const leaveDemo = () => switchTo(false)
+export const enterSandbox = (kind: SandboxKind = 'sample') => switchTo(kind === 'empty' ? 'demo-empty' : 'demo')
+export const leaveSandbox = () => switchTo(null)
 
-/** Removes only the demo's own data and starts the demo again from the sample trips. */
-export function resetDemo(): boolean {
-  if (!isDemo) return false
+/** Removes only the sandbox's own data and starts it again (same kind). */
+export function resetSandbox(): boolean {
+  if (!isSandbox) return false
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i)

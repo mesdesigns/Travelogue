@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhUserPlus, PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhBug } from '@phosphor-icons/vue'
+import { PhUserPlus, PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhTerminalWindow } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { useSettingsStore } from '@/stores/settings'
-import { debugMode, isDemo } from '@/utils/mode'
+import { devMode, isSandbox } from '@/utils/mode'
 
 // The settings menu groups. Shown on the You page (phone, tablet) and as the second column of the desktop shell.
 defineProps<{ caret?: boolean; pills?: boolean }>()
@@ -32,7 +32,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
     { to: '/settings/help', icon: PhQuestion, text: t('settings.menu.help') },
     { to: '/settings/whats-new', icon: PhSparkle, text: t('settings.menu.whatsNew') },
     { to: '/settings/about', icon: PhInfo, text: t('settings.menu.about') },
-    ...(debugMode.value || isDemo ? [{ to: '/settings/debug', icon: PhBug, text: t('settings.menu.debug') }] : []),
+    ...(devMode.value || isSandbox ? [{ to: '/settings/developer', icon: PhTerminalWindow, text: t('settings.menu.developer') }] : []),
   ] },
 ])
 </script>

@@ -25,15 +25,16 @@ export default {
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
     partner: 'Travel partner', trips: 'Trips & colors', accessibility: 'Accessibility & layout', region: 'Language',
-    reminders: 'Reminders', createAccount: 'Create account', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About', debug: 'Debug',
+    reminders: 'Reminders', createAccount: 'Create account', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About', developer: 'Developer options',
   },
 
   colors: {
     mixTitle: 'Your colors',
-    mixNote: 'Mix a new color, or choose a saved one to change or remove it. Removing a color never changes a trip that already wears it.',
+    mixNote: 'Mix a new color, or choose a saved one to change or remove it. Changing a color also changes every trip that wears it. Removing a color never changes a trip.',
     usageTitle: 'Where they are used',
     usageNote: 'Trips with exactly the same color share their waiting ideas.',
     noTrips: 'No trips yet.',
+    changed: 'Color changed | Color changed on 1 trip | Color changed on {count} trips',
   },
 
   accessibility: {
@@ -242,17 +243,22 @@ export default {
     designedText: 'Travelogue is designed and tested by the people who make it. It is a trip-planning app: plan days, stamp what you have done and keep every trip as a booklet. It works offline and can be installed on your home screen.', // extra
     iconsText: 'Icons are from Phosphor Icons, used under the MIT license.', // extra
     wordmark: 'Travelogue',
-    debugMode: 'Debug mode', debugModeDesc: 'Adds a Debug page to settings, with the demo.',
+    developerTaps: '{n} more taps to become a developer.', developerOne: '1 more tap to become a developer.',
+    developerOn: 'You are now a developer. Developer options are in settings.', developerAlready: 'Developer options are already on.',
   },
 
-  debug: {
-    title: 'Debug',
-    demoTitle: 'Demo',
-    demoNote: 'The demo is a separate copy of the app with sample trips. Your real trips, settings and account are not read, changed or synced while you are in it, and you can go back at any time.',
-    enter: 'Open the demo', enterHint: 'Reloads the app into the demo.',
+  developer: {
+    title: 'Developer options',
+    sandboxTitle: 'Test sandbox',
+    sandboxNote: 'The sandbox is a separate copy of the app for trying things out, such as new features. Your real trips, settings and account are not read, changed or synced while you are in it, and you can go back at any time.',
+    enterSample: 'Open the sandbox with sample trips', enterSampleHint: 'Reloads the app into the sandbox, filled with sample trips.',
+    enterEmpty: 'Open an empty sandbox', enterEmptyHint: 'Reloads the app into a blank sandbox, so you can try the first start and empty screens.',
     leave: 'Back to my trips', leaveHint: 'Reloads the app with your own trips, exactly as you left them.',
-    reset: 'Reset the demo', resetHint: 'Throws away what you changed in the demo and starts again from the sample trips.',
+    resetSample: 'Reset the sandbox', resetSampleHint: 'Throws away what you changed in the sandbox and starts again from the sample trips.',
+    resetEmpty: 'Empty the sandbox', resetEmptyHint: 'Throws away what you changed in the sandbox and starts again from a blank app.',
+    hideTitle: 'Developer mode', hideNote: 'Hides Developer options again. You can unlock them any time by tapping the version in About seven times.',
+    hide: 'Hide developer options', hidden: 'Developer options are hidden.',
     failed: 'This browser would not switch. Nothing was changed.',
-    banner: 'Demo', bannerLeave: 'Exit demo', bannerLabel: 'You are in the demo. Your real trips are untouched.',
+    banner: 'Sandbox', bannerLeave: 'Exit sandbox', bannerLabel: 'You are in the test sandbox. Your real trips are untouched.',
   },
 }

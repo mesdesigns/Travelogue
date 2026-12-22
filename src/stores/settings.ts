@@ -21,7 +21,7 @@ export interface SettingsState {
   temperature: TemperatureUnit
   wheelSort: WheelSort // Home wheel: by date, or grouped by color
   reminders: { enabled: boolean; dailyStamp: boolean; tripCountdown: boolean; endOfDay: boolean; partner: boolean; stampTime: string; endOfDayTime: string }
-  /** Per device: automatic sync, Wi-Fi only, last sync time, and the name last sent to the server. `autoBackup` follows the person. */
+  /** Per device: automatic sync, Wi-Fi only, last sync time, and the name and picture last sent to the server. `autoBackup` follows the person. */
   sync: { auto: boolean; wifiOnly: boolean; autoBackup: boolean; lastSyncedAt: number | null; namePushed?: string; picturePushed?: string; lastError?: { at: number; code: string } }
   account: { name: string; server: string } | null // `name` is the sign-in (email) address; the name people see is `profile.displayName`
   partner: { name: string; avatar?: string | null } | null // the linked travel partner (name and picture), as last seen by sync
@@ -142,6 +142,7 @@ export const useSettingsStore = defineStore('settings', () => {
     state.syncStamps = {}
     state.partner = null
     state.sync.namePushed = undefined
+    state.sync.picturePushed = undefined
     state.sync.lastSyncedAt = null
     state.sync.lastError = undefined
   }
