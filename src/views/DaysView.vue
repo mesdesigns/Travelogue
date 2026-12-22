@@ -50,6 +50,7 @@ const settingsStore = useSettingsStore()
 const actions = usePlannerActions(() => props.id)
 const keyboardOpen = useKeyboardOpen()
 const panel = ref<InstanceType<typeof IdeasPanel> | null>(null)
+const ideasH = ref(160) // the docked drawer's real height: the page keeps that much room below its content, so nothing hides behind it
 
 const trip = computed(() => store.byId(props.id))
 watchEffect(() => { if (trip.value) store.select(trip.value.id) })
@@ -222,7 +223,8 @@ function toggleTodo(id: string) {
 <template>
   <main
     v-if="trip && focus" ref="root" data-testid="days-view" :data-mode="editing ? 'edit' : 'view'"
-    class="relative flex flex-col gap-6 pt-6 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="[drag ? 'select-none' : '', docked && editing ? (ideasOpen ? 'pb-[calc(58vh+120px)]' : 'pb-[160px]') : 'pb-[200px] desktop:pb-16']"
+    class="relative flex flex-col gap-6 pt-6 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="[drag ? 'select-none' : '', docked && editing ? '' : 'pb-[200px] desktop:pb-16']"
+    :style="docked && editing ? { paddingBottom: `${ideasH + 32}px` } : undefined"
   >
     <p class="sr-only" aria-live="polite">{{ editing ? `${t('days.modeEdit')} ${t('days.editHint')}` : t('days.modeView') }}</p>
 
@@ -341,7 +343,7 @@ function toggleTodo(id: string) {
     </section>
 
     <IdeasPanel
-      v-if="docked && editing" ref="panel" v-model:open="ideasOpen"
+      v-if="docked && editing" ref="panel" v-model:open="ideasOpen" @size="ideasH = $event || 160"
       :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
       @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
     />

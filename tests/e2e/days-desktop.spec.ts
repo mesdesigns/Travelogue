@@ -63,6 +63,31 @@ test.describe('Days on desktop', () => {
     await expect(panel).toHaveCount(0)
   })
 
+  test('the ideas drawer folds by dragging its bar down, opens by dragging it up, and the page keeps room so nothing hides behind it', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
+    await seed(page)
+    await page.goto('/#/trip/t1?edit=1')
+    const panel = page.getByTestId('ideas-panel'), toggle = page.getByTestId('ideas-toggle')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    // the last element of the page can be scrolled clear of the drawer
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const done = page.getByTestId('toggle-edit')
+    await expect.poll(async () => (await done.boundingBox())!.y + (await done.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y)
+    const b = (await toggle.boundingBox())!
+    await page.mouse.move(b.x + b.width / 2, b.y + 36)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2, b.y + 160, { steps: 8 })
+    await page.mouse.up()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(100)
+    const c = (await toggle.boundingBox())!
+    await page.mouse.move(c.x + c.width / 2, c.y + 36)
+    await page.mouse.down()
+    await page.mouse.move(c.x + c.width / 2, c.y - 40, { steps: 8 })
+    await page.mouse.up()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('dragging: the ghost moves by transform, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page)
