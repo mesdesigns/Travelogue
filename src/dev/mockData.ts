@@ -90,5 +90,14 @@ export async function seedMockData(pinia: Pinia) {
   settings.state.onboarded = true
   if (!settings.state.profile.displayName) settings.state.profile.displayName = 'Alex'
   for (const c of ['#e0457b', '#2f8f83']) settings.rememberColor(c)
+  // Looks like a person signed in with a linked travel partner. Only state: no server is contacted unless cloud keys are configured.
+  const s = settings.state
+  s.account = { name: 'alex@example.com', server: 'demo.travelogue.invalid' }
+  s.partner = { name: 'Sam', avatar: null }
+  s.sync.lastSyncedAt = Date.now() - 4 * 60_000
+  const paris = list.find((t) => t.destination === 'Paris')
+  const tokyo = list.find((t) => t.destination === 'Tokyo')
+  if (paris) trips.setShared(paris.id, true)
+  if (tokyo) { trips.setShared(tokyo.id, true); trips.setTodosShared(tokyo.id, true) }
   console.info('[dev] Travelogue filled with mock data (?mock=reset to redo, ?mock=off to skip)')
 }
