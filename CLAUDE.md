@@ -22,7 +22,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - `src/router.ts` routes + onboarding guard; `src/types.ts` data model; `src/utils/` dates, ids, storage, backup
 - Figma tokens -> Tailwind theme colors (`bg card ink muted line stamp accent danger trip-1..8`).
 
-## Rules (from David)
+## Rules (from the designer)
 - Never call something fixed without proof: reproduce first, show the new test fails on the old code and passes on the new.
 - Fix root causes; no unrequested refactors/redesigns of working features.
 - Accessibility (semantic controls, keyboard, focus, contrast, labels, reduced motion), comfortable touch targets, concluding a trip
@@ -30,7 +30,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Never lose user data; detect full storage, never report false success. Don't filter import files by name/extension too strictly.
 - Messages can hide behind an open dialog (toasts are teleported above sheets, z-[100]).
 - iOS Safari: share/download must be triggered synchronously on tap. Inputs >=16px so iOS doesn't zoom.
-- Deployment: David uploads the built site to GitHub Pages by hand; icons live in `icons/`.
+- Deployment: the designer uploads the built site to GitHub Pages by hand; icons live in `icons/`.
 
 ## Motion & gestures (added Dec 2026)
 - Motion tokens live in `src/style.css` `@theme` (`ease-spring`, `ease-emphasized*`, M3 Expressive-style). Use `.press` on tappable surfaces; never hard-code curves.
@@ -48,7 +48,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 ## State layers, ripple, hover (added Dec 2026)
 - `.state` (veil on hover 8% / focus 10% / press 12% in the content color + ripple from the touch point) and `.press` (= `.state` + spring scale-down) live in `style.css`; the veil is a `background-image`, so an inline `background:` shorthand hides it (use `background-color`). `utils/ripple.ts` (installed in `main.ts`) animates `--rr`/`--ripple-o` with WAAPI, off under reduced motion.
 - Hover motion is pointer-only (`@media (hover: hover)`): selected-chip grow, `.nudge-icon` + `.nudge` + `.nudge-back/-next/-up/-scale/-turn/-spin`. Switch thumbs (`.switch-thumb`) grow while pressed.
-- Rule (David): icons never scale up on hover. Icon hover motion is translate or rotate only.
+- Rule (the designer): icons never scale up on hover. Icon hover motion is translate or rotate only.
 
 ## Dock, to-dos, colors (added Dec 2026)
 - The bottom dock is one pill, no round button. Shortcut: hold the tab you are on and swipe up (or press Up while it has focus): Today = add activity, Planner = idea drawer, Stamps = conclude trip. Each tab registers its handler with `useTripNavAction`.
@@ -80,7 +80,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 ## Branches & releases (added Dec 2026)
 - `main` is live: every push to it deploys to GitHub Pages (`deploy.yml`). Never commit or push to `main` directly.
 - Work happens on `dev` (or a short-lived `feature/...` branch off `dev` for bigger changes). Pushing `dev` deploys nothing; `ci.yml` runs unit tests, build and e2e on it.
-- Release = pull request `dev` -> `main`, merged by David once CI is green. Do not merge it yourself.
+- Release = pull request `dev` -> `main`, merged by the designer once CI is green. Do not merge it yourself.
 - Dev environment: `npm run dev` (add `-- --host` to open it from a phone on the same Wi-Fi; a LAN address is not a secure context, so no service worker). `npm run build && npm run preview` serves the production build.
 - Keep dev data away from real trips: leave the `VITE_SUPABASE_*` keys out of `.env.local` (local-only mock mode) or point them at a separate Supabase project with `supabase/schema.sql` applied.
 
@@ -95,9 +95,9 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
 - The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.
 
-## Live data safety (David, Dec 2026)
+## Live data safety (the designer, Dec 2026)
 - Real users' data (trips, activities, stamps, booklets, to-dos, pool ideas, settings, profile picture) lives in localStorage keys `travelogue-v2-*` and in the cloud copy. It must survive every change, including big rewrites.
-- Never rename or re-version a storage key, change the persisted shape (`Persisted` in `stores/trips.ts`, settings, backup format), or alter sync/merge rules without (1) a migration that reads the old shape and keeps every field, (2) a unit test with an old-shape fixture, and (3) a visible warning to David in the reply BEFORE doing it: "DATA-LOSS RISK: ...".
+- Never rename or re-version a storage key, change the persisted shape (`Persisted` in `stores/trips.ts`, settings, backup format), or alter sync/merge rules without (1) a migration that reads the old shape and keeps every field, (2) a unit test with an old-shape fixture, and (3) a visible warning to the designer in the reply BEFORE doing it: "DATA-LOSS RISK: ...".
 - Also warn about: removing/renaming a field on `Trip`/`Activity`/booklet types, deleting a view or component that holds the only UI to some data, changing the Supabase schema, changing `syncMerge` winner rules, and any code that overwrites storage after a failed or empty load.
 - Known risk (not fixed): `loadJSON` returns the fallback on unparsable JSON and the trips watcher then saves the empty state over the unreadable original. Keep a copy of the raw value before overwriting if you touch this.
 - Demo mode only uses `-demo` suffixed keys; keep it that way and never let it read, write or delete live keys.
