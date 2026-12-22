@@ -32,18 +32,20 @@ export const router = createRouter({
     { path: '/settings/layout', redirect: '/settings/accessibility' }, // merged into one page
     { path: '/settings/reminders', name: 'settings-reminders', component: () => import('@/views/settings/RemindersView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
+    { path: '/settings/account', name: 'settings-account', component: () => import('@/views/settings/CreateAccountView.vue'), meta: { guest: true } },
     { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },
     { path: '/settings/cloud', redirect: '/settings/sync' },
     { path: '/settings/partner', name: 'settings-partner', component: () => import('@/views/settings/TravelPartnerView.vue'), meta: { account: true } },
     { path: '/settings/partner/invite', name: 'settings-partner-invite', component: () => import('@/views/settings/TravelPartnerInviteView.vue'), meta: { account: true } },
     { path: '/settings/privacy/delete', name: 'settings-delete', component: () => import('@/views/settings/DeleteConfirmView.vue'), meta: { account: true } },
     { path: '/settings/trips', name: 'settings-trips', component: () => import('@/views/settings/ManageTripsView.vue') },
-    { path: '/settings/colors', name: 'settings-colors', component: () => import('@/views/settings/TripColorsView.vue') },
+    { path: '/settings/colors', redirect: '/settings/trips' }, // merged into Trips & colors
     { path: '/settings/privacy', name: 'settings-privacy', component: () => import('@/views/settings/PrivacyDataView.vue') },
     { path: '/settings/privacy/files', name: 'settings-files', component: () => import('@/views/settings/StoredFilesView.vue') },
     { path: '/settings/privacy/wipe', name: 'settings-wipe', component: () => import('@/views/settings/WipeConfirmView.vue') },
     { path: '/settings/help', name: 'settings-help', component: () => import('@/views/settings/HelpView.vue') },
     { path: '/settings/whats-new', name: 'settings-whats-new', component: () => import('@/views/settings/WhatsNewView.vue') },
+    { path: '/settings/debug', name: 'settings-debug', component: () => import('@/views/settings/DebugView.vue') },
     { path: '/settings/about', name: 'settings-about', component: () => import('@/views/settings/AboutView.vue') },
 
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -61,6 +63,7 @@ router.beforeEach((to) => {
     if (last?.id && TABS.includes(last.tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: last.tab as TripTab, params: { id: last.id }, replace: true }
   }
   if (!settings.state.onboarded && !to.meta.public) return { name: 'splash' }
+  if (to.meta.guest && settings.state.account) return { name: 'settings' } // already registered
   if (to.meta.account && !settings.state.account) return { name: 'home' } // sync, partner and delete need an account
 })
 

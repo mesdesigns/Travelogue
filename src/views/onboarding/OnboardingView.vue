@@ -224,9 +224,14 @@ onBeforeUnmount(() => { attempt++ })
         </ActionButton>
       </div>
       <!-- While connecting this is "Go back" (cancels the attempt, as in Figma). Otherwise a quiet local-only way in. -->
-      <div class="flex min-h-[60px] w-full max-w-[338px] justify-center text-[#c4bab0]">
-        <TextLinkGoBack v-if="connecting" @click="cancelByLink">{{ t('onboarding.goBack') }}</TextLinkGoBack>
-        <TextLinkGoBack v-else data-testid="use-without-account" @click="useWithoutAccount">{{ t('onboarding.withoutAccount') }}</TextLinkGoBack>
+      <div class="flex min-h-[60px] w-full max-w-[338px] flex-col items-center gap-2 text-on-dark">
+        <TextLinkGoBack v-if="connecting" class="text-[#c4bab0]" @click="cancelByLink">{{ t('onboarding.goBack') }}</TextLinkGoBack>
+        <template v-else>
+          <button type="button" data-testid="use-without-account" class="press flex min-h-12 w-full items-center justify-center rounded-xl border border-[#c4bab0] px-4 text-base" @click="useWithoutAccount">
+            {{ t('onboarding.withoutAccount') }}
+          </button>
+          <p class="text-center text-xs text-[#c4bab0]">{{ t('onboarding.guestNote') }}</p>
+        </template>
       </div>
     </form>
   </main>

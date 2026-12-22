@@ -74,8 +74,9 @@ const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea'
 
 // ---- drag & drop
 const root = ref<HTMLElement | null>(null)
+const ghost = ref<HTMLElement | null>(null)
 const { drag, over, attach } = useDragToDay({
-  root,
+  root, ghost,
   onDrop(kind: DragKind, id: string, target: DropTarget) {
     const tr = trip.value; if (!tr) return
     if (kind === 'activity') {
@@ -177,8 +178,8 @@ const isOver = (date?: string, period?: string) => !!over.value && !over.value.i
           </div>
         </div>
       </Transition>
-      <div v-if="drag && dragged" aria-hidden="true" class="drag-ghost pointer-events-none fixed z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
-        :style="{ left: `${drag.x - drag.offX}px`, top: `${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
+      <div v-if="drag && dragged" aria-hidden="true" ref="ghost" class="drag-ghost pointer-events-none fixed left-0 top-0 z-[70] will-change-transform flex flex-col rounded-2xl bg-card px-3 py-2 shadow-2xl ring-1 ring-line"
+        :style="{ width: `${Math.min(drag.w, 320)}px`, transform: `translate3d(${drag.x - drag.offX}px, ${drag.y - drag.offY}px, 0)`, rotate: '-1.5deg' }">
         <span class="truncate text-base text-ink">{{ dragged.title }}</span>
         <span class="flex items-center gap-1.5 text-sm text-muted">
           <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}

@@ -13,7 +13,8 @@ export default {
   signIn: 'Sign in',
   connectingButton: 'Connecting…',
   goBack: 'Go back',
-  withoutAccount: 'Use without an account',
+  withoutAccount: 'Continue as guest',
+  guestNote: 'Guest: trips stay on this device. You can create an account later under You.',
   errors: {
     serverRequired: 'Enter the server address.',
     serverInvalid: 'This doesn’t look like a web address. Check it and try again.',

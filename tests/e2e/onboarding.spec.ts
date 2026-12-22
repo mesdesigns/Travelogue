@@ -208,10 +208,10 @@ test('welcome screen without signing in goes back to the start', async ({ page }
   await expect(page).toHaveURL(/#\/(splash|onboarding)/, { timeout: 6000 })
 })
 
-test.describe('use without an account', () => {
+test.describe('continue as guest', () => {
   test('is offered on the form, skips the backend and keeps no account', async ({ page }) => {
     await page.goto(`/#/onboarding?mock=offline&${LATENCY}`) // works even when the backend is unreachable
-    await page.getByRole('button', { name: 'Use without an account' }).click()
+    await page.getByRole('button', { name: 'Continue as guest' }).click()
     await expect(page).toHaveURL(/#\/$/)
     await expect(page.getByRole('heading', { name: 'Travelogue' })).toBeVisible()
     const s = await settings(page)
@@ -226,6 +226,6 @@ test.describe('use without an account', () => {
     await fillForm(page)
     await signIn(page).click()
     await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Use without an account' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Continue as guest' })).toHaveCount(0)
   })
 })

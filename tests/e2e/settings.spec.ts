@@ -43,7 +43,7 @@ async function hold(page: Page, name: string | RegExp, ms = 1700) {
 test('menu links every settings screen', async ({ page }) => {
   await seed(page)
   await page.goto('/#/settings')
-  for (const [name, heading] of [['Accessibility & layout', 'Accessibility & layout'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
+  for (const [name, heading] of [['Accessibility & layout', 'Accessibility & layout'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Trips & colors', 'Trips & colors']]) {
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -112,9 +112,11 @@ test('without an account: no sync/partner entries and a not-backed-up note', asy
 test('manage trips: empty state, restore and hold-to-delete', async ({ page }) => {
   await useDrawerLayout(page) // checks the phone wheel
   await seed(page, { trips: [trip('a', 'Vienna', { booklet: { createdAt: 1 } }), trip('b', 'Rome', { booklet: { createdAt: 2 } }), trip('c', 'Active trip')] })
+  // the colors-in-use list further down repeats trip names (live ones too), so look only at the concluded trips' list
+  const concluded = page.locator('ul').filter({ has: page.getByRole('button', { name: /^Restore / }) })
   await page.goto('/#/settings/trips')
-  await expect(page.getByText('Vienna')).toBeVisible()
-  await expect(page.getByText('Active trip')).toHaveCount(0)
+  await expect(concluded.getByText('Vienna', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Active trip')).toHaveCount(0)
   // View booklet is a separate, read-only door: it opens the booklet and nothing changes
   await page.getByRole('button', { name: /View the Vienna booklet/ }).click()
   await expect(page).toHaveURL(/#\/trip\/a\/booklet$/)
@@ -135,10 +137,10 @@ test('manage trips: empty state, restore and hold-to-delete', async ({ page }) =
   for (const n of [/View the Rome booklet/, /Restore Rome/]) expect((await page.getByRole('button', { name: n }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // a short press must not delete
   await hold(page, /Hold to delete Rome/, 300)
-  await expect(page.getByText('Rome', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
   await page.getByRole('button', { name: 'Cancel' }).click() // the extra confirmation: canceling keeps the trip
-  await expect(page.getByText('Rome', { exact: true })).toBeVisible()
+  await expect(concluded.getByText('Rome', { exact: true })).toBeVisible()
   await hold(page, /Hold to delete Rome/)
   await page.getByTestId('confirm-dialog-ok').click()
   await expect(page.getByText('No concluded trips yet.')).toBeVisible()
@@ -380,4 +382,55 @@ test('Reminders: master switch hides the options, switches and times are saved',
   await expect(page.getByText('Turn on reminders to choose what you hear about and when.')).toBeVisible()
   const r = (await stored(page, SETTINGS)).reminders
   expect(r).toMatchObject({ enabled: false, endOfDay: true, stampTime: '07:45' })
+})
+
+test.describe('guest registers from inside the app', () => {
+  test('You page and menu offer it; registering keeps the trips and stores no password', async ({ page }) => {
+    await seed(page, { trips: [trip('a', 'Vienna')] })
+    await page.goto('/#/settings')
+    await expect(page.getByTestId('create-account')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible()
+    await page.getByTestId('create-account').click()
+    await expect(page).toHaveURL(/#\/settings\/account$/)
+    await expect(page.getByText('Your trip stays as it is and is backed up')).toBeVisible()
+
+    // empty form: errors, nothing registered
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Enter the server address.')).toBeVisible()
+    expect((await stored(page, SETTINGS)).account ?? null).toBeNull()
+
+    await page.getByPlaceholder('Server address').fill('travel.example.com')
+    await page.getByPlaceholder('Username').fill('anna')
+    await page.getByPlaceholder('Password').fill('correct horse')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page).toHaveURL(/#\/(you|settings)$/)
+    const s = await stored(page, SETTINGS)
+    expect(s.account).toEqual({ name: 'anna', server: 'https://travel.example.com' })
+    expect(JSON.stringify(s)).not.toContain('correct horse')
+    expect((await stored(page, TRIPS)).trips).toHaveLength(1)
+    await expect(page.getByTestId('not-backed-up')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Sync/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Create account' })).toHaveCount(0)
+  })
+
+  test('a registered person is sent back from the page', async ({ page }) => {
+    await seed(page, { settings: { account: { name: 'anna', server: 'https://x.example.com' } } })
+    await page.goto('/#/settings/account')
+    await expect(page).toHaveURL(/#\/(you|settings)$/)
+  })
+
+  test('a rejected attempt creates nothing and keeps the password out of the field', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/onboarding?mock=wrong-credentials') // switches the mock backend; then move on without reloading
+    await expect(page.getByPlaceholder('Server address')).toBeVisible() // the mock is switched when this screen mounts
+    await page.evaluate(() => { location.hash = '#/settings/account' })
+    await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible()
+    await page.getByPlaceholder('Server address').fill('travel.example.com')
+    await page.getByPlaceholder('Username').fill('anna')
+    await page.getByPlaceholder('Password').fill('x')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Username or password is wrong.')).toBeVisible()
+    await expect(page.getByPlaceholder('Password')).toHaveValue('')
+    expect((await stored(page, SETTINGS)).account ?? null).toBeNull()
+  })
 })
