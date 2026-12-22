@@ -1,22 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Trip } from '@/types'
-import { dayNumberOf, focusDay, opensInEditMode, tripDays } from '@/utils/planner'
+import { dayNumberOf, focusDay, tripDays } from '@/utils/planner'
 import { useTripsStore } from '@/stores/trips'
 
 const trip = (activities: Trip['activities'] = []): Trip => ({
   id: 't', destination: 'Paris', code: 'PAR', start: '2027-01-03', end: '2027-01-06', colorIndex: 0, activities, ideas: [], todos: [], createdAt: 1,
 })
 const a = (id: string, date: string) => ({ id, title: id, date, category: 'other' as const, done: false })
-
-describe('opensInEditMode (which mode the Days screen opens in)', () => {
-  it('before the trip it opens the editable plan', () => expect(opensInEditMode(trip(), '2026-12-14')).toBe(true))
-  it('on the first and last day and in between it opens the calm view', () => {
-    for (const day of ['2027-01-03', '2027-01-05', '2027-01-06']) expect(opensInEditMode(trip(), day)).toBe(false)
-  })
-  it('after the trip it opens the calm view', () => expect(opensInEditMode(trip(), '2027-02-01')).toBe(false))
-  it('a trip without dates is still being planned', () => expect(opensInEditMode({ ...trip(), undated: true }, '2027-01-04')).toBe(true))
-})
 
 describe('focusDay', () => {
   it('before the trip: first planned day, else the first day, with a countdown', () => {

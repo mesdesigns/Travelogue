@@ -79,16 +79,16 @@ test.describe('today', () => {
     await expect(page.getByText('Tomorrow thing')).toHaveCount(0)
   })
 
-  test('before the trip: opens in edit mode with the countdown and an empty day; Done shows the calm empty state', async ({ page }) => {
+  test('before the trip: opens in the days view with the countdown and the calm empty state; Edit plan shows the editable empty day', async ({ page }) => {
     await seed(page, makeTrip({ start: plus(20), end: plus(23) }))
     await page.goto('/#/trip/t1')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByText('20 days to go')).toBeVisible()
-    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
-    await page.getByTestId('toggle-edit').click()
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
+    await expect(page.getByText('20 days to go')).toBeVisible()
     await expect(page.getByText('Nothing planned for this day')).toBeVisible()
     await expect(page.getByText('Nothing planned for this day yet.')).toHaveCount(0)
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
+    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
   })
 
   test('before the trip it shows the nearest planned day', async ({ page }) => {

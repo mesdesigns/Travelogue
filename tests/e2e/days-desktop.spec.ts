@@ -35,16 +35,32 @@ test.describe('Days on desktop', () => {
     await expect(page.getByRole('dialog')).toBeVisible() // the cover opens trip editing
   })
 
-  test('the ideas panel lists one idea per row with a count, and the drop hint is hidden at rest', async ({ page }) => {
+  test('the ideas drawer is hidden by default; Edit plan brings it up as a big sheet on the bottom edge, which folds to a bar and goes away on Done', async ({ page }) => {
     await seed(page)
-    await page.goto('/#/trip/t1?edit=1')
-    const panel = page.getByTestId('ideas-panel')
+    await page.goto('/#/trip/t1')
+    const panel = page.getByTestId('ideas-panel'), toggle = page.getByTestId('ideas-toggle')
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // the days view is the default
+    await expect(panel).toHaveCount(0) // no drawer until Edit plan
+
+    await page.getByTestId('toggle-edit').click()
+    await expect(panel).toBeVisible()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true') // it comes up open, field ready
+    await expect(page.getByLabel('What do you want to do?')).toBeFocused()
     await expect(page.getByTestId('ideas-count')).toHaveText('2')
-    const p = (await panel.boundingBox())!, row = (await panel.getByRole('button', { name: /Louvre highlights/ }).boundingBox())!
-    expect(row.width).toBeGreaterThan(p.width - 80) // a full-width row, not a small tile
-    const second = (await panel.getByRole('button', { name: /Seine walk/ }).boundingBox())!
-    expect(second.y).toBeGreaterThan(row.y + row.height - 1) // stacked
+    const vh = page.viewportSize()!.height
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(250) // a big sheet, not a small card
+    const p = (await panel.boundingBox())!
+    expect(p.y + p.height).toBeGreaterThan(vh - 2) // sits on the bottom edge
+    expect(p.width).toBeGreaterThan(600) // spans the content column, not a narrow side rail
+    await expect(panel.getByRole('button', { name: /Louvre highlights/ })).toBeVisible()
+    await expect(panel.getByRole('button', { name: /Seine walk/ })).toBeVisible()
     await expect(page.getByTestId('ideas-drop-hint')).toHaveCSS('opacity', '0')
+
+    await page.keyboard.press('Escape') // Esc folds it to the bar
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(100)
+    await page.getByTestId('toggle-edit').click() // Done
+    await expect(panel).toHaveCount(0)
   })
 
   test('dragging: the ghost moves by transform, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {

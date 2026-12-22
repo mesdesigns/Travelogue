@@ -27,16 +27,17 @@ const press = (page: Page) => toggle(page).evaluate((el) => (el as HTMLElement).
 
 test.describe('Days: which mode it opens in', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page))
-  for (const [label, over, want] of [
-    ['during the trip', {}, 'view'],
-    ['before the trip', { start: plus(10), end: plus(12) }, 'edit'],
-    ['after the trip', { start: plus(-10), end: plus(-8) }, 'view'],
-    ['with no dates yet', { undated: true, start: '2099-01-01', end: '2099-01-07' }, 'edit'],
+  // The days view is the default in every phase; only Edit plan (or an old planner / ideas link) switches to edit mode.
+  for (const [label, over] of [
+    ['during the trip', {}],
+    ['before the trip', { start: plus(10), end: plus(12) }],
+    ['after the trip', { start: plus(-10), end: plus(-8) }],
+    ['with no dates yet', { undated: true, start: '2099-01-01', end: '2099-01-07' }],
   ] as const) {
-    test(`${label} it opens in ${want} mode`, async ({ page }) => {
+    test(`${label} it opens in view mode`, async ({ page }) => {
       await seed(page, trip(over))
       await page.goto('/#/trip/t1')
-      await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', want)
+      await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     })
   }
 

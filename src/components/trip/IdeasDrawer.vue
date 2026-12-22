@@ -42,7 +42,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       role="region"
       :aria-label="t('planner.drawer.title')"
       :aria-hidden="pulling || undefined"
-      class="drawer-slide fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 sm:px-[22px]"
+      class="drawer-slide fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 sm:px-[22px] tablet:max-w-[700px] tablet:px-8"
       :class="[dimmed ? 'pointer-events-none opacity-50' : '', pulling ? 'pointer-events-none' : '']"
       :style="{
         bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'max(16px, env(safe-area-inset-bottom))',
@@ -51,12 +51,12 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       @keydown.esc.stop="emit('close')"
     >
       <div
-        class="flex flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl transition-[max-height] duration-[420ms] ease-emphasized"
-        :class="compact ? 'max-h-[150px]' : 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))]'"
+        class="flex flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl tablet:gap-4 tablet:px-8 tablet:pb-8 transition-[max-height] duration-[420ms] ease-emphasized"
+        :class="compact ? 'max-h-[150px]' : 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))] tablet:max-h-[min(760px,calc(100dvh-var(--keyboard-inset,0px)-40px))]'"
         :style="swipe.style.value"
       >
         <!-- Grab zone: handle + title row. Drag it down to close (a tap on the handle closes too). -->
-        <div class="-mx-6 -mt-2 flex touch-none select-none flex-col gap-3 px-6 pt-2" v-bind="swipe.handlers">
+        <div class="-mx-6 -mt-2 flex touch-none select-none flex-col gap-3 px-6 pt-2 tablet:-mx-8 tablet:px-8" v-bind="swipe.handlers">
           <button type="button" :aria-label="t('planner.drawer.close')" class="press mx-auto flex h-12 w-full max-w-[220px] shrink-0 items-center justify-center" @click="!swipe.didDrag() && emit('close')">
             <span class="h-1 w-[190px] max-w-full rounded-full bg-surface" aria-hidden="true" />
           </button>
@@ -91,7 +91,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
           <div class="min-h-0 overflow-hidden rounded-lg">
             <ul
               :aria-label="t('planner.drawer.list')"
-              class="grid max-h-[176px] auto-cols-[156px] grid-flow-col grid-rows-3 gap-[7px] overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll"
+              class="grid max-h-[176px] auto-cols-[156px] grid-flow-col grid-rows-3 gap-[7px] tablet:max-h-[280px] tablet:auto-cols-[208px] tablet:grid-rows-4 tablet:gap-2 overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll"
               style="touch-action: pan-x pan-y"
             >
               <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>

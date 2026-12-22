@@ -27,7 +27,6 @@ import { useDragToDay, type DragKind, type DropTarget } from '@/composables/useD
 import { usePlannerActions } from '@/composables/usePlannerActions'
 import { useKeyboardOpen } from '@/composables/useKeyboardOpen'
 import { useHideDock } from '@/composables/useDockHidden'
-import { useWideScreen } from '@/composables/useWideScreen'
 import { useLayout } from '@/composables/useLayout'
 import { daysMode, useTripNavAction } from '@/composables/useTripNav'
 import { useShortcutAction } from '@/composables/useShortcuts'
@@ -36,14 +35,15 @@ import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
-import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, opensInEditMode, PERIODS, tripDays } from '@/utils/planner'
+import { activitiesOn, dayNumberOf, focusDay, groupByPeriod, PERIODS, tripDays } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const wide = useWideScreen()
 const { isDesktop } = useLayout()
+// Desktop: the ideas are a big drawer docked to the bottom edge (IdeasPanel). Phones and tablets use the bottom sheet (IdeasDrawer), bigger on tablets.
+const docked = isDesktop
 const store = useTripsStore()
 const toast = useToastStore()
 const settingsStore = useSettingsStore()
@@ -76,15 +76,15 @@ const numberOf = (id: string) => dayActivities.value.findIndex((a) => a.id === i
 
 // ---- mode: decided once when the screen opens, never flipped under your finger afterwards
 function defaultEditing() {
-  if (route.query.edit === '1' || route.query.ideas === '1') return true // old planner links and "add ideas"
-  const tr = trip.value
-  return tr ? opensInEditMode(tr, todayISO()) : false
+  // The days view is always the default. Only old planner links (?edit=1) and "add ideas" (?ideas=1) open straight into edit mode.
+  return route.query.edit === '1' || route.query.ideas === '1'
 }
 const editing = ref(defaultEditing())
 const ideasOpen = ref(route.query.ideas === '1')
 watch(editing, (e) => {
   daysMode.value = e ? 'edit' : 'view'
   if (!e) ideasOpen.value = false
+  else if (docked.value) ideasOpen.value = true // desktop: Edit plan brings the big drawer up open
 }, { immediate: true })
 onBeforeUnmount(() => { daysMode.value = 'view' })
 function toggleEditing() {
@@ -101,14 +101,14 @@ watch(() => [route.query.edit, route.query.ideas], async ([edit, ideas]) => {
   editing.value = true
   if (ideas !== '1') return
   await nextTick()
-  if (wide.value) panel.value?.focus(); else ideasOpen.value = true
+  if (docked.value) panel.value?.focus(); else ideasOpen.value = true
 })
 /** The Ideas chip (phones) and "Plan ideas": from view mode they switch to edit mode and open the drawer in one go. */
 async function openIdeas() {
   const wasEditing = editing.value
   editing.value = true
   await nextTick()
-  if (wide.value) panel.value?.focus(); else ideasOpen.value = wasEditing ? !ideasOpen.value : true
+  if (docked.value) panel.value?.focus(); else ideasOpen.value = wasEditing ? !ideasOpen.value : true
 }
 
 // ---- headings
@@ -133,16 +133,16 @@ const ticketSubtitle = computed(() => (trip.value?.undated ? t('trips.addDates')
 // ---- sheets: one sheet for adding and editing activities and for ideas
 const sheet = reactive<{ open: boolean; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; time?: string }>({ open: false, mode: 'add' })
 const tripOpen = ref(false)
-/** Adding an activity and the idea drawer are one drawer now: it opens in edit mode (bottom drawer on phones, the permanent panel on wide screens). */
+/** Adding an activity and the idea drawer are one drawer now: it opens in edit mode (bottom drawer on phones, a big bottom-docked drawer on desktop). */
 const openPlan = async () => {
   editing.value = true
   await nextTick()
-  if (wide.value) panel.value?.focus(); else ideasOpen.value = true
+  if (docked.value) panel.value?.focus(); else ideasOpen.value = true
 }
 const openActivity = (id: string) => Object.assign(sheet, { open: true, mode: 'edit', activityId: id, ideaId: undefined })
 const openIdea = (id: string) => Object.assign(sheet, { open: true, mode: 'idea', ideaId: id, activityId: undefined })
 // The dock shortcut and desktop "N" follow the mode: view = add an activity, edit = the ideas.
-useTripNavAction(() => { if (editing.value && !wide.value && ideasOpen.value) ideasOpen.value = false; else void openPlan() })
+useTripNavAction(() => { if (editing.value && !docked.value && ideasOpen.value) ideasOpen.value = false; else void openPlan() })
 useShortcutAction(() => { void openPlan() })
 
 // ---- drag & drop (edit mode only: nothing is draggable in view mode)
@@ -164,7 +164,7 @@ const { drag, over, attach } = useDragToDay({
 })
 onMounted(() => {
   attach()
-  nextTick(() => { if (wide.value && route.query.ideas === '1') panel.value?.focus() })
+  nextTick(() => { if (docked.value && route.query.ideas === '1') panel.value?.focus() })
 })
 // Hovering another day for half a second while dragging turns the dial to it.
 const overDay = computed(() => (over.value && !over.value.ideas && !over.value.period ? over.value.date : undefined))
@@ -174,7 +174,7 @@ watch(overDay, (d) => {
   if (d && d !== selected.value) dwell = setTimeout(() => { selected.value = d }, 500)
 })
 const draggingActivity = computed(() => drag.value?.kind === 'activity')
-const trayShown = computed(() => draggingActivity.value && !wide.value)
+const trayShown = computed(() => draggingActivity.value && !docked.value)
 useHideDock(trayShown)
 const dragged = computed(() => {
   if (!drag.value || !trip.value) return null
@@ -222,12 +222,12 @@ function toggleTodo(id: string) {
 <template>
   <main
     v-if="trip && focus" ref="root" data-testid="days-view" :data-mode="editing ? 'edit' : 'view'"
-    class="relative flex flex-col gap-6 pb-[200px] pt-6 desktop:pb-16 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="drag ? 'select-none' : ''"
+    class="relative flex flex-col gap-6 pt-6 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12" :class="[drag ? 'select-none' : '', docked && editing ? (ideasOpen ? 'pb-[calc(58vh+120px)]' : 'pb-[160px]') : 'pb-[200px] desktop:pb-16']"
   >
     <p class="sr-only" aria-live="polite">{{ editing ? `${t('days.modeEdit')} ${t('days.editHint')}` : t('days.modeView') }}</p>
 
     <!-- the trip strip is the same on every layout and in both modes, so switching mode never moves what is below it.
-         Wide layouts: it tops the right rail, and edit mode stacks the ideas panel under it. -->
+         Wide layouts: it tops the right rail; edit mode docks the ideas drawer to the bottom edge. -->
     <div class="flex min-w-0 flex-col gap-3 roomy:col-start-2 roomy:row-start-1">
       <!-- desktop: the same cover the trip has on Home; the accommodation link is a full-width row under it, same width as everything in the rail -->
       <div v-if="isDesktop" class="flex flex-col gap-3" data-testid="trip-cover-row">
@@ -244,18 +244,13 @@ function toggleTodo(id: string) {
         v-else :trip="trip" :title="ticketTitle" :subtitle="ticketSubtitle" :label="t('today.ticket.open')"
         :accommodation-url="accommodationUrl" :accommodation-label="t('trips.accommodation.openLabel')" :accommodation-text="t('trips.accommodation.open')" @open="tripOpen = true"
       />
-      <IdeasPanel
-        v-if="wide && editing" ref="panel"
-        :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
-        @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
-      />
     </div>
 
     <!-- the day -->
     <section class="flex min-w-0 flex-col gap-6 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-label="heading">
       <div class="-mb-7 flex items-start gap-3"> <!-- the dial's box is taller than its arc -->
         <PlannerDayChip
-          v-if="!wide" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
+          v-if="!docked" :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
           :drop-ideas="editing" data-drawer-ignore :over="!!over?.ideas" class="mt-4" data-testid="ideas-chip" @click="openIdeas"
         />
         <DayDial :trip="trip" :model-value="selected" :over-date="overDay" @update:model-value="selected = $event" />
@@ -345,8 +340,13 @@ function toggleTodo(id: string) {
       <ul v-if="showDone && doneTodos.length" class="flex flex-col gap-3"><li v-for="td in doneTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li></ul>
     </section>
 
+    <IdeasPanel
+      v-if="docked && editing" ref="panel" v-model:open="ideasOpen"
+      :ideas="trip.ideas" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :over="!!over?.ideas" :accepting="draggingActivity"
+      @add="(title, c, text) => actions.addIdea(title, c, text)" @open-idea="openIdea"
+    />
     <IdeasDrawer
-      v-if="editing && !wide"
+      v-if="editing && !docked"
       :open="ideasOpen && !draggingActivity" :ideas="trip.ideas" :dimmed="!!drag" :dragging-id="drag?.kind === 'idea' ? drag.id : undefined" :keyboard-open="keyboardOpen" :pull="pullOf('days')"
       @close="ideasOpen = false" @add="(title, c, time) => actions.addIdea(title, c, time)" @open-idea="openIdea"
     />

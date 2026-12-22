@@ -67,13 +67,6 @@ export function focusDay(trip: Trip, today: string): TodayFocus {
   return { phase: 'during', date: today, dayNumber: daysBetween(trip.start, today) + 1, dayCount: daysBetween(trip.start, trip.end) + 1 }
 }
 
-/**
- * Which mode the Days screen opens in: planning time (before the trip, or no dates yet) opens the editable plan,
- * during and after the trip it opens the calm view. Decided once when the screen opens.
- */
-export const opensInEditMode = (trip: Trip, today: string): boolean =>
-  !!trip.undated || focusDay(trip, today).phase === 'before'
-
 /** 1-based day number of `date` inside the trip. */
 export const dayNumberOf = (trip: Trip, date: string) => daysBetween(trip.start, date) + 1
 
