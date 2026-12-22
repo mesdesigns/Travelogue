@@ -9,7 +9,7 @@ export default {
   own: 'This is your own invite link. Send it to your partner instead.',
   linked: 'You or the person who invited you already has a travel partner.',
   failed: 'Couldn’t reach the server. Check your connection and try again.',
-  signIn: 'Sign in',
+  signIn: 'Sign in or create account',
   retry: 'Try again',
   home: 'Go to my trips',
 }

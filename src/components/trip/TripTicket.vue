@@ -8,7 +8,7 @@ import { onColor } from '@/utils/brand'
 // One ticket design for the Home wheel and the Today screen. The left stub is filled with the trip color and carries the
 // trip code and the trip dates; a perforation with real punched notches (cut out with a mask, so whatever is behind shows
 // through) separates it from the status line.
-const props = defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex' | 'color'>; title: string; subtitle?: string; detail?: string; slim?: boolean; plain?: boolean }>()
+const props = defineProps<{ trip: Pick<Trip, 'code' | 'colorIndex' | 'color'>; title: string; subtitle?: string; detail?: string; slim?: boolean; plain?: boolean; heading?: boolean }>()
 const bg = computed(() => tripColor(props.trip))
 const fg = computed(() => onColor(bg.value)) // white on dark colors, dark brown on the pale ones
 </script>
@@ -26,7 +26,7 @@ const fg = computed(() => onColor(bg.value)) // white on dark colors, dark brown
       <span class="pointer-events-none absolute inset-y-3 left-[124px] border-l-2 border-dashed" :style="{ borderColor: fg === '#ffffff' ? '#ffffff80' : '#2b241d59' }" aria-hidden="true" />
       <!-- main -->
       <span class="flex min-w-0 flex-1 items-center gap-2 py-3 pl-5 pr-3">
-        <span class="flex min-w-0 flex-1 flex-col"><span class="text-lg leading-tight text-ink">{{ title }}</span><span v-if="detail" class="text-sm text-muted">{{ detail }}</span></span>
+        <span class="flex min-w-0 flex-1 flex-col"><span class="text-lg leading-tight text-ink" :role="heading ? 'heading' : undefined" :aria-level="heading ? 2 : undefined">{{ title }}</span><span v-if="detail" class="text-sm text-muted">{{ detail }}</span></span>
         <PhCaretRight v-if="!plain" :size="22" class="shrink-0 text-ink" aria-hidden="true" />
       </span>
     </span>

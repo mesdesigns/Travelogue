@@ -1,4 +1,5 @@
-// Dev-only demo content (loaded from main.ts behind `import.meta.env.DEV`, so it never ships in the production build).
+// Sample trips for two uses, both loaded lazily from main.ts: the dev server (behind `import.meta.env.DEV`) and the demo sandbox (utils/mode.ts), which keeps them
+// under its own "-demo" storage keys so a person's real trips are never mixed with them.
 // Fills an EMPTY dev profile with trips in every state so the desktop shell, wheel, booklets, travel map and idea pool have something to show.
 // `/?mock=reset` replaces whatever is stored on this dev origin; `/?mock=off` skips seeding. Dates are relative to today.
 import type { Pinia } from 'pinia'
@@ -77,12 +78,9 @@ export function mockTrips(): { trips: Trip[]; conclude: string[] } {
   return { trips: [lisbon, paris, tokyo, iceland, rome, berlin, kyoto], conclude: [rome.id, berlin.id, kyoto.id] }
 }
 
-export async function seedMockData(pinia: Pinia) {
-  const q = new URLSearchParams(location.search).get('mock')
-  if (q === 'off') return
+function fill(pinia: Pinia, signedIn = false) {
   const trips = useTripsStore(pinia)
   const settings = useSettingsStore(pinia)
-  if (trips.trips.length > 0 && q !== 'reset') return
   const { trips: list, conclude } = mockTrips()
   trips.replaceAll(list)
   for (const id of conclude) trips.concludeTrip(id)
@@ -90,14 +88,36 @@ export async function seedMockData(pinia: Pinia) {
   settings.state.onboarded = true
   if (!settings.state.profile.displayName) settings.state.profile.displayName = 'Alex'
   for (const c of ['#e0457b', '#2f8f83']) settings.rememberColor(c)
-  // Looks like a person signed in with a linked travel partner. Only state: no server is contacted unless cloud keys are configured.
+  if (signedIn) signIn(pinia, list)
+}
+
+/** Demo only: looks like a person signed in on this device with a linked travel partner. Nothing here talks to a server (cloud is off in the demo). */
+function signIn(pinia: Pinia, list: Trip[]) {
+  const trips = useTripsStore(pinia)
+  const settings = useSettingsStore(pinia)
   const s = settings.state
   s.account = { name: 'alex@example.com', server: 'demo.travelogue.invalid' }
   s.partner = { name: 'Sam', avatar: null }
+  s.sync.auto = true
+  s.sync.autoBackup = true
   s.sync.lastSyncedAt = Date.now() - 4 * 60_000
+  // Paris is planned together with the partner (their to-dos stay private); Tokyo shares its to-dos too.
   const paris = list.find((t) => t.destination === 'Paris')
   const tokyo = list.find((t) => t.destination === 'Tokyo')
   if (paris) trips.setShared(paris.id, true)
   if (tokyo) { trips.setShared(tokyo.id, true); trips.setTodosShared(tokyo.id, true) }
+}
+
+/** Demo sandbox: fills the (separate, "-demo") storage on first entry. Later visits keep whatever the person did in the demo. */
+export async function seedDemoData(pinia: Pinia) {
+  if (useTripsStore(pinia).trips.length > 0) return
+  fill(pinia, true)
+}
+
+export async function seedMockData(pinia: Pinia) {
+  const q = new URLSearchParams(location.search).get('mock')
+  if (q === 'off') return
+  if (useTripsStore(pinia).trips.length > 0 && q !== 'reset') return
+  fill(pinia)
   console.info('[dev] Travelogue filled with mock data (?mock=reset to redo, ?mock=off to skip)')
 }

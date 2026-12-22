@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { PhCaretDown } from '@phosphor-icons/vue'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SettingsToggleRow from '@/components/settings/SettingsToggleRow.vue'
+import { debugMode, isDemo } from '@/utils/mode'
 import { APP_VERSION } from '@/utils/appInfo'
 
 // Figma: about. Version, credits rows (open in place) and the wordmark.
@@ -30,6 +32,7 @@ const open = ref<'designed' | 'icons' | null>(null)
         <div class="expand-inner"><p class="border-b border-accent px-3 py-3 text-sm text-ink">{{ t('settings.about.iconsText') }}</p></div>
       </div>
     </div>
+    <SettingsToggleRow v-model="debugMode" :label="t('settings.about.debugMode')" :description="t('settings.about.debugModeDesc')" :disabled="isDemo" data-testid="debug-toggle" />
     <p class="mt-8 text-center font-display text-5xl text-muted" aria-hidden="true">{{ t('settings.about.wordmark') }}</p>
   </SettingsPage>
 </template>

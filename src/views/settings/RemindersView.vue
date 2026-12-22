@@ -77,7 +77,7 @@ const timeRows = computed(() => ([
       <SettingsSection :label="t('settings.reminders.times')" :note="t('settings.reminders.timesNote')">
         <!-- The row shows the time in the chosen format; an invisible native time input on top gives the platform's own picker and keyboard
              support (16px, so iOS does not zoom). -->
-        <label v-for="row in timeRows" :key="row.key" class="relative flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink">
+        <label v-for="row in timeRows" :key="row.key" class="state settings-row relative flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink">
           <component :is="row.icon" :size="24" class="shrink-0" aria-hidden="true" />
           <span class="min-w-0 flex-1 text-base font-medium text-ink">{{ row.label }}</span>
           <span class="shrink-0 text-sm font-normal text-muted" aria-hidden="true">{{ row.shown }}</span>

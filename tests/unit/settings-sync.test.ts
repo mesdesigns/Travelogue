@@ -51,8 +51,8 @@ describe('the settings store', () => {
     expect(s.synced().stamps).toEqual({ textSize: 123, avatar: 456 })
   })
   it('keeps the name people typed before profiles existed, but never the sign-in address', () => {
-    newDevice(); localStorage.setItem('travelogue-v2-settings', JSON.stringify({ account: { name: 'David', server: 'x' } }))
-    expect(useSettingsStore().state.profile.displayName).toBe('David')
+    newDevice(); localStorage.setItem('travelogue-v2-settings', JSON.stringify({ account: { name: 'Designer', server: 'x' } }))
+    expect(useSettingsStore().state.profile.displayName).toBe('Designer')
     localStorage.setItem('travelogue-v2-settings', JSON.stringify({ account: { name: 'me@x.de', server: 'x' } }))
     setActivePinia(createPinia())
     expect(useSettingsStore().state.profile.displayName).toBe('')
