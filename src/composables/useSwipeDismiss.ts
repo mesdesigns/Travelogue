@@ -13,10 +13,12 @@ export function useSwipeDismiss(onDismiss: () => void, opts: { threshold?: numbe
   const dragging = ref(false)
   const leaving = ref(false)
   let startY = 0, startT = 0, id = -1, moved = false
+  let recentY = 0, recentT = 0, prevY = 0, prevT = 0 // last two samples: a flick is judged by the end of the gesture, not its average
 
   function down(e: PointerEvent) {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     id = e.pointerId; startY = e.clientY; startT = performance.now(); moved = false
+    recentY = prevY = e.clientY; recentT = prevT = e.timeStamp
     dragging.value = true
     // Follow the pointer on window (not pointer capture): a plain tap still reaches the buttons inside the zone,
     // and a fast drag that leaves the zone keeps working.
@@ -31,6 +33,8 @@ export function useSwipeDismiss(onDismiss: () => void, opts: { threshold?: numbe
   }
   function move(e: PointerEvent) {
     if (!dragging.value || e.pointerId !== id) return
+    if (e.timeStamp - recentT > 30) { prevY = recentY; prevT = recentT }
+    recentY = e.clientY; recentT = e.timeStamp
     const raw = e.clientY - startY
     if (Math.abs(raw) > 4) moved = true
     // downward follows the finger; upward is resisted (rubber band)
@@ -40,12 +44,12 @@ export function useSwipeDismiss(onDismiss: () => void, opts: { threshold?: numbe
     if (!dragging.value || e.pointerId !== id) return
     dragging.value = false
     unlisten()
-    const v = dy.value / Math.max(1, performance.now() - startT) // px/ms, positive = downward
-    if (dy.value > threshold || (v > 0.5 && dy.value > 24)) {
+    const v = e.timeStamp - recentT > 80 ? 0 : (recentY - prevY) / Math.max(8, recentT - prevT) // px/ms right now, positive = downward
+    if (dy.value > threshold || (v > 0.45 && dy.value > 16)) {
       leaving.value = true
       dy.value = Math.max(dy.value, 0) + 600
       haptic('tick')
-      setTimeout(() => { onDismiss(); leaving.value = false; dy.value = 0 }, 180)
+      setTimeout(() => { onDismiss(); leaving.value = false; dy.value = 0 }, 160)
     } else dy.value = 0
   }
   function cancel() { dragging.value = false; unlisten(); dy.value = 0 }

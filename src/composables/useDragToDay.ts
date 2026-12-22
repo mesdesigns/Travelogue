@@ -11,6 +11,8 @@ interface Options {
   onDrop: (kind: DragKind, id: string, target: DropTarget) => void
   /** horizontal strip that should auto-scroll while dragging */
   strip?: Ref<HTMLElement | null>
+  /** the floating copy under the pointer; its position and tilt are written straight to the DOM every frame */
+  ghost?: Ref<HTMLElement | null>
   holdMs?: number
 }
 
@@ -28,27 +30,50 @@ export function useDragToDay(opts: Options) {
   const over = shallowRef<DropTarget | null>(null)
   let pending: { id: number; x: number; y: number; type: string; el: HTMLElement; timer?: ReturnType<typeof setTimeout> } | null = null
   let raf = 0
-  const hold = opts.holdMs ?? 350
+  const hold = opts.holdMs ?? 260
   let srcEl: HTMLElement | null = null
+  // The live pointer lives in plain variables (no Vue re-render per move); the ghost is placed from them in the rAF loop.
+  let px = 0, py = 0, lastX = 0, lastY = 0, tilt = 0, gx = 0, gy = 0, gw = 0
+  let lastFrame = 0, prevX = 0
 
   function targetAt(x: number, y: number): DropTarget | null {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-date],[data-drop-ideas]')
+    let el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-date],[data-drop-ideas]') ?? null
+    if (!el) el = nearestZone(x, y)
     if (!el) return null
     if (el.hasAttribute('data-drop-ideas')) return { ideas: true }
     return { date: el.dataset.dropDate, period: el.dataset.dropPeriod }
+  }
+
+  /** A drop that lands in a gap between two zones still goes to the closest one (within reach of a thumb), never nowhere. */
+  function nearestZone(x: number, y: number): HTMLElement | null {
+    let best: HTMLElement | null = null, bestD = 28
+    document.querySelectorAll<HTMLElement>('[data-drop-date],[data-drop-ideas]').forEach((z) => {
+      const r = z.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+      if (d < bestD) { bestD = d; best = z }
+    })
+    return best
   }
 
   function begin() {
     if (!pending) return
     const r = pending.el.getBoundingClientRect()
     srcEl = pending.el
+    // start from where the finger is NOW (it may have wandered a few px during the hold), keeping the grab point on the card
+    const x = lastX || pending.x, y = lastY || pending.y
+    gw = Math.min(r.width, 320)
+    const k = gw / (r.width || 1) // the ghost is capped in width: keep the grab point proportional so it stays under the finger
+    px = x; py = y; prevX = x; tilt = 0; lastFrame = 0
+    gx = Math.min(Math.max((pending.x - r.left) * k, 0), gw)
+    gy = pending.y - r.top
     drag.value = {
       kind: pending.el.dataset.draggable as DragKind, id: pending.el.dataset.id ?? '',
-      x: pending.x, y: pending.y, w: r.width, h: r.height, offX: pending.x - r.left, offY: pending.y - r.top,
+      x, y, w: r.width, h: r.height, offX: gx, offY: gy,
     }
     haptic('select') // lift
     window.getSelection()?.removeAllRanges()
-    over.value = targetAt(pending.x, pending.y)
+    over.value = targetAt(x, y)
     loop()
   }
 
@@ -57,19 +82,34 @@ export function useDragToDay(opts: Options) {
     const step = () => {
       const d = drag.value
       if (!d) return
+      const now = performance.now()
+      const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 60
+      lastFrame = now
+      // ghost: exactly under the pointer (no smoothing = no lag), tilting a little into the direction of travel
+      const vx = (px - prevX) / Math.max(dt, 0.001)
+      prevX = px
+      const wantTilt = Math.max(-5, Math.min(5, vx / 180)) - 1.5
+      tilt += (wantTilt - tilt) * Math.min(1, dt * 14)
+      const g = opts.ghost?.value
+      if (g) {
+        g.style.transform = `translate3d(${px - gx}px, ${py - gy}px, 0)`
+        g.style.rotate = `${tilt}deg`
+      }
       const edge = 90
+      const topZone = edge + 40, botZone = window.innerHeight - edge - 60
+      // proportional, time-based auto-scroll: gentle at the edge of the zone, quick at the very edge
       if (over.value?.ideas) { /* hovering the ideas drop spot: hold still */ }
-      else if (d.y < edge + 40) window.scrollBy(0, -Math.ceil((edge + 40 - d.y) / 6))
-      else if (d.y > window.innerHeight - edge - 60) window.scrollBy(0, Math.ceil((d.y - (window.innerHeight - edge - 60)) / 6))
+      else if (py < topZone) window.scrollBy(0, -Math.min(22, (topZone - py) * 0.18 + 1) * dt * 60)
+      else if (py > botZone) window.scrollBy(0, Math.min(22, (py - botZone) * 0.18 + 1) * dt * 60)
       const strip = opts.strip?.value
       if (strip) {
         const r = strip.getBoundingClientRect()
-        if (d.y > r.top - 30 && d.y < r.bottom + 30) {
-          if (d.x < r.left + 40) strip.scrollLeft -= 8
-          else if (d.x > r.right - 40) strip.scrollLeft += 8
+        if (py > r.top - 30 && py < r.bottom + 30) {
+          if (px < r.left + 40) strip.scrollLeft -= 8 * dt * 60
+          else if (px > r.right - 40) strip.scrollLeft += 8 * dt * 60
         }
       }
-      const next = sameTarget(over.value, targetAt(d.x, d.y))
+      const next = sameTarget(over.value, targetAt(px, py))
       if (next !== over.value) { over.value = next; if (next) haptic('tick') } // a light tick each time a new drop spot is entered
       raf = requestAnimationFrame(step)
     }
@@ -84,13 +124,15 @@ export function useDragToDay(opts: Options) {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-draggable]')
     if (!el || !opts.root.value?.contains(el)) return
     pending = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType, el }
+    lastX = e.clientX; lastY = e.clientY
     if (e.pointerType !== 'mouse') pending.timer = setTimeout(begin, hold)
   }
   function onMove(e: PointerEvent) {
-    if (drag.value) { drag.value = { ...drag.value, x: e.clientX, y: e.clientY }; return }
+    lastX = e.clientX; lastY = e.clientY
+    if (drag.value) { px = e.clientX; py = e.clientY; return }
     if (!pending || e.pointerId !== pending.id) return
     const dist = Math.hypot(e.clientX - pending.x, e.clientY - pending.y)
-    if (pending.type === 'mouse') { if (dist > 5) { pending.x = e.clientX; pending.y = e.clientY; begin() } }
+    if (pending.type === 'mouse') { if (dist > 4) begin() }
     else if (dist > 9) clearPending() // the user is scrolling, not dragging
   }
   function finish(e: PointerEvent, cancelled: boolean) {
@@ -98,7 +140,7 @@ export function useDragToDay(opts: Options) {
     const d = drag.value
     if (!d) return
     cancelAnimationFrame(raf)
-    const t = cancelled ? null : targetAt(e.clientX, e.clientY)
+    const t = cancelled ? null : targetAt(px, py)
     drag.value = null; over.value = null
     // the click that follows a drag must not open the item
     const source = pending?.el ?? srcEl
