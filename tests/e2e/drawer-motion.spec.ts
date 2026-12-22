@@ -18,7 +18,7 @@ async function seed(page: Page) {
 }
 const tab = (page: Page) => page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]')
 const panelTop = (page: Page) => page.locator('.sheet-panel').evaluate((e) => e.getBoundingClientRect().top)
-const drawer = (page: Page) => page.locator('section[aria-label="Idea drawer"]') // not by role: it is aria-hidden while still being pulled up
+const drawer = (page: Page) => page.locator('section[aria-label="Plan"]') // not by role: it is aria-hidden while still being pulled up
 const height = async (page: Page) => (await drawer(page).locator('> div').boundingBox())!.height
 
 async function holdTab(page: Page) {
@@ -57,15 +57,15 @@ test.describe('drawers slide', () => {
     const { x, y } = await holdTab(page)
     await page.mouse.move(x, y - 100, { steps: 6 })
     await page.mouse.up()
-    await expect(page.getByRole('dialog', { name: 'Add activity' })).toBeVisible()
-    await expect.poll(() => panelTop(page)).toBeLessThan(page.viewportSize()!.height / 2)
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect.poll(async () => (await page.getByRole('region', { name: 'Plan' }).boundingBox())!.y).toBeLessThan(page.viewportSize()!.height / 2)
   })
 
   test('a closing sheet slides down instead of just fading', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    await expect(page.getByRole('dialog', { name: 'Add activity' })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit trip' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.waitForTimeout(700) // entrance finished
     const open = await panelTop(page)
     await page.keyboard.press('Escape')
@@ -89,7 +89,7 @@ test.describe('drawers slide', () => {
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(700)
     const open = (await drawer(page).boundingBox())!.y
-    await page.getByRole('button', { name: 'Close idea drawer' }).click()
+    await page.getByRole('button', { name: 'Close plan drawer' }).click()
     await page.waitForTimeout(120)
     expect((await drawer(page).boundingBox())!.y).toBeGreaterThan(open + 30)
     await expect(drawer(page)).toHaveCount(0)

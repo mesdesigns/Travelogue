@@ -30,7 +30,7 @@ const icon = 'press nudge-icon flex size-11 items-center justify-center rounded-
       <slot name="start" />
       <TripSwitcher v-if="onTrip" :title="title" />
       <AvatarPair v-if="sharedTrip" :size="28" class="-ml-2" />
-      <h1 v-else :key="title" class="bump min-w-0 truncate text-lg font-semibold text-ink">{{ title }}</h1>
+      <h1 v-if="!onTrip" :key="title" class="bump min-w-0 truncate text-lg font-semibold text-ink">{{ title }}</h1>
     </div>
     <div><slot /></div>
     <div class="flex items-center justify-end gap-1">

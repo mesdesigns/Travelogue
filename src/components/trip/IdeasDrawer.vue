@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
@@ -32,6 +32,11 @@ const drawer = ref<HTMLElement | null>(null)
 useOutsideTap(drawer, computed(() => props.open && !props.dimmed), () => emit('close'))
 const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
 watch(() => props.open, (o) => { if (!o) text.value = '' })
+// Esc closes the drawer wherever focus is: opening it by the dock shortcut leaves focus on the tab (the field is not focused, so a phone's keyboard stays down).
+// A sheet or dialog on top stops the key itself, so this only fires when the drawer is the front-most thing.
+function onWindowKey(e: KeyboardEvent) { if (e.key === 'Escape' && !e.defaultPrevented && props.open && !props.dimmed) emit('close') }
+window.addEventListener('keydown', onWindowKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey))
 </script>
 
 <template>
@@ -42,7 +47,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       role="region"
       :aria-label="t('planner.drawer.title')"
       :aria-hidden="pulling || undefined"
-      class="drawer-slide fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 sm:px-[22px]"
+      class="drawer-slide fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-3 sm:px-[22px] tablet:max-w-[700px] tablet:px-8"
       :class="[dimmed ? 'pointer-events-none opacity-50' : '', pulling ? 'pointer-events-none' : '']"
       :style="{
         bottom: keyboardOpen ? 'calc(var(--keyboard-inset, 0px) + 8px)' : 'max(16px, env(safe-area-inset-bottom))',
@@ -51,12 +56,12 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
       @keydown.esc.stop="emit('close')"
     >
       <div
-        class="flex flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl transition-[max-height] duration-[420ms] ease-emphasized"
-        :class="compact ? 'max-h-[150px]' : 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))]'"
+        class="flex flex-col gap-3 overflow-y-auto rounded-2xl bg-ink px-6 pb-6 pt-2 shadow-2xl tablet:gap-4 tablet:px-8 tablet:pb-8 transition-[max-height] duration-[420ms] ease-emphasized"
+        :class="compact ? 'max-h-[150px]' : 'max-h-[min(560px,calc(100dvh-var(--keyboard-inset,0px)-24px))] tablet:max-h-[min(760px,calc(100dvh-var(--keyboard-inset,0px)-40px))]'"
         :style="swipe.style.value"
       >
         <!-- Grab zone: handle + title row. Drag it down to close (a tap on the handle closes too). -->
-        <div class="-mx-6 -mt-2 flex touch-none select-none flex-col gap-3 px-6 pt-2" v-bind="swipe.handlers">
+        <div class="-mx-6 -mt-2 flex touch-none select-none flex-col gap-3 px-6 pt-2 tablet:-mx-8 tablet:px-8" v-bind="swipe.handlers">
           <button type="button" :aria-label="t('planner.drawer.close')" class="press mx-auto flex h-12 w-full max-w-[220px] shrink-0 items-center justify-center" @click="!swipe.didDrag() && emit('close')">
             <span class="h-1 w-[190px] max-w-full rounded-full bg-surface" aria-hidden="true" />
           </button>
@@ -68,7 +73,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
         <!-- Field, preview and tags fold away while an idea is being dragged out (grid 1fr -> 0fr animates the height). -->
         <div class="grid transition-[grid-template-rows,margin] duration-[360ms] ease-emphasized" :class="compact ? '-mb-3 grid-rows-[0fr]' : 'grid-rows-[1fr]'" :inert="compact || undefined">
           <div class="flex min-h-0 flex-col gap-3 overflow-hidden transition-opacity duration-200" :class="compact ? 'opacity-0' : ''">
-            <form class="flex items-end gap-2" novalidate @submit.prevent="submit">
+            <form class="flex items-end gap-2" novalidate @submit.prevent="submit()">
               <label class="min-w-0 flex-1">
                 <span class="sr-only">{{ t('planner.drawer.fieldLabel') }}</span>
                 <input
@@ -91,7 +96,7 @@ watch(() => props.open, (o) => { if (!o) text.value = '' })
           <div class="min-h-0 overflow-hidden rounded-lg">
             <ul
               :aria-label="t('planner.drawer.list')"
-              class="grid max-h-[176px] auto-cols-[156px] grid-flow-col grid-rows-3 gap-[7px] overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll"
+              class="grid max-h-[176px] auto-cols-[156px] grid-flow-col grid-rows-3 gap-[7px] tablet:max-h-[280px] tablet:auto-cols-[208px] tablet:grid-rows-4 tablet:gap-2 overflow-x-auto rounded-lg bg-outline p-[3px] thin-scroll"
               style="touch-action: pan-x pan-y"
             >
               <li v-for="idea in ideas" :key="idea.id" class="contents"><IdeaCard :idea="idea" :dragging="draggingId === idea.id" @click="emit('open-idea', idea.id)" /></li>

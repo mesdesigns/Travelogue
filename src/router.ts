@@ -3,8 +3,8 @@ import { useSettingsStore } from '@/stores/settings'
 import { useTripsStore } from '@/stores/trips'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 
-type TripTab = 'today' | 'planner' | 'stamps'
-const TABS: TripTab[] = ['today', 'planner', 'stamps']
+type TripTab = 'days' | 'stamps'
+const TABS: TripTab[] = ['days', 'stamps']
 
 // Hash history: works on GitHub Pages under any sub-path and offline, with no server rewrites.
 export const router = createRouter({
@@ -19,8 +19,9 @@ export const router = createRouter({
     {
       path: '/trip/:id', component: () => import('@/views/TripLayout.vue'), props: true,
       children: [
-        { path: '', name: 'today', component: () => import('@/views/TodayView.vue'), props: true },
-        { path: 'planner', name: 'planner', component: () => import('@/views/PlannerView.vue'), props: true },
+        { path: '', name: 'days', component: () => import('@/views/DaysView.vue'), props: true },
+        // old address of the planner: the same screen, already in edit mode
+        { path: 'planner', redirect: (to) => ({ name: 'days', params: to.params, query: { ...to.query, edit: '1' } }) },
         { path: 'stamps', name: 'stamps', component: () => import('@/views/StampsView.vue'), props: true },
       ],
     },
@@ -60,7 +61,8 @@ router.beforeEach((to) => {
   // Opening the app (not tapping "all trips") with no address: go back to the trip and tab you were on, if it is still a live trip.
   if (!launched && to.name === 'home' && settings.state.onboarded && settings.state.reopenLast && !window.location.hash.replace('#', '').replace('/', '')) {
     const last = loadJSON<{ id?: string; tab?: string } | null>(STORAGE_KEYS.lastPlace, null)
-    if (last?.id && TABS.includes(last.tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: last.tab as TripTab, params: { id: last.id }, replace: true }
+    const tab = last?.tab === 'today' || last?.tab === 'planner' ? 'days' : last?.tab // places saved before Days existed
+    if (last?.id && TABS.includes(tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: tab as TripTab, params: { id: last.id }, replace: true }
   }
   if (!settings.state.onboarded && !to.meta.public) return { name: 'splash' }
   if (to.meta.guest && settings.state.account) return { name: 'settings' } // already registered
@@ -71,5 +73,5 @@ router.beforeEach((to) => {
 router.afterEach((to, _from, failure) => {
   if (!failure) launched = true
   if (to.name === 'home') saveJSON(STORAGE_KEYS.lastPlace, { id: null, tab: 'home' }) // left on Home: a reload or relaunch stays on Home
-  if ((to.name === 'today' || to.name === 'planner' || to.name === 'stamps') && typeof to.params.id === 'string') saveJSON(STORAGE_KEYS.lastPlace, { id: to.params.id, tab: to.name })
+  if ((to.name === 'days' || to.name === 'stamps') && typeof to.params.id === 'string') saveJSON(STORAGE_KEYS.lastPlace, { id: to.params.id, tab: to.name })
 })

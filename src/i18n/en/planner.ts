@@ -1,6 +1,5 @@
 // planner strings (also used by shared trip components: categories, time picker, activity sheet)
 export default {
-  title: 'Planner',
   categories: {
     food: 'Food & drink', culture: 'Sights & culture', nature: 'Nature & outdoors', shopping: 'Shopping',
     events: 'Events', other: 'Other',
@@ -18,15 +17,15 @@ export default {
   emptyDay: 'Nothing planned for this day yet.',
   emptyDayHint: 'Drag an idea here from your ideas.',
   noTime: 'No time',
-  panel: { title: 'Ideas', hint: 'Drag onto a day to plan' },
+  panel: { title: 'Plan', hint: 'Save it here, then drag it onto a day', hintClosed: 'Open to save and plan ideas' },
   drawer: {
-    title: 'Idea drawer',
-    hint: 'Hold and drag to plan',
-    close: 'Close idea drawer',
+    title: 'Plan',
+    hint: 'Hold an idea and drag it to plan',
+    close: 'Close plan drawer',
     preview: 'Adds: {idea}',
-    fieldLabel: 'New idea',
+    fieldLabel: 'What do you want to do?',
     placeholder: 'e.g. Visit the Louvre at 17:30',
-    add: 'Add idea',
+    add: 'Save as idea',
     empty: 'No ideas yet. Write one above and drag it onto a day.',
     list: 'Saved ideas',
     added: 'Idea added',

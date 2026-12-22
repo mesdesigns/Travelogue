@@ -4,6 +4,7 @@ import home from './home'
 import trips from './trips'
 import booklets from './booklets'
 import today from './today'
+import days from './days'
 import planner from './planner'
 import stamps from './stamps'
 import onboarding from './onboarding'
@@ -13,4 +14,4 @@ import you from './you'
 import shell from './shell'
 import reminders from './reminders'
 
-export default { common, nav, home, trips, booklets, today, planner, stamps, onboarding, settings, join, you, shell, reminders }
+export default { common, nav, home, trips, booklets, today, days, planner, stamps, onboarding, settings, join, you, shell, reminders }

@@ -42,7 +42,7 @@ async function offenders(page: Page) {
 }
 
 const screens: Array<[string, string]> = [
-  ['home', '/'], ['today', '/trip/t1'], ['planner', '/trip/t1/planner'], ['planner + ideas', '/trip/t1/planner?ideas=1'], ['stamps', '/trip/t1/stamps'],
+  ['home', '/'], ['days', '/trip/t1'], ['days, edit', '/trip/t1?edit=1'], ['days, ideas', '/trip/t1?ideas=1'], ['stamps', '/trip/t1/stamps'],
   ['booklet create', '/trip/t3/booklet/new'], ['booklet', '/trip/t2/booklet'],
   ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['language', '/settings/language'], ['reminders', '/settings/reminders'],
   ['manage trips', '/settings/trips'], ['privacy', '/settings/privacy'], ['wipe', '/settings/privacy/wipe'], ['help', '/settings/help'], ['about', '/settings/about'],
@@ -72,9 +72,9 @@ test.describe('touch targets are at least 44x44', () => {
     await page.waitForTimeout(300)
     expect(await offenders(page)).toEqual([])
   })
-  test('add-activity sheet', async ({ page }) => {
-    await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Add activity' }).first().click()
+  test('plan-an-idea sheet', async ({ page }) => {
+    await page.goto('/#/trip/t1?ideas=1')
+    await page.getByRole('button', { name: /Sunset viewpoint/ }).click()
     await page.waitForTimeout(400)
     expect(await offenders(page)).toEqual([])
   })

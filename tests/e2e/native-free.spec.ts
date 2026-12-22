@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dockShortcut } from '../helpers/dock'
+import { addViaPlanDrawer } from '../helpers/dock'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -21,7 +21,7 @@ const NATIVE = 'select, input[type=time], input[type=date], input[type=color], i
 test.describe('no system pickers', () => {
   for (const [name, url, open] of [
     ['today', '/#/trip/t1', async (p: Page) => { void p }],
-    ['add activity (time picker)', '/#/trip/t1', async (p: Page) => { await dockShortcut(p) }],
+    ['edit activity (time picker)', '/#/trip/t1', async (p: Page) => { await addViaPlanDrawer(p, 'Dinner'); await p.getByRole('button', { name: /Dinner/ }).click() }],
     ['planner + ideas', '/#/trip/t1/planner?ideas=1', async (p: Page) => { void p }],
     ['edit trip + calendar', '/#/', async (p: Page) => { await p.getByTestId('add-trip').click(); await p.getByTestId('date-field').click() }],
     ['settings', '/#/settings', async (p: Page) => { void p }],
@@ -40,8 +40,8 @@ test.describe('no system pickers', () => {
   test('time picker: the − / + buttons set a time that is saved with the activity', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    await page.getByLabel('What are you doing?').fill('Dinner')
+    await addViaPlanDrawer(page, 'Dinner')
+    await page.getByRole('button', { name: /Dinner/ }).click()
     await page.getByRole('button', { name: 'Evening' }).click()
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Hour later' }).click()
     await page.getByRole('button', { name: 'Minutes later' }).click()
@@ -53,7 +53,7 @@ test.describe('no system pickers', () => {
     }
     await page.getByRole('spinbutton', { name: 'Hour' }).press('ArrowDown')
     await expect(page.getByRole('spinbutton', { name: 'Hour' })).toHaveText('20')
-    await page.getByRole('button', { name: 'Add to plan' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(async () => (await stored(page)).activities.find((a: { title: string }) => a.title === 'Dinner')?.time).toBe('20:05')
   })
 })

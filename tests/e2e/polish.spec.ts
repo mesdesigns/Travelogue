@@ -27,11 +27,11 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Idea drawer' })
-    await drawer.getByLabel('New idea').fill('Go to "Musée d’Orsay" at 17:30')
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Go to "Musée d’Orsay" at 17:30')
     await expect(drawer.getByTestId('idea-preview')).toHaveText('Adds: Musée d’Orsay · Sights & culture · Evening 17:30')
     await expect(drawer.getByRole('radio', { name: 'Sights & culture' })).toHaveAttribute('aria-checked', 'true')
-    await drawer.getByRole('button', { name: 'Add idea' }).click()
+    await drawer.getByRole('button', { name: 'Save as idea' }).click()
     expect((await stored(page)).ideas[0]).toMatchObject({ title: 'Musée d’Orsay', category: 'culture', time: '17:30' })
     await expect(drawer.getByRole('button', { name: /Musée d’Orsay/ })).toContainText('17:30 · Sights & culture')
 
@@ -49,14 +49,14 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Idea drawer' })
-    await drawer.getByLabel('New idea').fill('Louvre')
+    const drawer = page.getByRole('region', { name: 'Plan' })
+    await drawer.getByLabel('What do you want to do?').fill('Louvre')
     await expect(drawer.getByTestId('idea-preview')).toHaveCount(0)
-    await drawer.getByRole('button', { name: 'Add idea' }).click()
-    await drawer.getByLabel('New idea').fill('Dinner at 8:30pm')
+    await drawer.getByRole('button', { name: 'Save as idea' }).click()
+    await drawer.getByLabel('What do you want to do?').fill('Dinner at 8:30pm')
     await expect(drawer.getByRole('radio', { name: 'Food & drink' })).toHaveAttribute('aria-checked', 'true')
     await drawer.getByRole('radio', { name: 'Events' }).click()
-    await drawer.getByRole('button', { name: 'Add idea' }).click()
+    await drawer.getByRole('button', { name: 'Save as idea' }).click()
     const ideas = (await stored(page)).ideas
     expect(ideas[0]).toMatchObject({ title: 'Louvre', category: 'other' })
     expect(ideas[0].time).toBeUndefined()
@@ -67,34 +67,33 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const labels = await page.getByRole('region', { name: 'Idea drawer' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    const labels = await page.getByRole('region', { name: 'Plan' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
     expect(labels).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
   })
 })
 
 test.describe('time picker', () => {
   test('part of the day first, exact time optional', async ({ page }) => {
-    await seed(page, [trip('t1')])
+    await seed(page, [trip('t1', { activities: [{ id: 'a', title: 'Boat trip', date: plus(0), category: 'other', done: false }] })])
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
-    await dialog.getByLabel('What are you doing?').fill('Boat trip')
+    await page.getByRole('button', { name: /Boat trip/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit activity' })
     await dialog.getByRole('button', { name: 'Afternoon' }).click()
     await expect(dialog.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '14:00')
     for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: 'Hour earlier' }).click()
     for (let i = 0; i < 9; i++) await dialog.getByRole('button', { name: 'Minutes later' }).click()
     await expect(dialog.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '10:45')
     await expect(dialog.getByRole('button', { name: 'Morning' })).toHaveAttribute('aria-pressed', 'true')
-    await dialog.getByRole('button', { name: 'Add to plan' }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Boat trip', time: '10:45' })
   })
 
   test('every control is at least 44px tall', async ({ page }) => {
-    await seed(page, [trip('t1')])
+    await seed(page, [trip('t1', { activities: [{ id: 'a', title: 'Boat trip', date: plus(0), category: 'other', done: false }] })])
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    const dialog = page.getByRole('dialog', { name: 'Add activity' })
+    await page.getByRole('button', { name: /Boat trip/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit activity' })
     await expect(dialog.getByRole('button', { name: 'Evening' })).toBeVisible()
     for (const l of [dialog.getByRole('button', { name: 'No time' }), dialog.getByRole('button', { name: 'Evening' }), dialog.getByRole('button', { name: 'Hour later' })]) {
       // Layout height, not boundingBox(): the pressed/selected `pop` animation briefly scales a control (44px -> 43.2px) and made this flaky.
@@ -109,8 +108,8 @@ test.describe('empty states are dotted', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1')
     await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
-    await page.goto('/#/trip/t1/planner')
-    await expect(dotted(page, 'Nothing planned for this day yet.')).toHaveCSS('border-top-style', 'dashed')
+    await page.getByTestId('toggle-edit').click() // the other mode of the same screen
+    await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
     await page.goto('/#/trip/t1/stamps')
     await expect(dotted(page, 'Nothing to stamp yet')).toHaveCSS('border-top-style', 'dashed')
     await page.goto('/#/')
@@ -149,10 +148,11 @@ test.describe('day chips and tickets', () => {
   test('the ticket stub is filled with the trip color and carries the code and the dates', async ({ page }) => {
     await seed(page, [trip('t1', { colorIndex: 3, start: '2030-01-03', end: '2030-01-05' })])
     await page.goto('/#/trip/t1')
-    const stub = page.getByRole('button', { name: 'Edit trip' }).locator('span[style*="background"]').first()
+    const edit = page.getByRole('button', { name: 'Edit trip' })
+    const stub = edit.locator('span[style*="background"]').first()
     await expect(stub).toHaveCSS('background-color', 'rgb(42, 77, 143)') // #2a4d8f
     await expect(stub).toContainText('PAR')
-    await expect(stub).toContainText('3–5 Jan 2030')
+    await expect(edit).toContainText('3–5 Jan 2030') // the slim phone strip keeps the dates beside the stub
   })
   test('a selected chip springs in with the pop animation', async ({ page }) => {
     await useDrawerLayout(page) // the Ideas chip is the phone layout; the day dial moves by its own motion

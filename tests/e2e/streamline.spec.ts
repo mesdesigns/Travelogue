@@ -26,20 +26,20 @@ async function relaunch(page: Page) {
 
 test.describe('reopen where I left off', () => {
   test('a fresh launch returns to the last trip and tab', async ({ page }) => {
-    await open(page, '/#/trip/t2/planner')
-    await expect(page).toHaveURL(/\/trip\/t2\/planner/)
+    await open(page, '/#/trip/t2/stamps')
+    await expect(page).toHaveURL(/\/trip\/t2\/stamps/)
     const next = await relaunch(page)
-    await expect(next).toHaveURL(/\/trip\/t2\/planner/)
+    await expect(next).toHaveURL(/\/trip\/t2\/stamps/)
   })
 
   test('off in settings: launch stays on Home', async ({ page }) => {
-    await open(page, '/#/trip/t2/planner', { reopenLast: false })
+    await open(page, '/#/trip/t2/stamps', { reopenLast: false })
     const next = await relaunch(page)
     await expect(next).toHaveURL(/#\/$/)
   })
 
   test('left on Home: a relaunch stays on Home', async ({ page }) => {
-    await open(page, '/#/trip/t2/planner')
+    await open(page, '/#/trip/t2')
     await expect(page.getByRole('heading', { name: /Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/ }).first()).toBeVisible()
     await page.evaluate(() => { location.hash = '#/' })
     await expect(page).toHaveURL(/#\/$/)
@@ -48,7 +48,7 @@ test.describe('reopen where I left off', () => {
   })
 
   test('tapping back to Home inside the app is not redirected', async ({ page }) => {
-    await open(page, '/#/trip/t2/planner')
+    await open(page, '/#/trip/t2')
     await expect(page.getByRole('heading', { name: /Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/ }).first()).toBeVisible() // the launch navigation has finished
     await page.evaluate(() => { location.hash = '#/' })
     await expect(page).toHaveURL(/#\/$/)
@@ -57,7 +57,7 @@ test.describe('reopen where I left off', () => {
   test('a concluded or deleted trip is not reopened', async ({ page }) => {
     await open(page, '/#/trip/t2')
     await expect(page.getByText('Nothing planned for this day')).toBeVisible() // the launch navigation has finished
-    await page.evaluate(() => localStorage.setItem('travelogue-v2-last-place', JSON.stringify({ id: 'gone', tab: 'today' })))
+    await page.evaluate(() => localStorage.setItem('travelogue-v2-last-place', JSON.stringify({ id: 'gone', tab: 'days' })))
     const next = await relaunch(page)
     await expect(next).toHaveURL(/#\/$/)
   })

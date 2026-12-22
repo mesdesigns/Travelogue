@@ -110,7 +110,7 @@ const arrow = 'press nudge-icon absolute top-1/2 z-[200] flex size-12 -translate
       v-for="(tr, i) in trips" :key="tr.id" :ref="setCover(tr.id)"
       class="absolute left-1/2 top-1/2 -ml-[150px] -mt-[190px] h-[380px] w-[300px] will-change-transform"
     >
-      <RouterLink v-slot="{ href, navigate }" :to="{ name: 'today', params: { id: tr.id } }" custom>
+      <RouterLink v-slot="{ href, navigate }" :to="{ name: 'days', params: { id: tr.id } }" custom>
         <a
           :ref="setLink(tr.id)" :href="href" :aria-label="label(tr)" :aria-current="i === index ? 'true' : undefined" draggable="false" :data-testid="`cover-${tr.id}`"
           class="block size-full cursor-pointer rounded-3xl no-underline outline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"

@@ -44,17 +44,18 @@ test.describe('desktop layout: two panes', () => {
     expect(tabs.y).toBeLessThan(56) // in the top bar
   })
 
-  test('Planner: ideas are a permanent pane (no chip, no drawer); adding and dragging work from it', async ({ page, browserName }) => {
+  test('Planner: ideas are a big bottom-docked drawer (no chip, no modal); adding and dragging work from it', async ({ page, browserName }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Ideas, \d+ saved$/ })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Idea drawer' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Close plan drawer' })).toHaveCount(0) // no drawer on wide screens
 
-    await page.getByLabel('New idea').fill('Seine river cruise')
-    await page.getByRole('button', { name: 'Add idea' }).click()
+    await expect(page.getByTestId('ideas-toggle')).toHaveAttribute('aria-expanded', 'true') // the old planner address opens edit mode with the drawer up
+    await page.getByLabel('What do you want to do?').fill('Seine river cruise')
+    await page.getByRole('button', { name: 'Save as idea' }).click()
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(2)
-    await expect(page.getByLabel('New idea')).toBeFocused()
+    await expect(page.getByLabel('What do you want to do?')).toBeFocused()
 
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     const card = page.getByRole('button', { name: /Louvre highlights/ })
@@ -63,7 +64,7 @@ test.describe('desktop layout: two panes', () => {
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
     await page.mouse.move(c.x - 40, c.y + 40, { steps: 4 })
-    await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible() // the pane stays put while dragging
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible() // the pane stays put while dragging
     await page.mouse.move(d.x + 20, d.y + 20, { steps: 8 })
     await page.mouse.up()
     const t = await stored(page)
@@ -84,11 +85,15 @@ test.describe('desktop layout: two panes', () => {
     expect(t2.ideas.map((i: { title: string }) => i.title)).toContain('Louvre highlights')
   })
 
-  test('Planner: "Add ideas" on Today lands in the ideas field', async ({ page }) => {
+  test('Edit swaps the right rail to the ideas panel, and the N key lands in the ideas field', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Plan ideas for this trip' }).click()
-    await expect(page.getByLabel('New idea')).toBeFocused()
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await page.getByTestId('toggle-edit').click()
+    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
   })
 
   test('Stamps: the days are one main column, progress and conclude stack in the right rail', async ({ page }) => {
@@ -114,5 +119,29 @@ test.describe('desktop layout: two panes', () => {
     expect(add.y).toBeLessThan(56)
     await page.getByTestId('trip-coverflow').getByRole('link', { name: /Paris/ }).click()
     await expect(page).toHaveURL(/#\/trip\/t1/)
+  })
+})
+
+test.describe('tablet layout: the idea drawer is the phone bottom sheet, a bit bigger', () => {
+  test.use({ viewport: { width: 900, height: 1100 } })
+  test.beforeEach(({}, info) => { test.skip(!/desktop/.test(info.project.name), 'forced layout, one project is enough') })
+
+  test('Days opens in the days view; the Ideas chip opens a bottom sheet wider than a phone one, not the docked drawer', async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true, layoutMode: 'tablet' }))
+      localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t], selectedId: 't1' }))
+    }, TRIP)
+    await page.goto('/#/trip/t1')
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
+    await expect(page.getByTestId('ideas-panel')).toHaveCount(0)
+    await page.getByTestId('ideas-chip').click()
+    const sheet = page.getByRole('region', { name: 'Plan', exact: true })
+    await expect(sheet).toBeVisible()
+    await expect(page.getByTestId('ideas-panel')).toHaveCount(0) // not the docked desktop drawer
+    await expect(page.getByRole('button', { name: 'Close plan drawer' })).toBeVisible() // the phone grab handle
+    const box = (await sheet.boundingBox())!
+    expect(box.width).toBeGreaterThan(560) // bigger than the 480px phone sheet
+    expect(box.width).toBeLessThan(760)
+    expect(box.y + box.height).toBeGreaterThan(1100 - 40) // still on the bottom edge
   })
 })

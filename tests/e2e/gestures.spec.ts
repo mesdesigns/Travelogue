@@ -46,13 +46,13 @@ test.describe('toast', () => {
 
 test.describe('ideas drawer', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
-  const drawer = (p: Page) => p.getByRole('region', { name: 'Idea drawer' })
+  const drawer = (p: Page) => p.getByRole('region', { name: 'Plan' })
   test('drag the handle down to close it', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close idea drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 160, { steps: 8 })
@@ -65,7 +65,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close idea drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     for (let i = 1; i <= 4; i++) { await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 8 * i); await page.waitForTimeout(60) } // slow, short: not a flick
@@ -79,7 +79,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    await drawer(page).getByRole('button', { name: 'Close idea drawer' }).click()
+    await drawer(page).getByRole('button', { name: 'Close plan drawer' }).click()
     await expect(drawer(page)).toHaveCount(0)
   })
 })
@@ -99,11 +99,11 @@ test('a bottom sheet closes with a swipe down on its grab handle', async ({ page
   await expect(dialog).toHaveCount(0, { timeout: 2000 })
 })
 
-test('swiping sideways moves between Today, Planner and Stamps', async ({ page, context, isMobile, browserName }) => {
+test('swiping sideways moves between Days and Stamps', async ({ page, context, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'touch gesture via CDP')
   await seed(page)
   await page.goto('/#/trip/t1')
-  await expect(page.getByRole('link', { name: 'Planner' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Stamps' })).toBeVisible()
   await page.waitForTimeout(300)
   const cdp = await context.newCDPSession(page)
   const swipe = async (x0: number, x1: number) => {
@@ -115,13 +115,11 @@ test('swiping sideways moves between Today, Planner and Stamps', async ({ page, 
   }
   const w = page.viewportSize()!.width, R = w - 40, L = 40 // stay clear of the screen edges (edge swipes are the OS's)
   await swipe(R, L)
-  await expect(page).toHaveURL(/#\/trip\/t1\/planner$/)
-  await swipe(R, L)
   await expect(page).toHaveURL(/#\/trip\/t1\/stamps$/)
   await swipe(R, L) // no tab after the last one
   await expect(page).toHaveURL(/#\/trip\/t1\/stamps$/)
   await swipe(L, R)
-  await expect(page).toHaveURL(/#\/trip\/t1\/planner$/)
+  await expect(page).toHaveURL(/#\/trip\/t1$/)
 })
 
 test('touch: swiping a to-do left deletes it and does not switch tab', async ({ page, context, isMobile, browserName }) => {
@@ -139,7 +137,7 @@ test('touch: swiping a to-do left deletes it and does not switch tab', async ({ 
   for (let i = 1; i <= 8; i++) { await send('touchMove', x0 + ((x1 - x0) * i) / 8); await page.waitForTimeout(12) }
   await send('touchEnd')
   await expect(page.getByTestId('todo-row').filter({ hasText: 'Pack clothes' })).toHaveCount(0)
-  await expect(page).toHaveURL(/#\/trip\/t1$/) // still on Today
+  await expect(page).toHaveURL(/#\/trip\/t1$/) // still on Days
   const todos = await page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-trips')!).trips[0].todos)
   expect(todos).toEqual([])
 })
