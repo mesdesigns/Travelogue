@@ -46,7 +46,7 @@ export const router = createRouter({
     { path: '/settings/privacy/wipe', name: 'settings-wipe', component: () => import('@/views/settings/WipeConfirmView.vue') },
     { path: '/settings/help', name: 'settings-help', component: () => import('@/views/settings/HelpView.vue') },
     { path: '/settings/whats-new', name: 'settings-whats-new', component: () => import('@/views/settings/WhatsNewView.vue') },
-    { path: '/settings/debug', name: 'settings-debug', component: () => import('@/views/settings/DebugView.vue') },
+    { path: '/settings/developer', name: 'settings-developer', component: () => import('@/views/settings/DeveloperView.vue') },
     { path: '/settings/about', name: 'settings-about', component: () => import('@/views/settings/AboutView.vue') },
 
     { path: '/:pathMatch(.*)*', redirect: '/' },

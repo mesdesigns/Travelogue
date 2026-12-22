@@ -8,13 +8,14 @@ import { cloud } from './services/config'
 import { startAutoSync } from './services/sync'
 import { startReminders } from './services/reminders'
 import { installRipple } from './utils/ripple'
-import { isDemo } from './utils/mode'
+import { isSandbox, sandboxKind } from './utils/mode'
 import './style.css'
 
 const pinia = createPinia()
-// Demo sandbox (Settings -> Debug): separate storage, filled with sample trips on first entry. Never touches the real data.
+// Test sandbox (Settings -> Developer options, unlocked in About): separate storage, filled with sample trips on first entry unless opened empty. Never touches the real data.
 // Dev builds only: fill an empty dev profile with mock trips. Both run before the router's onboarding guard.
-if (isDemo) await import('./dev/mockData').then((m) => m.seedDemoData(pinia))
+// An empty sandbox is left empty (also on the dev server), so onboarding and empty states can be tried.
+if (isSandbox) { if (sandboxKind === 'sample') await import('./dev/mockData').then((m) => m.seedSandboxData(pinia)) }
 else if (import.meta.env.DEV) await import('./dev/mockData').then((m) => m.seedMockData(pinia))
 createApp(App).use(pinia).use(router).use(i18n).mount('#app')
 if (cloud.enabled) startAutoSync()

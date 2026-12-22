@@ -1,5 +1,5 @@
 // A read-only look at what the app keeps in this browser's localStorage (for Settings > Privacy & Data > Stored files).
-import { isDemo } from '@/utils/mode'
+import { isSandbox } from '@/utils/mode'
 
 export type StoredKind = 'trips' | 'settings' | 'session' | 'beforeImport' | 'other'
 export interface StoredFile { key: string; kind: StoredKind; bytes: number; count?: number }
@@ -13,7 +13,7 @@ export function listStoredFiles(storage: Pick<Storage, 'length' | 'key' | 'getIt
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
     if (!key || !key.startsWith('travelogue')) continue
-    if (key.endsWith('-demo') !== isDemo) continue // the live app and the demo each see only their own files
+    if (key.endsWith('-demo') !== isSandbox) continue // the live app and the sandbox each see only their own files
     const raw = storage.getItem(key) ?? ''
     const kind = KINDS[key.replace(/-demo$/, '')] ?? 'other'
     let count: number | undefined

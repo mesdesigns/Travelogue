@@ -91,7 +91,7 @@ function fill(pinia: Pinia, signedIn = false) {
   if (signedIn) signIn(pinia, list)
 }
 
-/** Demo only: looks like a person signed in on this device with a linked travel partner. Nothing here talks to a server (cloud is off in the demo). */
+/** Sandbox only: looks like a person signed in on this device with a linked travel partner. Nothing here talks to a server (cloud is off in the sandbox). */
 function signIn(pinia: Pinia, list: Trip[]) {
   const trips = useTripsStore(pinia)
   const settings = useSettingsStore(pinia)
@@ -108,8 +108,8 @@ function signIn(pinia: Pinia, list: Trip[]) {
   if (tokyo) { trips.setShared(tokyo.id, true); trips.setTodosShared(tokyo.id, true) }
 }
 
-/** Demo sandbox: fills the (separate, "-demo") storage on first entry. Later visits keep whatever the person did in the demo. */
-export async function seedDemoData(pinia: Pinia) {
+/** Test sandbox with sample trips: fills the (separate, "-demo") storage on first entry. Later visits keep whatever the person did in it. An empty sandbox is not seeded. */
+export async function seedSandboxData(pinia: Pinia) {
   if (useTripsStore(pinia).trips.length > 0) return
   fill(pinia, true)
 }

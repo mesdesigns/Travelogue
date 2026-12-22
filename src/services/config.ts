@@ -7,7 +7,7 @@
 const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, '')
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
 
-import { isDemo } from '@/utils/mode'
+import { isSandbox } from '@/utils/mode'
 
-/** Never enabled in the demo sandbox: it must not talk to the real server. */
-export const cloud = { url, anonKey, enabled: !isDemo && /^https?:\/\//.test(url) && anonKey.length > 0 } as const
+/** Never enabled in the test sandbox: it must not talk to the real server. */
+export const cloud = { url, anonKey, enabled: !isSandbox && /^https?:\/\//.test(url) && anonKey.length > 0 } as const
