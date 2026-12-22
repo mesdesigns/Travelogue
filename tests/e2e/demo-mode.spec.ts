@@ -40,6 +40,8 @@ test('demo mode survives a reload, and reset starts it over', async ({ page }) =
   await expect(page.getByTestId('demo-badge')).toBeVisible()
   await page.reload()
   await expect(page.getByTestId('demo-badge')).toBeVisible()
+  // Home has to be on screen before the hash is changed: under load the router's first navigation would otherwise overrule it.
+  await expect(page.locator('[aria-label^="Lisbon"]').first()).toBeVisible()
   await page.goto('/#/settings/debug')
   await page.getByTestId('reset-demo').click()
   await expect(page.getByTestId('demo-badge')).toBeVisible()
