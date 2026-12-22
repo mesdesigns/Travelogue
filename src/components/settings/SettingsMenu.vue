@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhBug } from '@phosphor-icons/vue'
+import { PhUserPlus, PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhBug } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
@@ -25,7 +25,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
     { to: '/settings/reminders', icon: PhBell, text: t('settings.menu.reminders'), beta: true },
   ] },
   { label: t('settings.sections.data'), items: [
-    ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : []),
+    ...(account.value ? [{ to: '/settings/sync', icon: PhArrowsClockwise, text: t('settings.menu.sync') }] : [{ to: '/settings/account', icon: PhUserPlus, text: t('settings.menu.createAccount') }]),
     { to: '/settings/privacy', icon: PhShieldCheck, text: t('settings.menu.privacy') },
   ] },
   { label: t('settings.sections.support'), items: [

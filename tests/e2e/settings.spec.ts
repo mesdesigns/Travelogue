@@ -381,3 +381,54 @@ test('Reminders: master switch hides the options, switches and times are saved',
   const r = (await stored(page, SETTINGS)).reminders
   expect(r).toMatchObject({ enabled: false, endOfDay: true, stampTime: '07:45' })
 })
+
+test.describe('guest registers from inside the app', () => {
+  test('You page and menu offer it; registering keeps the trips and stores no password', async ({ page }) => {
+    await seed(page, { trips: [trip('a', 'Vienna')] })
+    await page.goto('/#/settings')
+    await expect(page.getByTestId('create-account')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible()
+    await page.getByTestId('create-account').click()
+    await expect(page).toHaveURL(/#\/settings\/account$/)
+    await expect(page.getByText('Your trip stays as it is and is backed up')).toBeVisible()
+
+    // empty form: errors, nothing registered
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Enter the server address.')).toBeVisible()
+    expect((await stored(page, SETTINGS)).account ?? null).toBeNull()
+
+    await page.getByPlaceholder('Server address').fill('travel.example.com')
+    await page.getByPlaceholder('Username').fill('anna')
+    await page.getByPlaceholder('Password').fill('correct horse')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page).toHaveURL(/#\/(you|settings)$/)
+    const s = await stored(page, SETTINGS)
+    expect(s.account).toEqual({ name: 'anna', server: 'https://travel.example.com' })
+    expect(JSON.stringify(s)).not.toContain('correct horse')
+    expect((await stored(page, TRIPS)).trips).toHaveLength(1)
+    await expect(page.getByTestId('not-backed-up')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Sync/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Create account' })).toHaveCount(0)
+  })
+
+  test('a registered person is sent back from the page', async ({ page }) => {
+    await seed(page, { settings: { account: { name: 'anna', server: 'https://x.example.com' } } })
+    await page.goto('/#/settings/account')
+    await expect(page).toHaveURL(/#\/(you|settings)$/)
+  })
+
+  test('a rejected attempt creates nothing and keeps the password out of the field', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/onboarding?mock=wrong-credentials') // switches the mock backend; then move on without reloading
+    await expect(page.getByPlaceholder('Server address')).toBeVisible() // the mock is switched when this screen mounts
+    await page.evaluate(() => { location.hash = '#/settings/account' })
+    await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible()
+    await page.getByPlaceholder('Server address').fill('travel.example.com')
+    await page.getByPlaceholder('Username').fill('anna')
+    await page.getByPlaceholder('Password').fill('x')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Username or password is wrong.')).toBeVisible()
+    await expect(page.getByPlaceholder('Password')).toHaveValue('')
+    expect((await stored(page, SETTINGS)).account ?? null).toBeNull()
+  })
+})

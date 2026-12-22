@@ -51,7 +51,7 @@ onMounted(() => {
     <PartnerCard v-if="state === 'joined'" state="joined" :name="partnerName" />
     <p v-if="state === 'joining'" role="status" class="text-base text-ink">{{ t('join.joining') }}</p>
     <CalloutCard v-else role="alert">{{ t(`join.${state}`, { name: partnerName }) }}</CalloutCard>
-    <ActionButton v-if="state === 'needs-account'" @click="$router.push('/onboarding')">
+    <ActionButton v-if="state === 'needs-account'" @click="$router.push(settings.state.onboarded ? '/settings/account' : '/onboarding')">
       <template #icon><PhHandshake :size="24" /></template>
       {{ t('join.signIn') }}
     </ActionButton>

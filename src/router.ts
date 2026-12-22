@@ -32,6 +32,7 @@ export const router = createRouter({
     { path: '/settings/layout', redirect: '/settings/accessibility' }, // merged into one page
     { path: '/settings/reminders', name: 'settings-reminders', component: () => import('@/views/settings/RemindersView.vue') },
     { path: '/settings/language', name: 'settings-language', component: () => import('@/views/settings/LanguagePickerView.vue') },
+    { path: '/settings/account', name: 'settings-account', component: () => import('@/views/settings/CreateAccountView.vue'), meta: { guest: true } },
     { path: '/settings/sync', name: 'settings-sync', component: () => import('@/views/settings/SyncBackupView.vue'), meta: { account: true } },
     { path: '/settings/cloud', redirect: '/settings/sync' },
     { path: '/settings/partner', name: 'settings-partner', component: () => import('@/views/settings/TravelPartnerView.vue'), meta: { account: true } },
@@ -62,6 +63,7 @@ router.beforeEach((to) => {
     if (last?.id && TABS.includes(last.tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: last.tab as TripTab, params: { id: last.id }, replace: true }
   }
   if (!settings.state.onboarded && !to.meta.public) return { name: 'splash' }
+  if (to.meta.guest && settings.state.account) return { name: 'settings' } // already registered
   if (to.meta.account && !settings.state.account) return { name: 'home' } // sync, partner and delete need an account
 })
 

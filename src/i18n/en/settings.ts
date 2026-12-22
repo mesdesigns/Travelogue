@@ -10,8 +10,9 @@ export default {
     username: 'Username', usernamePlaceholder: 'Username', server: 'Server',
     notConnected: 'Not connected', // extra
     notBackedUpTitle: 'Nothing here is backed up',
-    notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Signing up to keep them safe is coming soon.',
+    notBackedUpBody: 'Your trips live only on this device and are lost if you clear the app’s data or uninstall it. Create an account to back them up and use them on other devices.',
     notBackedUpAction: 'Export your data',
+    createAccount: 'Create an account',
     connected: 'Connected', connectedToServer: 'Connected to server', // extra
     changePicture: 'Change profile picture', pictureTitle: 'Profile picture', done: 'Done',
     cropTitle: 'Crop your picture', cropHelp: 'Drag the photo to move it. Pinch, scroll or use the slider to zoom. The shaded part is cut off.',
@@ -24,7 +25,7 @@ export default {
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
     partner: 'Travel partner', trips: 'Trips & colors', accessibility: 'Accessibility & layout', region: 'Language',
-    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About', debug: 'Debug',
+    reminders: 'Reminders', createAccount: 'Create account', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About', debug: 'Debug',
   },
 
   colors: {
@@ -98,6 +99,12 @@ export default {
     test: 'Send a test notification', testFailed: 'Could not show a notification. Check your device settings.', allowFailed: 'Notifications stay off: the permission was not given.',
   },
 
+  account: {
+    title: 'Create account', submit: 'Create account', done: 'Signed in. Your trips are being backed up.',
+    emailInvalid: 'Enter a valid email address.',
+    intro: 'Back up your trips and use them on other devices. | Your trip stays as it is and is backed up to your account. | Your {count} trips stay as they are and are backed up to your account.',
+    existing: 'Already have an account? Enter its details and you’ll be signed in. Trips from this device are merged with the ones in your account, nothing is deleted.',
+  },
   sync: {
     title: 'Sync & backup', connected: 'Connected', offline: 'Not connected', syncing: 'Syncing…',
     lastSynced: 'Last synced {when}', neverSynced: 'Not synced yet', justNow: 'just now',

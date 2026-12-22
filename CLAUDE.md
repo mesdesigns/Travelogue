@@ -102,3 +102,7 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Known risk (not fixed): `loadJSON` returns the fallback on unparsable JSON and the trips watcher then saves the empty state over the unreadable original. Keep a copy of the raw value before overwriting if you touch this.
 - Demo mode only uses `-demo` suffixed keys; keep it that way and never let it read, write or delete live keys.
 - Before any release PR (`dev` -> `main`), say explicitly whether the diff touches persisted data or sync, and what protects existing data.
+
+## Guest & registering later (added Dec 2026)
+- Guest = onboarded with `settings.state.account === null` (onboarding's "Continue as guest" button; everything stays on the device, sync/partner/delete screens are hidden and guarded by `meta.account`).
+- Guests register from inside the app: `/settings/account` (`CreateAccountView`, `meta.guest`, sent back to You when already registered). Entry points: the You page's not-backed-up card (`data-testid="create-account"`), a "Create account" row in the settings menu, and the invite-link screen. It uses `backend.connect` (sign-in doubles as registration); local trips are kept and merged by the first sync, never replaced. The password is never stored.
