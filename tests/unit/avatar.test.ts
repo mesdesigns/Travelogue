@@ -125,6 +125,17 @@ describe('picture on the server and for the travel partner', () => {
     expect(s2.state.partner?.avatar).toBeNull()
   })
 
+  it('is sent again for the next account that signs in on the same device', async () => {
+    const s = await account('a@x.de')
+    s.state.profile.avatar = { image: IMG }; await nextTick()
+    await syncOnce()
+    expect(cloud.pictures.get(cloud.users[0].id)).toBe(IMG)
+    s.detachFromAccount() // sign out keeps the values but forgets what was sent
+    await signInOrUp('b@x.de', 'pw')
+    await syncOnce()
+    expect(cloud.pictures.get(cloud.users[1].id)).toBe(IMG)
+  })
+
   it('a picture set on one device shows on the other device of the same account', async () => {
     const a = await account('a@x.de')
     a.state.profile.avatar = { image: IMG }; await nextTick()

@@ -93,7 +93,8 @@ export function syncOnce(): Promise<number> {
     // Travel-partner sharing is optional: when its tables are missing on the server the personal sync still counts as done.
     const finish = async () => {
       try { await syncShared() } catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
-      await pushName(); await pushPicture(); return Date.now()
+      finally { await pushName(); await pushPicture() } // best effort, so the partner gets name and picture even when sharing trips failed
+      return Date.now()
     }
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await fetchRemote()
