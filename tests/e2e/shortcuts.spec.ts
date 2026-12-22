@@ -47,8 +47,7 @@ test.describe('desktop shortcuts', () => {
     // The screen registers its action when it mounts (after the page fade), so retry the key until it is there.
     await expect(async () => { await page.keyboard.press('n'); await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible({ timeout: 500 }) }).toPass()
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // Esc closed the drawer and ended edit mode
-    await page.goto('/#/trip/t1?edit=1') // edit mode, so N goes to the ideas field
+    await page.goto('/#/trip/t1') // Paris starts in 3 days: edit mode, so N goes to the ideas field
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(async () => { await page.keyboard.press('n'); await expect(page.getByLabel('What do you want to do?')).toBeFocused({ timeout: 500 }) }).toPass()
   })

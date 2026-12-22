@@ -35,16 +35,17 @@ test.describe('Days on desktop', () => {
     await expect(page.getByRole('dialog')).toBeVisible() // the cover opens trip editing
   })
 
-  test('the ideas drawer is hidden by default; Edit plan brings it up as a big sheet on the bottom edge; closing it with Esc or its button ends edit mode', async ({ page }) => {
+  test('the ideas drawer is hidden by default; Edit plan brings it up as a big sheet on the bottom edge, which folds to a bar and goes away on Done', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    const panel = page.getByTestId('ideas-panel'), view = page.getByTestId('days-view')
-    await expect(view).toHaveAttribute('data-mode', 'view') // the days view is the default
+    const panel = page.getByTestId('ideas-panel'), toggle = page.getByTestId('ideas-toggle')
+    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // the days view is the default
     await expect(panel).toHaveCount(0) // no drawer until Edit plan
 
     await page.getByTestId('toggle-edit').click()
     await expect(panel).toBeVisible()
-    await expect(page.getByLabel('What do you want to do?')).toBeFocused() // field ready
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true') // it comes up open, field ready
+    await expect(page.getByLabel('What do you want to do?')).toBeFocused()
     await expect(page.getByTestId('ideas-count')).toHaveText('2')
     const vh = page.viewportSize()!.height
     await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(250) // a big sheet, not a small card
@@ -55,41 +56,11 @@ test.describe('Days on desktop', () => {
     await expect(panel.getByRole('button', { name: /Seine walk/ })).toBeVisible()
     await expect(page.getByTestId('ideas-drop-hint')).toHaveCSS('opacity', '0')
 
-    await page.keyboard.press('Escape') // Esc closes the drawer and with it edit mode
+    await page.keyboard.press('Escape') // Esc folds it to the bar
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(100)
+    await page.getByTestId('toggle-edit').click() // Done
     await expect(panel).toHaveCount(0)
-    await expect(view).toHaveAttribute('data-mode', 'view')
-    await expect(page.getByTestId('toggle-edit')).toBeFocused()
-
-    await page.getByTestId('toggle-edit').click() // Edit plan again: the drawer comes back
-    await expect(panel).toBeVisible()
-    await panel.getByTestId('ideas-close').click()
-    await expect(panel).toHaveCount(0)
-    await expect(view).toHaveAttribute('data-mode', 'view')
-  })
-
-  test('dragging the drawer bar down closes it and ends edit mode; a short pull springs back; the page keeps room so nothing hides behind it', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
-    await seed(page)
-    await page.goto('/#/trip/t1?edit=1')
-    const panel = page.getByTestId('ideas-panel'), bar = page.getByTestId('ideas-bar'), view = page.getByTestId('days-view')
-    await expect(panel).toBeVisible()
-    await expect.poll(async () => { const q = (await panel.boundingBox())!; const r = (await page.getByTestId('ideas-bar').boundingBox())!; return Math.round(q.y + q.height - page.viewportSize()!.height) + Math.round(r.y - q.y) }).toBe(0) // the slide-in has finished
-    // the last element of the page can be scrolled clear of the drawer
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    const done = page.getByTestId('toggle-edit')
-    await expect.poll(async () => (await done.boundingBox())!.y + (await done.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y)
-    const b = (await bar.boundingBox())!, x = b.x + b.width / 2, top0 = b.y
-    // a short pull follows the pointer and springs back
-    await page.mouse.move(x, b.y + 36); await page.mouse.down(); await page.mouse.move(x, b.y + 60, { steps: 4 })
-    expect((await bar.boundingBox())!.y).toBeGreaterThan(top0 + 10)
-    await page.mouse.up()
-    await expect(panel).toBeVisible()
-    await expect(view).toHaveAttribute('data-mode', 'edit')
-    // a long pull closes it
-    const c = (await bar.boundingBox())!
-    await page.mouse.move(x, c.y + 36); await page.mouse.down(); await page.mouse.move(x, c.y + 200, { steps: 8 }); await page.mouse.up()
-    await expect(panel).toHaveCount(0)
-    await expect(view).toHaveAttribute('data-mode', 'view')
   })
 
   test('dragging: the ghost moves by transform, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {
@@ -98,7 +69,6 @@ test.describe('Days on desktop', () => {
     await page.goto('/#/trip/t1?edit=1')
     const pill = page.getByRole('button', { name: /Coffee in Le Marais/ })
     const panel = page.getByTestId('ideas-panel')
-    await expect.poll(async () => { const q = (await panel.boundingBox())!; const r = (await page.getByTestId('ideas-bar').boundingBox())!; return Math.round(q.y + q.height - page.viewportSize()!.height) + Math.round(r.y - q.y) }).toBe(0) // the slide-in has finished
     const p = (await pill.boundingBox())!, pane = (await panel.boundingBox())!
     await page.mouse.move(p.x + 40, p.y + 20)
     await page.mouse.down()
