@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openIdeas } from '../helpers/dock'
+import { addViaPlanDrawer, openIdeas } from '../helpers/dock'
 import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -55,16 +55,13 @@ test.describe('planner', () => {
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
   })
 
-  test('edit mode can add an activity too, and says where ideas go', async ({ page }) => {
+  test('edit mode says where ideas go, and a saved idea is planned from its sheet', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
     await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByRole('button', { name: 'Add activity' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add activity' })).toHaveCount(0) // ideas are the one way in
     await expect(page.getByText('Drag an idea here from your ideas.')).toBeVisible()
-    await page.getByRole('button', { name: 'Add activity' }).click()
-    const drawer = page.getByRole('region', { name: 'Plan' })
-    await drawer.getByLabel('What do you want to do?').fill('Late snack')
-    await drawer.getByTestId('add-to-day').click()
+    await addViaPlanDrawer(page, 'Late snack')
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Late snack', date: plus(0) })
   })
 

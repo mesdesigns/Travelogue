@@ -53,7 +53,7 @@ test.describe('no system pickers', () => {
     }
     await page.getByRole('spinbutton', { name: 'Hour' }).press('ArrowDown')
     await expect(page.getByRole('spinbutton', { name: 'Hour' })).toHaveText('20')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(async () => (await stored(page)).activities.find((a: { title: string }) => a.title === 'Dinner')?.time).toBe('20:05')
   })
 })

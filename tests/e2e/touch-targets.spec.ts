@@ -72,9 +72,9 @@ test.describe('touch targets are at least 44x44', () => {
     await page.waitForTimeout(300)
     expect(await offenders(page)).toEqual([])
   })
-  test('add-activity sheet', async ({ page }) => {
-    await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Add activity' }).first().click()
+  test('plan-an-idea sheet', async ({ page }) => {
+    await page.goto('/#/trip/t1?ideas=1')
+    await page.getByRole('button', { name: /Sunset viewpoint/ }).click()
     await page.waitForTimeout(400)
     expect(await offenders(page)).toEqual([])
   })

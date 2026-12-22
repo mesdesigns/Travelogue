@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhCaretUp, PhLightbulb, PhPlus } from '@phosphor-icons/vue'
+import { PhCaretDown, PhLightbulb, PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
 import IdeaCard from './IdeaCard.vue'
 import CategoryChips from './CategoryChips.vue'
 import { useIdeaForm } from '@/composables/useIdeaForm'
 
-// Wide screens (tablet, desktop): a big drawer docked to the bottom edge. Collapsed it is a bar (title, count, hint); expanded it grows into a
-// large non-modal sheet, so the days stay visible above it. It is also the drop spot for turning an activity back into an idea (data-drop-ideas).
-// While an idea is dragged out of it, it sinks to its bar so every day can be reached.
+// Wide screens (desktop): a big drawer docked to the bottom edge while the plan is being edited. It is part of edit mode: closing it
+// (the button, Esc, or dragging its bar down) ends edit mode, and Edit plan brings it back. The days stay visible above it, and it is the
+// drop spot for turning an activity back into an idea (data-drop-ideas). While an idea is dragged out of it, it sinks to its bar so every day can be reached.
 // `accepting` = an activity is being dragged somewhere (the panel shows it can take it); `over` = it is right above the panel.
 defineProps<{ ideas: Idea[]; draggingId?: string; over?: boolean; accepting?: boolean }>()
-const open = defineModel<boolean>('open', { default: false })
-const toggle = ref<HTMLButtonElement | null>(null)
-const emit = defineEmits<{ add: [title: string, category: Category, time?: string]; 'open-idea': [id: string]; size: [px: number] }>()
+const emit = defineEmits<{ add: [title: string, category: Category, time?: string]; 'open-idea': [id: string]; size: [px: number]; close: [] }>()
+const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
-// The page keeps room for the drawer exactly (its real height, open or folded), so it never covers the last rows, buttons or the right rail.
+// The page keeps room for the drawer exactly (its real height), so it never covers the last rows, buttons or the right rail.
 let ro: ResizeObserver | null = null
 onMounted(() => {
   if (!root.value) return
@@ -24,14 +23,14 @@ onMounted(() => {
   ro = new ResizeObserver(() => emit('size', root.value?.offsetHeight ?? 0))
   ro.observe(root.value)
 })
-onBeforeUnmount(() => { ro?.disconnect(); emit('size', 0) })
 
-// Drag the bar: down folds the drawer to its bar, up (from the bar) opens it. It follows the pointer; a quick flick counts too.
+// Drag the bar down to close: it follows the pointer (upward is rubber-banded), then slides the rest of the way out. A quick flick counts too.
 const dy = ref(0)
 const dragging = ref(false)
-let startY = 0, id = -1, moved = false, lastY = 0, lastT = 0, vel = 0
+const leaving = ref(false)
+let startY = 0, id = -1, moved = false, lastY = 0, lastT = 0, vel = 0, timer = 0
 function down(e: PointerEvent) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  if (leaving.value || (e.pointerType === 'mouse' && e.button !== 0)) return
   id = e.pointerId; startY = lastY = e.clientY; lastT = e.timeStamp; vel = 0; moved = false; dragging.value = true
   window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel)
 }
@@ -39,36 +38,45 @@ function unlisten() { window.removeEventListener('pointermove', move); window.re
 function move(e: PointerEvent) {
   if (e.pointerId !== id) return
   const raw = e.clientY - startY
-  if (Math.abs(raw) > 4) moved = true
-  if (e.timeStamp > lastT) vel = (e.clientY - lastY) / Math.max(8, e.timeStamp - lastT)
+  if (!moved && Math.abs(raw) < 4) return
+  moved = true
+  if (e.timeStamp > lastT) vel = 0.6 * vel + 0.4 * ((e.clientY - lastY) / Math.max(4, e.timeStamp - lastT))
   lastY = e.clientY; lastT = e.timeStamp
-  // open: follows downward, resists upward. folded: follows upward a little, resists downward.
-  dy.value = open.value ? (raw > 0 ? raw : -Math.sqrt(-raw) * 2) : (raw < 0 ? -Math.sqrt(-raw) * 3 : 0)
+  dy.value = raw > 0 ? raw : -Math.sqrt(-raw) * 2
 }
 function up(e: PointerEvent) {
   if (e.pointerId !== id) return
   unlisten(); dragging.value = false
-  const raw = e.clientY - startY, flick = e.timeStamp - lastT < 80 ? vel : 0
-  if (moved) {
-    if (open.value && (raw > 70 || (flick > 0.45 && raw > 16))) open.value = false
-    else if (!open.value && (raw < -40 || (flick < -0.45 && raw < -12))) open.value = true
-  }
-  dy.value = 0
+  if (!moved) return
+  const flick = e.timeStamp - lastT < 80 ? vel : 0
+  if (dy.value > 90 || (flick > 0.5 && dy.value > 16)) close(true)
+  else dy.value = 0
 }
 function cancel() { unlisten(); dragging.value = false; dy.value = 0 }
-function onToggle() { if (moved) { moved = false; return } open.value = !open.value }
-const dragStyle = computed(() => (dragging.value || dy.value ? { transform: `translateY(${dy.value}px)`, transition: dragging.value ? 'none' : undefined } : undefined))
-const { t } = useI18n()
+/** `slide`: finish the slide down from where the finger left it, then close (otherwise the leave transition does the sliding). */
+function close(slide = false) {
+  if (leaving.value) return
+  if (!slide) { emit('close'); return }
+  leaving.value = true
+  dy.value = (root.value?.offsetHeight ?? 600) + 40
+  timer = window.setTimeout(() => emit('close'), 220)
+}
+onBeforeUnmount(() => { ro?.disconnect(); unlisten(); clearTimeout(timer); emit('size', 0) })
+const dragStyle = computed(() => (dragging.value || dy.value
+  ? { transform: `translateY(${dy.value}px)`, transition: dragging.value ? 'none' : 'transform 220ms var(--ease-emphasized-accelerate)' }
+  : undefined))
+
 const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
-async function focus() { open.value = true; await nextTick(); input.value?.focus() }
+async function focus() { await nextTick(); input.value?.focus() }
 function onKey(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || !open.value) return
-  e.stopPropagation(); open.value = false; toggle.value?.focus()
+  if (e.key !== 'Escape') return
+  e.stopPropagation(); close()
 }
 defineExpose({ focus })
 </script>
 
 <template>
+  <Transition appear enter-from-class="drawer-gone" enter-active-class="drawer-slide" leave-active-class="drawer-slide drawer-leave" leave-to-class="drawer-gone">
   <section
     ref="root" data-drop-ideas data-testid="ideas-panel" :aria-label="t('planner.panel.title')"
     class="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[1040px] px-10 desktop:max-w-[1280px]"
@@ -79,19 +87,17 @@ defineExpose({ focus })
       :class="[over ? 'shadow-[0_-16px_56px_rgb(0_0_0/0.3)]' : '', draggingId ? 'translate-y-[calc(100%-72px)]' : '']"
       :style="dragStyle"
     >
-      <button
-        ref="toggle" type="button" :aria-expanded="open" aria-controls="ideas-drawer-body" data-testid="ideas-toggle"
-        class="state relative flex h-[72px] w-full shrink-0 cursor-grab touch-none select-none items-center gap-4 rounded-t-3xl px-6 pt-2 text-left outline-offset-[-4px] active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-on-accent"
-        @click="onToggle" @pointerdown="down" @keydown.down.prevent="open = false" @keydown.up.prevent="open = true"
-      >
+      <!-- The bar: grab it and drag down to close. The button closes too (and is the keyboard way besides Esc). -->
+      <div class="relative flex h-[72px] shrink-0 cursor-grab touch-none select-none items-center gap-4 px-6 pt-2 active:cursor-grabbing" data-testid="ideas-bar" @pointerdown="down">
         <span class="pointer-events-none absolute left-1/2 top-2 h-1 w-12 -translate-x-1/2 rounded-full bg-on-accent/30" aria-hidden="true" />
         <h2 class="font-display text-[1.875rem] leading-none text-on-accent">{{ t('planner.panel.title') }}</h2>
         <span v-if="ideas.length" class="rounded-full bg-on-accent/15 px-2.5 py-0.5 text-sm tabular-nums text-on-accent" data-testid="ideas-count">{{ ideas.length }}</span>
-        <span class="min-w-0 flex-1 truncate text-sm text-on-dark-muted">{{ open ? t('planner.panel.hint') : t('planner.panel.hintClosed') }}</span>
-        <PhCaretUp :size="24" aria-hidden="true" class="shrink-0 text-on-accent transition-transform duration-[320ms] ease-emphasized" :class="open ? 'rotate-180' : ''" />
-      </button>
-      <div id="ideas-drawer-body" class="grid transition-[grid-template-rows,visibility] duration-[320ms] ease-emphasized" :class="open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'" :inert="!open">
-        <div class="min-h-0 overflow-hidden">
+        <span class="min-w-0 flex-1 truncate text-sm text-on-dark-muted">{{ t('planner.panel.hint') }}</span>
+        <button type="button" :aria-label="t('common.close')" data-testid="ideas-close" class="state flex size-11 shrink-0 items-center justify-center rounded-full text-on-accent" @click="close()">
+          <PhCaretDown :size="24" aria-hidden="true" />
+        </button>
+      </div>
+      <div id="ideas-drawer-body">
           <div class="thin-scroll grid max-h-[min(58vh,560px)] min-h-[min(300px,40vh)] content-start gap-x-10 gap-y-4 overflow-y-auto px-6 pb-8 pt-1 roomy:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
             <div class="flex flex-col gap-4 roomy:sticky roomy:top-0">
               <form class="flex items-end gap-2" novalidate @submit.prevent="submit()">
@@ -118,7 +124,6 @@ defineExpose({ focus })
               <p v-else class="rounded-xl border border-dashed border-outline px-4 py-5 text-sm text-on-dark">{{ t('planner.drawer.empty') }}</p>
             </div>
           </div>
-        </div>
       </div>
 
       <!-- While an activity is being dragged the drawer shows a dotted outline; right above it, it says what a drop does. -->
@@ -131,4 +136,5 @@ defineExpose({ focus })
       ><PhLightbulb :size="28" />{{ t('planner.drag.toIdeas') }}</span>
     </div>
   </section>
+  </Transition>
 </template>

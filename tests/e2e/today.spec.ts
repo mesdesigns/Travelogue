@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dockShortcut } from '../helpers/dock'
+import { addViaPlanDrawer, dockShortcut } from '../helpers/dock'
 import { useDrawerLayout } from '../helpers/viewport'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -23,15 +23,12 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 
 test.describe('today', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
-  test('the dock shortcut on Today (focus the tab, press Up) adds an activity; settings are reached from Home only', async ({ page }) => {
+  test('the dock shortcut on Days (focus the tab, press Up) opens the plan drawer, where a saved idea is planned for the day; settings are reached from Home only', async ({ page }) => {
     await seed(page, makeTrip())
     await page.clock.install({ time: new Date(new Date().setHours(20, 30, 0, 0)) })
     await page.goto('/#/trip/t1')
     await expect(page.getByRole('button', { name: 'Profile and settings' })).toHaveCount(0)
-    await dockShortcut(page)
-    const drawer = page.getByRole('region', { name: 'Plan' })
-    await drawer.getByLabel('What do you want to do?').fill('Night market at 19:00')
-    await drawer.getByTestId('add-to-day').click()
+    await addViaPlanDrawer(page, 'Night market at 19:00', 'Night market')
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Night market', date: plus(0), time: '19:00' })
 
     await page.getByRole('button', { name: 'Back' }).click()
@@ -40,13 +37,10 @@ test.describe('today', () => {
     await expect(page.getByRole('heading', { name: 'You', level: 1 })).toBeVisible()
   })
 
-  test('an activity added from the plan drawer without a time has none', async ({ page }) => {
+  test('an idea planned from the plan drawer without a time has none', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1')
-    await dockShortcut(page)
-    const drawer = page.getByRole('region', { name: 'Plan' })
-    await drawer.getByLabel('What do you want to do?').fill('Breakfast')
-    await drawer.getByTestId('add-to-day').click()
+    await addViaPlanDrawer(page, 'Breakfast')
     const added = (await stored(page)).activities[0]
     expect(added.title).toBe('Breakfast')
     expect(added.time).toBeUndefined()
@@ -150,15 +144,17 @@ test.describe('today', () => {
     expect((await stored(page)).todos[0].done).toBe(false)
   })
 
-  test('"+" in the navbar adds an activity for the shown day', async ({ page }) => {
+  test('planning a saved idea from its sheet puts it on the shown day with its tag', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1')
-    await page.getByRole('button', { name: 'Add activity' }).first().click()
-    const drawer = page.getByRole('region', { name: 'Plan' })
+    await dockShortcut(page)
+    const drawer = page.getByRole('region', { name: 'Plan', exact: true })
     await drawer.getByLabel('What do you want to do?').fill('Walk by the Seine')
     await drawer.getByRole('radio', { name: 'Nature & outdoors' }).click()
-    await drawer.getByTestId('add-to-day').click()
-    await expect(page.getByRole('list', { name: 'Morning' }).or(page.getByRole('list', { name: 'Afternoon' })).or(page.getByRole('list', { name: 'Evening' })).or(page.getByRole('list', { name: 'Activities' }))).toBeAttached()
+    await drawer.getByRole('button', { name: 'Save as idea' }).click()
+    await drawer.getByRole('button', { name: 'Walk by the Seine' }).click()
+    await page.getByRole('dialog', { name: 'Plan this idea' }).getByRole('button', { name: 'Plan it' }).click()
+    await page.keyboard.press('Escape')
     await expect(page.getByText('Walk by the Seine').first()).toBeVisible()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'nature', date: plus(0) })
   })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PhPlus } from '@phosphor-icons/vue'
 import type { Category, Idea } from '@/types'
@@ -32,6 +32,11 @@ const drawer = ref<HTMLElement | null>(null)
 useOutsideTap(drawer, computed(() => props.open && !props.dimmed), () => emit('close'))
 const { text, input, finalCategory, changed, preview, pick, submit } = useIdeaForm((title, c, time) => emit('add', title, c, time))
 watch(() => props.open, (o) => { if (!o) text.value = '' })
+// Esc closes the drawer wherever focus is: opening it by the dock shortcut leaves focus on the tab (the field is not focused, so a phone's keyboard stays down).
+// A sheet or dialog on top stops the key itself, so this only fires when the drawer is the front-most thing.
+function onWindowKey(e: KeyboardEvent) { if (e.key === 'Escape' && !e.defaultPrevented && props.open && !props.dimmed) emit('close') }
+window.addEventListener('keydown', onWindowKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey))
 </script>
 
 <template>

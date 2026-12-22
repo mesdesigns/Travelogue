@@ -29,13 +29,20 @@ export async function dockSwipeUp(page: Page, { hold = 320, rise = 90 } = {}) {
   await page.mouse.up()
 }
 
-/** Adds an activity to the shown day through the plan drawer (opened with the dock shortcut), then closes the drawer. */
-export async function addViaPlanDrawer(page: Page, text: string) {
+/**
+ * Adds an activity to the shown day the way the app does it now: open the plan drawer (dock shortcut), save the text as an idea,
+ * open that idea and plan it ("Plan it"), then close the drawer. `title` is what the idea is called when the text carries a time or tag.
+ */
+export async function addViaPlanDrawer(page: Page, text: string, title = text) {
   await dockShortcut(page)
-  const drawer = page.getByRole('region', { name: 'Plan' })
+  const drawer = page.getByRole('region', { name: 'Plan', exact: true })
   await drawer.waitFor()
   await drawer.getByLabel('What do you want to do?').fill(text)
-  await drawer.getByTestId('add-to-day').click()
+  await drawer.getByRole('button', { name: 'Save as idea' }).click()
+  await drawer.getByRole('button', { name: title }).click()
+  const sheet = page.getByRole('dialog', { name: 'Plan this idea' })
+  await sheet.getByRole('button', { name: 'Plan it' }).click()
+  await sheet.waitFor({ state: 'hidden' }) // Esc only reaches the drawer once the sheet in front of it has gone
   await page.keyboard.press('Escape')
   await drawer.waitFor({ state: 'hidden' })
 }

@@ -51,7 +51,7 @@ test.describe('desktop layout: two panes', () => {
     await expect(page.getByRole('button', { name: /^Ideas, \d+ saved$/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Close plan drawer' })).toHaveCount(0) // no drawer on wide screens
 
-    await expect(page.getByTestId('ideas-toggle')).toHaveAttribute('aria-expanded', 'true') // the old planner address opens edit mode with the drawer up
+    await expect(page.getByTestId('ideas-panel')).toBeVisible() // the old planner address opens edit mode with the drawer up
     await page.getByLabel('What do you want to do?').fill('Seine river cruise')
     await page.getByRole('button', { name: 'Save as idea' }).click()
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(2)

@@ -140,7 +140,8 @@ test.describe('Days: switching mode keeps the screen still', () => {
     await page.goto('/#/trip/t1')
     const tab = page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]')
     await expect(tab).toHaveAccessibleDescription(/to Open the plan drawer/)
-    await toggle(page).click()
+    await toggle(page).click() // Edit plan opens the plan drawer, and the dock steps aside while it is open
+    await page.getByRole('button', { name: 'Close plan drawer' }).click()
     await expect(tab).toHaveAccessibleDescription(/to Open the plan drawer/)
   })
 
