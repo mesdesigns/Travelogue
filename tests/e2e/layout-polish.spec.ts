@@ -30,10 +30,10 @@ test('settings: connected account says "Connected to server", not the server add
   await expect(page.getByText('supabase')).toHaveCount(0)
 })
 
-test('trip colors page lists the colors trips wear and offers the mixer', async ({ page }) => {
+test('trips & colors page lists the colors trips wear and offers the mixer', async ({ page }) => {
   await seed(page, { onboarded: true, customColors: ['#2a4d8f'] }, [trip('a', 'Lisbon', 'LIS', '#2a4d8f'), trip('b', 'Paris', 'PAR', '#be123c')])
-  await page.goto('/#/settings/colors')
-  await expect(page.getByRole('heading', { level: 1, name: 'Trip colors' })).toBeVisible()
+  await page.goto('/#/settings/trips')
+  await expect(page.getByRole('heading', { level: 1, name: 'Trips & colors' })).toBeVisible()
   const usage = page.getByTestId('color-usage')
   await expect(usage).toContainText('Lisbon')
   await expect(usage).toContainText('Paris')

@@ -23,12 +23,11 @@ export default {
   },
   sections: { trips: 'Trips', app: 'App', data: 'Data', support: 'Support' },
   menu: {
-    partner: 'Travel partner', trips: 'Manage trips', colors: 'Trip colors', accessibility: 'Accessibility & layout', region: 'Language',
-    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About',
+    partner: 'Travel partner', trips: 'Trips & colors', accessibility: 'Accessibility & layout', region: 'Language',
+    reminders: 'Reminders', sync: 'Sync & backup', privacy: 'Privacy & data', help: 'Help', whatsNew: 'What’s new', about: 'About', debug: 'Debug',
   },
 
   colors: {
-    title: 'Trip colors',
     mixTitle: 'Your colors',
     mixNote: 'Mix a new color, or choose a saved one to change or remove it. Removing a color never changes a trip that already wears it.',
     usageTitle: 'Where they are used',
@@ -66,7 +65,7 @@ export default {
   temperature: { c: 'Celsius', f: 'Fahrenheit' },
 
   trips: {
-    title: 'Manage trips', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name} as a live trip', view: 'View', viewLabel: 'View the {name} booklet, read only',
+    title: 'Trips & colors', archived: 'Concluded trips', restore: 'Restore', restoreLabel: 'Restore {name} as a live trip', view: 'View', viewLabel: 'View the {name} booklet, read only',
     deleteLabel: 'Hold to delete {name} for good', deleteNote: 'Hold the bin to delete a trip for good.',
     empty: 'No concluded trips yet. Trips you conclude show up here, ready to restore.',
     restored: '{name} restored', deleted: '{name} deleted', holdKeyboard: 'Hold the Space key to delete',
@@ -236,5 +235,17 @@ export default {
     designedText: 'Travelogue is designed and tested by the people who make it. It is a trip-planning app: plan days, stamp what you have done and keep every trip as a booklet. It works offline and can be installed on your home screen.', // extra
     iconsText: 'Icons are from Phosphor Icons, used under the MIT license.', // extra
     wordmark: 'Travelogue',
+    debugMode: 'Debug mode', debugModeDesc: 'Adds a Debug page to settings, with the demo.',
+  },
+
+  debug: {
+    title: 'Debug',
+    demoTitle: 'Demo',
+    demoNote: 'The demo is a separate copy of the app with sample trips. Your real trips, settings and account are not read, changed or synced while you are in it, and you can go back at any time.',
+    enter: 'Open the demo', enterHint: 'Reloads the app into the demo.',
+    leave: 'Back to my trips', leaveHint: 'Reloads the app with your own trips, exactly as you left them.',
+    reset: 'Reset the demo', resetHint: 'Throws away what you changed in the demo and starts again from the sample trips.',
+    failed: 'This browser would not switch. Nothing was changed.',
+    banner: 'Demo', bannerLeave: 'Exit demo', bannerLabel: 'You are in the demo. Your real trips are untouched.',
   },
 }

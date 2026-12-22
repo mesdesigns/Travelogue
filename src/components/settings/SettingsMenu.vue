@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhPalette } from '@phosphor-icons/vue'
+import { PhSuitcaseSimple, PhTextAa, PhGlobe, PhBell, PhShieldCheck, PhQuestion, PhInfo, PhArrowsClockwise, PhSparkle, PhBug } from '@phosphor-icons/vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsRow from './SettingsRow.vue'
 import BetaBadge from '@/components/ui/BetaBadge.vue'
 import { useSettingsStore } from '@/stores/settings'
+import { debugMode, isDemo } from '@/utils/mode'
 
 // The settings menu groups. Shown on the You page (phone, tablet) and as the second column of the desktop shell.
 defineProps<{ caret?: boolean; pills?: boolean }>()
@@ -17,7 +18,6 @@ type Item = { to: string; icon: Component; text: string; beta?: boolean }
 const groups = computed<{ label: string; items: Item[] }[]>(() => [
   { label: t('settings.sections.trips'), items: [
     { to: '/settings/trips', icon: PhSuitcaseSimple, text: t('settings.menu.trips') },
-    { to: '/settings/colors', icon: PhPalette, text: t('settings.menu.colors') },
   ] },
   { label: t('settings.sections.app'), items: [
     { to: '/settings/accessibility', icon: PhTextAa, text: t('settings.menu.accessibility') },
@@ -32,6 +32,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
     { to: '/settings/help', icon: PhQuestion, text: t('settings.menu.help') },
     { to: '/settings/whats-new', icon: PhSparkle, text: t('settings.menu.whatsNew') },
     { to: '/settings/about', icon: PhInfo, text: t('settings.menu.about') },
+    ...(debugMode.value || isDemo ? [{ to: '/settings/debug', icon: PhBug, text: t('settings.menu.debug') }] : []),
   ] },
 ])
 </script>

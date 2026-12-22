@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { dueReminders } from '@/utils/reminders'
 import { showNotification } from '@/utils/notify'
 import { loadJSON, saveJSON } from '@/utils/storage'
+import { isDemo } from '@/utils/mode'
 
 // Device-local on purpose: it is not backed up or synced, so two devices each remind you once instead of one silencing the other.
 const SENT_KEY = 'travelogue-v2-reminders-sent'
@@ -31,6 +32,7 @@ export async function checkReminders(now = new Date()): Promise<number> {
 
 /** Check on start, when the app comes back to the front, when anything relevant changes, and every minute while it is alive. */
 export function startReminders(): void {
+  if (isDemo) return // sample trips must not send real notifications
   const run = () => { void checkReminders() }
   run()
   setInterval(run, 60_000)

@@ -43,7 +43,7 @@ async function hold(page: Page, name: string | RegExp, ms = 1700) {
 test('menu links every settings screen', async ({ page }) => {
   await seed(page)
   await page.goto('/#/settings')
-  for (const [name, heading] of [['Accessibility & layout', 'Accessibility & layout'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Manage trips', 'Manage trips']]) {
+  for (const [name, heading] of [['Accessibility & layout', 'Accessibility & layout'], ['Language', 'Language'], ['Privacy & Data', 'Privacy & Data'], ['Help', 'Help'], ['About', 'About'], ['Trips & colors', 'Trips & colors']]) {
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await page.getByRole('button', { name: 'Back', exact: true }).click()

@@ -158,7 +158,6 @@ const sliderStyle = computed(() => {
         role="radio"
         :aria-checked="i === checkedIndex"
         :aria-label="(o.kind === 'color' ? o.label + usedBy(o.hex) : tileChecked ? t('trips.custom.chosen', { hex: current }) + usedBy(current) : t('trips.custom.tile'))"
-        :aria-expanded="o.kind === 'tile' ? editing : undefined"
         :data-color="o.kind === 'color' ? o.hex : undefined"
         :data-testid="o.kind === 'tile' ? 'color-custom' : undefined"
         :tabindex="i === checkedIndex ? 0 : -1"
