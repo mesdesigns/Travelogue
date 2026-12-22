@@ -20,7 +20,11 @@ describe('design tokens', () => {
     for (const t of ['outline', 'surface', 'chip', 'dark', 'on-dark', 'on-dark-muted']) expect(css).toContain(`--color-${t}:`)
     for (const f of ['src/components/ui/TripCodeBadge.vue', 'src/components/trip/TripTicket.vue', 'src/components/trip/BottomNavbar.vue', 'src/components/trip/BookletCover.vue'])
       expect(readFileSync(f, 'utf8'), f).toContain('onColor(')
-    // the day header draws its badge through TripTicket, so its text color is chosen there
-    expect(readFileSync('src/components/trip/TripDayHeader.vue', 'utf8')).toContain('<TripTicket')
+  })
+  it('the day header is a date heading with a small trip-colored pill, not a ticket', () => {
+    const src = readFileSync('src/components/trip/TripDayHeader.vue', 'utf8')
+    expect(src).not.toContain('TripTicket')
+    expect(src).toContain('rounded-full')
+    expect(src).toContain('onColor(') // text on the pill is chosen for contrast
   })
 })
