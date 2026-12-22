@@ -63,7 +63,7 @@ test.describe('Days on desktop', () => {
     await expect(panel).toHaveCount(0)
   })
 
-  test('dragging: the ghost moves by transform, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {
+  test('dragging: the ghost moves by translate, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page)
     await page.goto('/#/trip/t1?edit=1')
@@ -76,12 +76,13 @@ test.describe('Days on desktop', () => {
     const ghost = page.locator('.drag-ghost')
     await expect(ghost).toBeVisible()
     expect(await ghost.evaluate((el) => [getComputedStyle(el).left, getComputedStyle(el).top])).toEqual(['0px', '0px']) // placed by transform, not by left/top
-    // a single big jump: the ghost glides there instead of snapping, and has arrived shortly after
+    // a single big jump: the ghost sits under the pointer right away
     const tx = pane.x + pane.width / 2, ty = pane.y + 40
     await page.mouse.move(tx, ty, { steps: 1 })
     await expect(page.getByTestId('ideas-drop-hint')).toHaveCSS('opacity', '1') // right above the panel it says what a drop does
-    // (the ghost keeps the grab point under the pointer: grabbed 40px from the left and 20px from the top of the row; it leans a few degrees while moving)
-    await expect.poll(async () => { const g = (await ghost.boundingBox())!; return Math.abs(g.x - (tx - 40)) + Math.abs(g.y - (ty - 20)) }, { timeout: 1500 }).toBeLessThan(30)
+    // (the ghost keeps the grab point under the pointer: grabbed 40px from the left and 20px from the top of the row; the ghost is capped at 320px wide, so the horizontal grab point scales with it; it leans a few degrees while moving)
+    const grabX = 40 * Math.min(p.width, 320) / p.width
+    await expect.poll(async () => { const g = (await ghost.boundingBox())!; return Math.abs(g.x - (tx - grabX)) + Math.abs(g.y - (ty - 20)) }, { timeout: 1500 }).toBeLessThan(30)
     await page.mouse.up()
     await expect(ghost).toHaveCount(0, { timeout: 1000 }) // faded out after the drop
     const t = await stored(page)

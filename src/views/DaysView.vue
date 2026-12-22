@@ -371,7 +371,7 @@ function toggleTodo(id: string) {
       </Transition>
       <Transition leave-active-class="ghost-leave-active" leave-to-class="ghost-leave-to">
         <div v-if="drag && dragged" ref="ghost" aria-hidden="true" class="drag-ghost pointer-events-none fixed left-0 top-0 z-[70] flex flex-col rounded-2xl bg-card px-3 py-2 ring-1 ring-line will-change-transform"
-          :style="{ transform: `translate3d(${drag.x - drag.offX}px, ${drag.y - drag.offY}px, 0)`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
+          :style="{ translate: `${drag.x - drag.offX}px ${drag.y - drag.offY}px`, width: `${Math.min(drag.w, 320)}px`, rotate: '-1.5deg' }">
           <span class="truncate text-base text-ink">{{ dragged.title }}</span>
           <span class="flex items-center gap-1.5 text-sm text-muted">
             <span class="size-2 rounded-full" :style="{ background: CATEGORY_COLORS[dragged.category] }" />{{ t(`planner.categories.${dragged.category}`) }}

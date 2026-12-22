@@ -92,7 +92,8 @@ export function useDragToDay(opts: Options) {
       tilt += (wantTilt - tilt) * Math.min(1, dt * 14)
       const g = opts.ghost?.value
       if (g) {
-        g.style.transform = `translate3d(${px - gx}px, ${py - gy}px, 0)`
+        // `translate`, not `transform`: the individual rotate/scale properties are applied after `transform`, so a position put there gets rotated and scaled too and drifts away from the pointer
+        g.style.translate = `${px - gx}px ${py - gy}px`
         g.style.rotate = `${tilt}deg`
       }
       const edge = 90
