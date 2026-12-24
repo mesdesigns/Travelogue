@@ -23,6 +23,9 @@ const routes = [
   '/settings/help', '/settings/about', '/settings/layout',
 ]
 
+// Contrast is judged on the screen at rest: with reduced motion nothing is still fading in when a slow machine gets there.
+test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
+
 test.describe('axe-core accessibility', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(([t, d, c]) => {
