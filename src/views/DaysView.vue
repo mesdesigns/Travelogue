@@ -319,8 +319,9 @@ function toggleTodo(id: string) {
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
         <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>
       </div>
-      <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" enter-active-class="transition-all duration-300 ease-emphasized-decelerate" enter-from-class="translate-y-2 opacity-0" leave-active-class="transition-all duration-300 ease-in" leave-to-class="-translate-x-4 opacity-0" move-class="transition-transform duration-300">
-        <li v-for="td in openTodos" :key="td.id"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li>
+      <!-- A row grows in / folds away (grid rows 0fr <-> 1fr), so the form and the "Completed" button below it glide instead of snapping by a row. -->
+      <TransitionGroup tag="ul" :aria-label="t('today.todo.list')" class="flex flex-col gap-3" enter-active-class="transition-[grid-template-rows,margin,opacity,translate] duration-[350ms] ease-emphasized" enter-from-class="grid-rows-[0fr]! -mb-3 translate-y-2 opacity-0" leave-active-class="transition-[grid-template-rows,margin,opacity,translate] duration-300 ease-emphasized" leave-to-class="grid-rows-[0fr]! -mb-3 -translate-x-4 opacity-0" move-class="transition-transform duration-300">
+        <li v-for="td in openTodos" :key="td.id" class="grid grid-rows-[1fr]"><TodoItem :todo="td" @toggle="toggleTodo(td.id)" @remove="removeTodo(td.id)" @rename="(v: string) => store.renameTodo(props.id, td.id, v)" /></li>
       </TransitionGroup>
       <form class="flex items-center gap-2" novalidate @submit.prevent="addTodo">
         <label class="min-w-0 flex-1">

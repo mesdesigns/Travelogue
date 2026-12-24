@@ -92,8 +92,8 @@ onBeforeUnmount(reset)
     <div class="relative h-[70px] w-full rounded-full bg-ink p-2">
       <span
         aria-hidden="true"
-        class="absolute top-2 h-[54px] rounded-full bg-chip transition-[left] duration-[480ms] ease-spring"
-        :style="{ width: 'calc((100% - 16px) / 2)', left: `calc(8px + ${index} * (100% - 16px) / 2)` }"
+        data-testid="dock-indicator" class="absolute left-2 top-2 h-[54px] rounded-full bg-chip transition-transform duration-[480ms] ease-spring"
+        :style="{ width: 'calc((100% - 16px) / 2)', transform: `translateX(${index * 100}%)` }"
       />
       <ul class="relative grid h-full grid-cols-2">
         <li v-for="tab in tabs" :key="tab.key">
