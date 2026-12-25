@@ -38,6 +38,18 @@ test.describe('Days: one screen', () => {
     })
   }
 
+  test('the arrow of the dial sits clear above the chosen day', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/trip/t1')
+    const needle = page.locator('[data-testid="day-dial"] > span[aria-hidden="true"]')
+    const tile = page.locator('[data-testid="day-dial"] [role=option][aria-selected=true] > span').first()
+    await expect(tile).toBeVisible()
+    await expect.poll(async () => {
+      const n = (await needle.boundingBox())!, b = (await tile.boundingBox())!
+      return b.y - (n.y + n.height)
+    }).toBeGreaterThanOrEqual(2)
+  })
+
   test('the old planner address lands on Days', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')

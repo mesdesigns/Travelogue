@@ -71,4 +71,12 @@ describe('natural language ideas', () => {
       expect(parseIdeaText('Football match').category).toBe('events')
     })
   })
+
+  it('recognises cozy things to do at home', () => {
+    for (const text of ['Manicure at home', 'Playing games at home', 'Watching a movie', 'Board game night', 'Face masks', 'Netflix'])
+      expect(parseIdeaText(text).category, text).toBe('cozy')
+    expect(parseIdeaText('Football match').category).toBe('events')
+    expect(parseIdeaText('Buy board games').category).toBe('shopping')
+    expect(parseIdeaText('Film festival').category).toBe('events')
+  })
 })

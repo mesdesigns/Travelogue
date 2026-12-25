@@ -1,5 +1,5 @@
 // Broad tags that fit most things you do. Older data used sight / museum / walk / activity / nightlife / transport: see normalizeCategory.
-export const CATEGORIES = ['food', 'culture', 'nature', 'shopping', 'events', 'other'] as const
+export const CATEGORIES = ['food', 'culture', 'nature', 'shopping', 'events', 'cozy', 'other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export interface Activity {

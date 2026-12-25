@@ -72,7 +72,7 @@ function onKey(e: KeyboardEvent) {
 }
 
 // the faint ring the days sit on (an arc a little wider than the visible days)
-const W = 640, TOP = 36 // px: stage width, and where the middle day's center sits
+const W = 640, TOP = 49 // px: stage width, and where the middle day's center sits (low enough to leave the needle clear above it)
 const ring = computed(() => {
   const a = (5 * DIAL_STEP_DEG * Math.PI) / 180
   const x = DIAL_RADIUS * Math.sin(a), y = DIAL_RADIUS * (1 - Math.cos(a))
@@ -82,21 +82,22 @@ const btn = 'mobile:hidden press nudge-icon flex size-11 items-center justify-ce
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 items-start justify-center gap-2" data-testid="day-dial-wrap">
-    <button type="button" :class="[btn, 'mt-4']" :aria-label="t('planner.dial.prev')" :disabled="index <= 0" data-testid="dial-prev" @click="turn(motion.current() - 1)">
+  <!-- pulled up by as much as the days sit lower in the stage: only the needle moves up, the layout around the dial stays -->
+  <div class="-mt-[13px] flex min-w-0 flex-1 items-start justify-center gap-2" data-testid="day-dial-wrap">
+    <button type="button" :class="[btn, 'mt-[29px]']" :aria-label="t('planner.dial.prev')" :disabled="index <= 0" data-testid="dial-prev" @click="turn(motion.current() - 1)">
       <PhCaretLeft :size="22" class="nudge nudge-back" aria-hidden="true" />
     </button>
     <div
       ref="dial" role="listbox" tabindex="0" aria-orientation="horizontal" :aria-label="t('planner.dial.label')" data-testid="day-dial"
       :aria-activedescendant="days[index] ? optionId(days[index]) : undefined"
-      class="relative isolate h-[132px] w-full max-w-[640px] cursor-grab select-none overflow-hidden rounded-2xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink active:cursor-grabbing"
+      class="relative isolate h-[145px] w-full max-w-[640px] cursor-grab select-none overflow-hidden rounded-2xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink active:cursor-grabbing"
       style="touch-action: pan-y" data-no-swipe @keydown="onKey"
     >
-      <svg class="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2" :width="W" height="132" :viewBox="`0 0 ${W} 132`" aria-hidden="true">
+      <svg class="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2" :width="W" height="145" :viewBox="`0 0 ${W} 145`" aria-hidden="true">
         <path :d="ring" fill="none" stroke="var(--color-line)" stroke-width="2" stroke-linecap="round" />
       </svg>
       <!-- the needle: marks the day that is chosen -->
-      <span class="pointer-events-none absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[6px] border-t-[8px] border-x-transparent border-t-ink" aria-hidden="true" />
+      <span class="pointer-events-none absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[8px] border-t-[10px] border-x-transparent border-t-ink" aria-hidden="true" />
       <div
         v-for="d in days" :id="optionId(d)" :key="d" :ref="setItem(d)" role="option" :aria-selected="d === modelValue" :aria-label="label(d)" :data-day="d" :data-drop-date="d"
         class="absolute left-1/2 w-12 cursor-pointer will-change-transform" :style="{ top: `${TOP - 30}px` }"
@@ -116,7 +117,7 @@ const btn = 'mobile:hidden press nudge-icon flex size-11 items-center justify-ce
       </div>
     </div>
     <p class="sr-only" aria-live="polite">{{ live }}</p>
-    <button type="button" :class="[btn, 'mt-4']" :aria-label="t('planner.dial.next')" :disabled="index >= days.length - 1" data-testid="dial-next" @click="turn(motion.current() + 1)">
+    <button type="button" :class="[btn, 'mt-[29px]']" :aria-label="t('planner.dial.next')" :disabled="index >= days.length - 1" data-testid="dial-next" @click="turn(motion.current() + 1)">
       <PhCaretRight :size="22" class="nudge nudge-next" aria-hidden="true" />
     </button>
   </div>
