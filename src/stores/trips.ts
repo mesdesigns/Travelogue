@@ -74,7 +74,7 @@ export const useTripsStore = defineStore('trips', () => {
   const outbound = (t: Trip): Trip => (t.todosShared ? t : { ...t, todos: [] })
   /** A copy from the partner, or from a cloud copy an older version wrote (it stripped to-dos): to-dos not in it stay as they are here. */
   function withLocalTodos(incoming: Trip, local?: Trip): Trip {
-    if (!incoming.todosShared) return { ...incoming, todos: local?.todos ?? [] }
+    if (!incoming.todosShared) return { ...incoming, todos: local?.todos ?? [], todosUpdatedAt: local?.todosUpdatedAt } // the sender's private list and its time are not ours
     if (local && !local.todosShared) { const have = new Set(incoming.todos.map((x) => x.id)); return { ...incoming, todos: [...incoming.todos, ...local.todos.filter((x) => !have.has(x.id))] } }
     return incoming
   }
@@ -126,12 +126,27 @@ export const useTripsStore = defineStore('trips', () => {
       if (!sharedDeletes.value.includes(id)) sharedDeletes.value.push(id)
     }
   }
+  /**
+   * Sync: the server holds this trip for both partners now. Not an edit, so nothing gets a new time: the delete marker that takes it
+   * out of the personal copy carries the trip's own time, and a newer edit still waiting on another of your devices beats it.
+   */
+  function markShared(id: string) {
+    const t = byId(id); if (!t || t.shared) return
+    stampChanges() // edits not stamped yet still count as edits
+    if (t.todos.length) t.todosUpdatedAt = todosAt(t)
+    t.shared = true
+    deleted.value[id] = t.updatedAt ?? t.createdAt ?? 0
+    sigs.set(id, sigOf(t))
+    if (privateList(t)) todoSigs.set(id, JSON.stringify(t.todos))
+  }
   /** Sync: takes a partner's copy (new or newer) without counting it as a local edit. */
   function adoptSharedTrip(remote: Trip) {
+    stampChanges()
     const next = migrateTripCategories({ ...withLocalTodos(remote, byId(remote.id)), shared: true })
     const i = trips.value.findIndex((t) => t.id === next.id)
     if (i >= 0) trips.value[i] = next; else trips.value.push(next)
     sigs.set(next.id, sigOf(next))
+    if (privateList(next)) todoSigs.set(next.id, JSON.stringify(next.todos)) // an empty list that just arrived must not count as newer than your own
     delete deleted.value[next.id]
   }
   /** Sync: the sharing of this trip ended on the other side (or the server forgot it); keep the trip as a personal one. */
@@ -383,6 +398,6 @@ export const useTripsStore = defineStore('trips', () => {
   return {
     trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, recolor, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
-    outbound, setTodosShared, addTodo, toggleTodo, renameTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
+    outbound, setTodosShared, addTodo, toggleTodo, renameTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, markShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }
 })

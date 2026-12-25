@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 
 vi.mock('@/services/config', () => ({ cloud: { url: 'https://x.test', anonKey: 'anon', enabled: true } }))
 import { syncOnce } from '@/services/sync'
+import { fetchCloudCopy } from '@/services/supabase'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -14,6 +15,7 @@ let personal: Record<string, { data: unknown; rev: number }>
 let shared: SRow[]
 let linked: boolean
 let failNextPatch: boolean
+let tooLarge: string // destination the server refuses to store
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
 const who = (init: RequestInit) => String(new Headers(init.headers).get('Authorization')).replace('Bearer tok-', '')
 
@@ -25,6 +27,7 @@ function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
     const visible = () => shared.filter((r) => linked && (r.owner === me || r.owner === other))
     if (!init.method || init.method === 'GET') return Promise.resolve(json(visible()))
     if (init.method === 'POST') {
+      if (tooLarge && body.data.destination === tooLarge) return Promise.resolve(json({ code: '23514' }, 400))
       if (shared.some((r) => r.trip_id === body.trip_id)) return Promise.resolve(json({}, 409))
       shared.push({ trip_id: body.trip_id, owner: me, data: body.data, rev: 1, deleted: false }); return Promise.resolve(json(null, 201))
     }
@@ -61,7 +64,7 @@ async function useDevice(name: string, email: string) {
 const trip = { destination: 'Rome', start: '2027-05-01', end: '2027-05-05', colorIndex: 2 }
 
 beforeEach(() => {
-  personal = {}; shared = []; linked = true; failNextPatch = false; current = ''
+  personal = {}; shared = []; linked = true; failNextPatch = false; tooLarge = ''; current = ''
   for (const k of Object.keys(dumps)) delete dumps[k]
   vi.stubGlobal('fetch', vi.fn(fakeFetch))
 })
@@ -163,5 +166,111 @@ describe('shared trips between linked partners', () => {
     ann.trips.setShared(t.id, true); await nextTick(); await syncOnce()
     expect(shared[0].deleted).toBe(false)
     expect(ann.trips.byId(t.id)!.shared).toBe(true)
+  })
+})
+
+describe('linking shares every trip of both partners', () => {
+  const todoTitles = (t: { todos: { title: string }[] }) => t.todos.map((x) => x.title)
+
+  it('existing trips and booklets of both partners reach each other without switching anything on', async () => {
+    const ann = await useDevice('ann', 'ann')
+    const rome = ann.trips.addTrip(trip)
+    const old = ann.trips.addTrip({ destination: 'Lisbon', start: '2026-01-02', end: '2026-01-05', colorIndex: 1 })
+    ann.trips.concludeTrip(old.id)
+    await syncOnce()
+    const bob = await useDevice('bob', 'bob')
+    const oslo = bob.trips.addTrip({ ...trip, destination: 'Oslo' })
+    await syncOnce()
+    expect(bob.trips.trips.map((x) => x.destination).sort()).toEqual(['Lisbon', 'Oslo', 'Rome'])
+    expect(bob.trips.byId(old.id)!.booklet).toBeDefined()
+    expect(bob.trips.byId(oslo.id)!.shared).toBe(true)
+    const ann2 = await useDevice('ann', 'ann')
+    await syncOnce()
+    expect(ann2.trips.byId(oslo.id)).toMatchObject({ destination: 'Oslo', shared: true })
+    expect(ann2.trips.byId(rome.id)!.shared).toBe(true)
+  })
+
+  it('a trip made after linking is shared too', async () => {
+    const ann = await useDevice('ann', 'ann')
+    await syncOnce()
+    const t = ann.trips.addTrip(trip)
+    await nextTick(); await syncOnce()
+    expect(shared.map((r) => r.trip_id)).toEqual([t.id])
+  })
+
+  it('nothing is shared without a partner', async () => {
+    linked = false
+    const ann = await useDevice('ann', 'ann')
+    const t = ann.trips.addTrip(trip)
+    await syncOnce()
+    expect(shared).toHaveLength(0)
+    expect(ann.trips.byId(t.id)!.shared).toBeFalsy()
+  })
+
+  it('a trip switched off stays off, also when it never reached the server', async () => {
+    const ann = await useDevice('ann', 'ann')
+    const t = ann.trips.addTrip(trip)
+    ann.trips.setShared(t.id, true); ann.trips.setShared(t.id, false); await nextTick()
+    await syncOnce(); await nextTick(); await syncOnce()
+    expect(ann.trips.byId(t.id)!.shared).toBeFalsy()
+    expect(shared.every((r) => r.deleted)).toBe(true)
+    const bob = await useDevice('bob', 'bob')
+    await syncOnce()
+    expect(bob.trips.byId(t.id)).toBeUndefined()
+  })
+
+  it('a trip the server refuses stays a personal trip, and the others are still shared', async () => {
+    const ann = await useDevice('ann', 'ann')
+    const big = ann.trips.addTrip({ ...trip, destination: 'Huge' })
+    const ok = ann.trips.addTrip(trip)
+    tooLarge = 'Huge'
+    await expect(syncOnce()).rejects.toThrow()
+    expect(shared.map((r) => r.trip_id)).toEqual([ok.id])
+    expect(ann.trips.byId(big.id)!.shared).toBeFalsy()
+    await nextTick(); await syncOnce().catch(() => {})
+    expect((personal.ann.data as any).trips.map((x: any) => x.id)).toEqual([big.id])
+  })
+
+  it('edits made offline on your other device survive the trip becoming shared', async () => {
+    linked = false
+    const phone = await useDevice('ann', 'ann')
+    const t = phone.trips.addTrip(trip)
+    phone.trips.addTodo(t.id, 'passport')
+    await nextTick(); await syncOnce()
+    await useDevice('laptop', 'ann'); await syncOnce()
+    const offline = await useDevice('ann', 'ann')
+    await new Promise((r) => setTimeout(r, 5))
+    offline.trips.addActivity(t.id, { title: 'Forum', category: 'culture', date: '2027-05-02' })
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 5))
+    linked = true
+    const laptop = await useDevice('laptop', 'ann'); await syncOnce(); await nextTick(); await syncOnce()
+    expect(laptop.trips.byId(t.id)!.shared).toBe(true)
+    const back = await useDevice('ann', 'ann'); await syncOnce(); await nextTick(); await syncOnce()
+    expect(back.trips.byId(t.id)!.activities.map((a) => a.title)).toEqual(['Forum'])
+    expect(todoTitles(back.trips.byId(t.id)!)).toEqual(['passport'])
+    expect(shared[0].data.activities).toHaveLength(1)
+    expect(shared[0].data.todos).toEqual([]) // private to-dos never go to the partner
+  })
+
+  it('a new device of yours gets the private to-dos of a shared trip and never replaces them with an empty list', async () => {
+    const phone = await useDevice('ann', 'ann')
+    const t = phone.trips.addTrip(trip)
+    phone.trips.addTodo(t.id, 'passport')
+    await nextTick(); await syncOnce(); await nextTick(); await syncOnce()
+    const tablet = await useDevice('tablet', 'ann')
+    await syncOnce(); await nextTick(); await syncOnce()
+    expect(todoTitles(tablet.trips.byId(t.id)!)).toEqual(['passport'])
+  })
+})
+
+describe('the downloadable cloud copy', () => {
+  it('holds shared trips with your private to-dos, not only the personal copy', async () => {
+    const ann = await useDevice('ann', 'ann')
+    const t = ann.trips.addTrip(trip)
+    ann.trips.addTodo(t.id, 'passport')
+    await nextTick(); await syncOnce(); await nextTick(); await syncOnce()
+    const copy = await fetchCloudCopy()
+    expect(copy!.trips.map((x) => [x.destination, x.todos.map((d) => d.title)])).toEqual([['Rome', ['passport']]])
   })
 })

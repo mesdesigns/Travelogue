@@ -15,7 +15,9 @@ const parseTrip = (raw: unknown, id: string): Trip | null => {
 }
 
 /**
- * Shared trips with the travel partner. Rules (per trip, whole trip at once):
+ * Shared trips with the travel partner. While linked, every trip of both people is shared. Rules (per trip, whole trip at once):
+ * - a trip is only marked shared once the server has it, so one it refuses (too large) stays in the personal copy
+ * - switching a trip off leaves a tombstone row, which is what keeps it from being shared again
  * - newest edit wins; a write only lands if nobody wrote since this device read the row (compare-and-swap)
  * - ending sharing (or deleting a shared trip) never deletes the other person's copy: it just stops being shared
  * - when the link to the partner is gone, every shared trip stays on this device as a normal one
@@ -46,34 +48,52 @@ async function syncShared(): Promise<void> {
       }
       const remote = parseTrip(row.data, row.trip_id)
       if (!remote || trips.sharedDeletes.includes(row.trip_id)) continue
-      if (!local) { trips.adoptSharedTrip(remote); trips.sharedRevs[row.trip_id] = row.rev }
-      else if (local.shared) {
-        if (stampOf(remote) > stampOf(local)) trips.adoptSharedTrip(remote)
-        trips.sharedRevs[row.trip_id] = row.rev
-      } // a trip this person stopped sharing is left alone
+      if (local) trips.markShared(row.trip_id) // e.g. another of your devices shared it
+      if (!local || stampOf(remote) > stampOf(local)) trips.adoptSharedTrip(remote)
+      trips.sharedRevs[row.trip_id] = row.rev
     }
 
-    // 2. send what is newer here
+    // 2. send what is newer here; one trip the server refuses must not hold back the others
+    let failed: unknown
+    const refused = (e: unknown) => {
+      if (e instanceof CloudError && (e.code === 'unreachable' || e.code === 'credentials')) throw e
+      failed ??= e
+    }
     try {
       for (const id of [...trips.sharedDeletes]) {
         const row = byRow.get(id)
         if (row && !row.deleted) await updateSharedTrip(id, row.rev, { deleted: true })
+        else if (!row && trips.byId(id)) { // switched off before it ever got there: leave the tombstone, with nothing of the trip in it
+          await insertSharedTrip({ id } as Trip)
+          await updateSharedTrip(id, 1, { deleted: true })
+        }
         trips.sharedDeletes.splice(trips.sharedDeletes.indexOf(id), 1)
       }
       for (const t of [...trips.sharedTrips]) {
         const row = byRow.get(t.id)
         const known = trips.sharedRevs[t.id]
-        if (!row) {
-          if (known !== undefined) { trips.unshareLocal(t.id); continue } // the server lost it (link ended): keep it as a personal trip
-          await insertSharedTrip(trips.outbound(t)); trips.sharedRevs[t.id] = 1
-        } else if (row.deleted) {
-          if (known !== undefined) continue // handled above
-          await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 // shared again
-        } else {
-          const remote = parseTrip(row.data, t.id)
-          if (!remote || stampOf(t) > stampOf(remote)) { await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 }
-        }
+        try {
+          if (!row) {
+            if (known !== undefined) { trips.unshareLocal(t.id); continue } // the server lost it (link ended): keep it as a personal trip
+            await insertSharedTrip(trips.outbound(t)); trips.sharedRevs[t.id] = 1
+          } else if (row.deleted) {
+            if (known !== undefined) continue // handled above
+            await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 // shared again
+          } else {
+            const remote = parseTrip(row.data, t.id)
+            if (!remote || stampOf(t) > stampOf(remote)) { await updateSharedTrip(t.id, row.rev, { data: trips.outbound(t), deleted: false }); trips.sharedRevs[t.id] = row.rev + 1 }
+          }
+        } catch (e) { refused(e) }
       }
+      // 3. share everything else. A trip with any row is left alone here: a tombstone means it was switched off or deleted.
+      for (const t of [...trips.trips]) {
+        if (t.shared || byRow.has(t.id) || trips.sharedDeletes.includes(t.id)) continue
+        try { await insertSharedTrip(trips.outbound({ ...t, shared: true })) } catch (e) { refused(e); continue }
+        if (!trips.byId(t.id)) { trips.sharedDeletes.push(t.id); continue } // deleted while uploading
+        trips.sharedRevs[t.id] = 1
+        trips.markShared(t.id)
+      }
+      if (failed) throw failed
       return
     } catch (e) { if (!(e instanceof CloudError && e.code === 'conflict')) throw e } // the partner wrote first: read again
   }
@@ -157,6 +177,7 @@ export function startAutoSync() {
 
   watch(() => [trips.trips, trips.pool, trips.deleted, trips.sharedDeletes, settings.state.syncStamps, settings.state.profile.displayName], () => schedule(), { deep: true })
   watch(() => [settings.state.account, settings.state.sync.auto], () => schedule(100))
+  watch(() => !!settings.state.partner, () => schedule(100)) // just linked: share right away
   window.addEventListener('online', () => schedule(100))
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(100) })
   setInterval(() => { if (document.visibilityState === 'visible') schedule(100) }, 60_000)
