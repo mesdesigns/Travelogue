@@ -205,6 +205,33 @@ export const useTripsStore = defineStore('trips', () => {
     }
   }
 
+  /** Settings -> Your colors: a color was changed. Every trip (also concluded ones) and waiting idea wearing `from` moves to `to`.
+   *  `undo` puts back exactly what this call touched, so trips that already wore `to` stay as they are. */
+  function recolor(from: string, to: string): { count: number; undo: () => void } {
+    const n = normalizeHex(to); if (!n || normalizeHex(from) === n) return { count: 0, undo: () => {} }
+    const worn = trips.value.filter((t) => colorKey(t) === from).map((t) => ({ id: t.id, colorIndex: t.colorIndex, color: t.color }))
+    const waiting = pool.value.map((i) => ({ ...i }))
+    for (const { id } of worn) updateTrip(id, { color: n })
+    if (pool.value.some((i) => colorKey(i) === from)) {
+      const fields = colorFields(n)
+      pool.value = pool.value.map((i) => (colorKey(i) === from ? { ...i, colorIndex: fields.colorIndex, color: fields.color } : i))
+    }
+    const undo = () => {
+      // Set directly, not through updateTrip: going back must not make a trip take ideas from the pool.
+      for (const w of worn) { const t = byId(w.id); if (t) { t.colorIndex = w.colorIndex; t.color = w.color } }
+      // Ideas that are still waiting get their old color back; ideas a trip picked up (and still holds as ideas) return to the pool.
+      const old = new Map(waiting.map((i) => [i.id, i]))
+      const restored = pool.value.map((i) => { const was = old.get(i.id); return was ? { ...i, colorIndex: was.colorIndex, color: was.color } : i })
+      for (const w of worn) {
+        const t = byId(w.id); if (!t) continue
+        for (const idea of t.ideas) { const was = old.get(idea.id); if (was) restored.push(was) }
+        t.ideas = t.ideas.filter((i) => !old.has(i.id))
+      }
+      pool.value = restored
+    }
+    return { count: worn.length, undo }
+  }
+
   function deleteTrip(id: string) {
     markDeleted([id])
     trips.value = trips.value.filter((t) => t.id !== id)
@@ -354,7 +381,7 @@ export const useTripsStore = defineStore('trips', () => {
   const dayCount = (t: Trip) => daysBetween(t.start, t.end) + 1
 
   return {
-    trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, deleteTrip, wipeAll,
+    trips, pool, deleted, selectedId, saveFailed, activeTrips, soonest, brandColor, booklets, selected, byId, select, addTrip, updateTrip, recolor, deleteTrip, wipeAll,
     addActivity, toggleStamp, updateActivity, moveActivity, removeActivity, addIdea, removeIdea, scheduleIdea,
     outbound, setTodosShared, addTodo, toggleTodo, renameTodo, removeTodo, insertTodo, concludeTrip, restoreTrip, setPlace, setBooklet, removePoolIdea, clearPool, restorePoolIdeas, replaceAll, snapshot, applySnapshot, setShared, adoptSharedTrip, unshareLocal, sharedTrips, sharedRevs, sharedDeletes, daysToGo, isOngoing, dayCount,
   }

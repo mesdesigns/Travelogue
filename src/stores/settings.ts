@@ -127,6 +127,12 @@ export const useSettingsStore = defineStore('settings', () => {
     const h = normalizeHex(hex); if (!h) return
     state.customColors = [h, ...state.customColors.filter((c) => c !== h)].slice(0, MAX_CUSTOM_COLORS)
   }
+  /** Changes a saved color in place (keeps its position; merges when the new one is already saved). */
+  function replaceColor(from: string, to: string) {
+    const f = normalizeHex(from), n = normalizeHex(to); if (!f || !n || f === n) return
+    const list = state.customColors.map((c) => (c === f ? n : c))
+    state.customColors = list.filter((c, i) => list.indexOf(c) === i)
+  }
   function forgetColor(hex: string) { state.customColors = state.customColors.filter((c) => c !== normalizeHex(hex)) }
 
   /** Back to a fresh install (account deleted). The defaults carry no change times, so they never overwrite another account's settings. */
@@ -146,5 +152,5 @@ export const useSettingsStore = defineStore('settings', () => {
     state.sync.lastSyncedAt = null
     state.sync.lastError = undefined
   }
-  return { state, reset, synced, applySynced, rememberColor, forgetColor, detachFromAccount }
+  return { state, reset, synced, applySynced, rememberColor, replaceColor, forgetColor, detachFromAccount }
 })
