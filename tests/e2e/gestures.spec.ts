@@ -106,8 +106,10 @@ test('swiping sideways moves between Days and Stamps', async ({ page, context, i
   await expect(page.getByRole('link', { name: 'Stamps' })).toBeVisible()
   await page.waitForTimeout(300)
   const cdp = await context.newCDPSession(page)
+  // below the day dial, which keeps sideways swipes for itself; measured once, on Days (Stamps has no dial)
+  const dial = (await page.getByTestId('day-dial').boundingBox())!
+  const y = dial.y + dial.height + 24
   const swipe = async (x0: number, x1: number) => {
-    const y = 380
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y, id: 1 }] })
     await send('touchStart', x0)
     for (let i = 1; i <= 6; i++) { await send('touchMove', x0 + ((x1 - x0) * i) / 6); await page.waitForTimeout(12) }

@@ -46,6 +46,19 @@ test.describe('activity photo', () => {
     expect((await stored(page)).activities[0].photo).toBeUndefined()
   })
 
+  test('saving while the photo is still being shrunk waits for it instead of saving without it', async ({ page }) => {
+    await seed(page, trip())
+    await page.addInitScript(() => {
+      const real = window.createImageBitmap.bind(window) as (...a: any[]) => Promise<ImageBitmap>
+      ;(window as any).createImageBitmap = (...a: any[]) => new Promise((r) => setTimeout(r, 1500)).then(() => real(...a))
+    })
+    await page.goto('/#/trip/t1/planner?day=2027-01-04')
+    await page.getByRole('button', { name: /Louvre highlights/ }).click()
+    await pickPhoto(page, 'photo-choose')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect.poll(async () => (await stored(page)).activities[0].photo ?? '').toMatch(/^data:image\/jpeg/)
+  })
+
   test('a file that is not an image is refused with a message', async ({ page }) => {
     await seed(page, trip())
     await page.goto('/#/trip/t1/planner?day=2027-01-04')

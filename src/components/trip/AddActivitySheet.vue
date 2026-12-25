@@ -84,6 +84,7 @@ async function onPhoto(e: Event) {
 }
 
 async function submit() {
+  if (photoBusy.value) return // a chosen photo is still being shrunk: saving now would drop it
   const name = title.value.trim()
   if (!name) { error.value = t('planner.sheet.titleRequired'); return }
   const parsed = parseLink(link.value)
@@ -176,7 +177,7 @@ function remove() {
       </div>
 
       <div class="flex flex-col gap-2">
-        <ActionButton type="submit">{{ submitLabel }}</ActionButton>
+        <ActionButton type="submit" :busy="photoBusy">{{ submitLabel }}</ActionButton>
         <ActionButton v-if="mode === 'edit' && existing && !existing.done" type="button" data-testid="activity-to-idea" @click="toIdea">
           <template #icon><PhLightbulb :size="24" /></template>{{ t('planner.sheet.toIdea') }}
         </ActionButton>
