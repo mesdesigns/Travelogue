@@ -150,19 +150,59 @@ test('quest log: Move is reachable without scrolling the edit sheet', async ({ p
   await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeInViewport({ ratio: 1 })
 })
 
-test('quest log: one unbroken line from the first activity to the last, across the parts of the day', async ({ page }) => {
-  await openAtNoon(page)
-  const gaps = await page.getByTestId('days-view').evaluate((root) => {
-    const parts = [...root.querySelectorAll('[data-thread]')].map((e) => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)
-    const mid = (name: string) => { const r = [...root.querySelectorAll('[data-draggable]')].find((e) => e.textContent!.includes(name))!.getBoundingClientRect(); return r.top + r.height / 2 }
-    if (!parts.length) return ['no line']
+// Each part of the day is self-contained: the line only ties together activities of the same part.
+const DAY = [['a1', 'Coffee', '09:00'], ['a2', 'Louvre', '10:30'], ['a3', 'Seine', '11:15'], ['a4', 'Lunch', '13:00'], ['a5', 'Dinner', '19:00'], ['a6', 'Cruise', '21:00']]
+  .map(([id, title, time]) => ({ id, title, date: plus(0), time, category: 'food', done: false }))
+
+test('quest log: the line joins activities inside one part of the day and never crosses into another', async ({ page }) => {
+  await openAtNoon(page, { activities: DAY })
+  const lines = await page.locator('[data-drop-period]').evaluateAll((zones) => zones.map((z) => {
+    const parts = [...z.querySelectorAll('[data-thread]')].map((e) => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+    const mids = [...z.querySelectorAll('[data-draggable]')].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 })
+    if (!parts.length) return 'none'
     const out: string[] = []
-    if (Math.abs(parts[0].top - mid('Coffee')) > 1.5) out.push('start ' + (parts[0].top - mid('Coffee')))
-    for (let i = 1; i < parts.length; i++) if (parts[i].top - parts[i - 1].bottom > 0.6 || Math.abs(parts[i].left - parts[0].left) > 0.6) out.push('break at ' + i)
-    if (Math.abs(parts.at(-1)!.bottom - mid('Dinner')) > 1.5) out.push('end ' + (parts.at(-1)!.bottom - mid('Dinner')))
-    return out
+    if (Math.abs(parts[0].top - mids[0]) > 1.5) out.push('starts off the first dot by ' + (parts[0].top - mids[0]))
+    for (let i = 1; i < parts.length; i++) if (parts[i].top - parts[i - 1].bottom > 0.6) out.push('break at ' + i)
+    if (Math.abs(parts.at(-1)!.bottom - mids.at(-1)!) > 1.5) out.push('ends off the last dot by ' + (parts.at(-1)!.bottom - mids.at(-1)!))
+    return out.join(', ') || 'joined'
+  }))
+  expect(lines).toEqual(['joined', 'none', 'joined']) // three in the morning, one at lunch, two in the evening
+})
+
+test('quest log: the last row of a part has room inside its block', async ({ page }) => {
+  await openAtNoon(page, { activities: DAY })
+  const room = await page.locator('[data-drop-period]').evaluateAll((zones) => zones.map((z) => {
+    const rows = z.querySelectorAll('[data-draggable]')
+    return z.getBoundingClientRect().bottom - parseFloat(getComputedStyle(z, '::before').bottom) - rows[rows.length - 1].getBoundingClientRect().bottom
+  }))
+  for (const r of room) expect(r).toBeGreaterThanOrEqual(4)
+})
+
+for (const width of [320, 375]) {
+  test(`moving at ${width}px: every "Move here" stays inside its part of the day, nothing scrolls sideways`, async ({ page }) => {
+    await openAtNoon(page, { activities: DAY })
+    await page.setViewportSize({ width, height: 700 })
+    for (const name of [/Coffee/, /Lunch/, /Dinner/]) {
+      await page.getByRole('button', { name }).click()
+      await page.getByRole('dialog', { name: 'Edit activity' }).getByRole('button', { name: 'Move', exact: true }).click()
+      await expect(page.locator('[data-move-here]')).toHaveCount(2)
+      const over = await page.locator('[data-move-here]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right - e.closest('[data-drop-period]')!.getBoundingClientRect().right))
+      for (const o of over) expect(o).toBeLessThanOrEqual(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+      for (const b of await page.locator('[data-move-here]').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await page.getByRole('button', { name: 'Cancel' }).click()
+      await expect(page.getByTestId('move-bar')).toHaveCount(0)
+    }
   })
-  expect(gaps).toEqual([])
+}
+
+test('at 320px the ideas tray shows its whole hint', async ({ page }) => {
+  await openAtNoon(page, { ideas: [{ id: 'i1', title: 'Orsay', category: 'culture' }] })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.getByTestId('ideas-chip').click()
+  const hint = page.getByText('Tap one, then tap a spot')
+  await expect(hint).toBeVisible()
+  expect(await hint.evaluate((e) => e.scrollWidth - e.clientWidth + e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
 })
 
 test('quest log: Next is a quiet word, not a card or badge, and rows carry no grip', async ({ page }) => {
@@ -211,7 +251,7 @@ const surfaces = (page: Page) => page.locator('[data-drop-period]').evaluateAll(
 }))
 
 test('dragging: the thread fades away and each part of the day is its own block; dropping brings the thread back', async ({ page }) => {
-  await openAtNoon(page, { activities: [{ id: 'a1', title: 'Coffee', date: plus(0), time: '09:00', category: 'food', done: false }, { id: 'a3', title: 'Dinner', date: plus(0), time: '19:00', category: 'food', done: false }] })
+  await openAtNoon(page, { activities: [{ id: 'a1', title: 'Coffee', date: plus(0), time: '09:00', category: 'food', done: false }, { id: 'a2', title: 'Louvre', date: plus(0), time: '10:30', category: 'food', done: false }] })
   await page.evaluate(() => window.scrollTo(0, 250))
   expect(await threads(page)).toEqual(['1'])
   expect((await surfaces(page)).map((z) => z.shown)).toEqual([false, false, false])
@@ -224,7 +264,7 @@ test('dragging: the thread fades away and each part of the day is its own block;
   expect(await tops(page)).toEqual(before) // nothing shifts under the finger
   await expect(page.getByRole('button', { name: /^Add to (Morning|Afternoon|Evening)$/ })).toHaveCount(0)
   await page.mouse.up()
-  await expect.poll(() => threads(page)).toEqual(['1'])
+  await expect.poll(() => threads(page)).toEqual([]) // one activity left in each part: nothing to join
   await expect.poll(async () => (await surfaces(page)).map((z) => z.shown)).toEqual([false, false, false])
 })
 
@@ -301,7 +341,7 @@ for (const [layout, width, height] of [['tablet', 900, 1100], ['desktop', 1280, 
         localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [tr], selectedId: 't1' }))
       }, [{
         id: 't1', destination: 'Paris', code: 'PAR', start: plus(-1), end: plus(3), colorIndex: 0, createdAt: 1,
-        activities: [act('a1', 'Coffee', '09:00', true), act('a2', 'Museum', '14:00')], ideas: [{ id: 'i1', title: 'Louvre', category: 'culture' }], todos: [],
+        activities: [act('a1', 'Coffee', '09:00', true), act('a2', 'Museum', '14:00'), act('a3', 'Tea', '15:00')], ideas: [{ id: 'i1', title: 'Louvre', category: 'culture' }], todos: [],
       }, layout] as const)
       await page.goto('/#/trip/t1')
       await page.getByTestId('days-view').waitFor()
@@ -312,7 +352,7 @@ for (const [layout, width, height] of [['tablet', 900, 1100], ['desktop', 1280, 
       for (const p of ['Morning', 'Afternoon', 'Evening']) await expect(page.getByRole('button', { name: `Add to ${p}` })).toBeVisible()
       await expect(page.locator('[data-thread]').first()).toBeVisible()
       await expect(page.getByRole('button', { name: /Museum/ })).toContainText('Next')
-      await expect(page.locator('[data-draggable="activity"]')).toHaveCount(2)
+      await expect(page.locator('[data-draggable="activity"]')).toHaveCount(3)
       await expect(page.getByTestId('ideas-chip')).toBeVisible()
       await expect(page.getByTestId('ideas-panel')).toHaveCount(0)
     })

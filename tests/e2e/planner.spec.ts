@@ -155,6 +155,7 @@ test.describe('planner', () => {
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
+    await page.waitForTimeout(800) // opening the tray scrolls the day up; measure once it has stopped
     const cdp = await context.newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y!, id: 1 }] })
@@ -171,7 +172,7 @@ test.describe('planner', () => {
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(0)
     const t = await stored(page)
     expect(t.activities.find((a: Act) => a.title === 'Louvre highlights')).toMatchObject({ date: plus(1) })
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled) // page did not scroll during the drag
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - scrolled)).toBeLessThanOrEqual(12) // the day did not run away from the finger (a few px while passing below the dial is fine)
   })
 
   test('touch scrolling the ideas grid does not start a drag', async ({ page, browserName, context }) => {

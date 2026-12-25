@@ -21,7 +21,7 @@ const { t } = useI18n()
     <template v-else>
       <h2 class="font-display text-2xl leading-none text-on-accent">{{ t('planner.drawer.title') }}</h2>
       <span v-if="count" class="rounded-full bg-accent px-2.5 py-0.5 text-sm tabular-nums text-on-dark" data-testid="ideas-count">{{ count }}</span>
-      <p class="min-w-0 flex-1 truncate text-right text-xs text-on-dark-muted">{{ t('planner.drawer.hint') }}</p>
+      <p class="line-clamp-2 min-w-0 flex-1 text-right text-xs text-on-dark-muted">{{ t('planner.drawer.hint') }}</p>
     </template>
   </div>
 </template>

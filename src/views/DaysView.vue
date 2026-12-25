@@ -204,13 +204,6 @@ const tick = setInterval(() => { now.value = clock() }, 30_000)
 onBeforeUnmount(() => clearInterval(tick))
 const nextId = computed(() => (trip.value ? nextActivity(trip.value, now.value)?.id : undefined))
 const isPast = (a: Activity) => !trip.value?.undated && (a.date < now.value.date || (a.date === now.value.date && !!a.time && a.time < now.value.time))
-// The day's line runs unbroken from the first activity to the last, so the headings and gaps between them draw their part of it.
-const anyIn = (from: number, to?: number) => PERIODS.slice(from, to).some((p) => periods.value[p].length)
-const lineAbove = (i: number) => anyIn(0, i) && anyIn(i)
-const lineBelow = (i: number) => anyIn(0, i + 1) && anyIn(i + 1)
-const firstId = computed(() => PERIODS.flatMap((p) => periods.value[p])[0]?.id)
-const lastId = computed(() => PERIODS.flatMap((p) => periods.value[p]).at(-1)?.id)
-
 // ---- add straight into a part of the day
 const slot = reactive<{ open: boolean; period: Period }>({ open: false, period: 'morning' })
 const openSlot = (p: Period) => Object.assign(slot, { open: true, period: p })
@@ -382,15 +375,14 @@ function toggleTodo(id: string) {
       </p>
       <p v-if="drag" class="sr-only" aria-live="polite">{{ t('planner.drag.moved', { title: dragged?.title ?? '' }) }}</p>
 
-      <!-- the quest log: the three parts of the day on one thread -->
+      <!-- the quest log: three self-contained parts of the day; a thread only ties together activities of the same part -->
       <div class="flex flex-col" :class="drag ? 'quest-dragging' : ''" role="group" :aria-label="t('today.activities')">
         <section
-          v-for="(p, i) in PERIODS" :key="p" :data-drop-date="selected" :data-drop-period="p" :aria-label="t(`planner.period.${p}`)"
-          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? '' : 'min-h-18']"
+          v-for="p in PERIODS" :key="p" :data-drop-date="selected" :data-drop-period="p" :aria-label="t(`planner.period.${p}`)"
+          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? 'pb-2' : 'min-h-18']"
         >
-          <!-- headings start where the names do; the line passes to their left -->
-          <div class="relative flex min-h-11 items-center justify-between gap-3 pl-24">
-            <span v-if="lineAbove(i)" data-thread class="absolute inset-y-0 left-[73px] w-0.5 bg-line" aria-hidden="true" />
+          <!-- headings start where the names do. On very narrow screens the move button drops under the heading rather than off the page. -->
+          <div class="relative flex min-h-11 flex-wrap items-center justify-between gap-x-3 pl-24">
             <!-- while dragging each block has the same header: a sign for the part of the day in the time column, its name, its time -->
             <span v-if="drag" data-testid="zone-icon" class="absolute inset-y-0 left-2 flex w-11 items-center" :class="isOver(selected, p) ? 'text-ink' : 'text-muted'" aria-hidden="true"><component :is="ZONE_ICONS[p]" :size="20" :weight="isOver(selected, p) ? 'fill' : 'regular'" /></span>
             <h3 class="text-xs font-medium uppercase tracking-wider transition-colors" :class="isOver(selected, p) ? 'text-ink' : 'text-muted'">{{ t(`planner.period.${p}`) }}</h3>
@@ -399,20 +391,20 @@ function toggleTodo(id: string) {
                  Same row, same height, so nothing shifts. While dragging it steps aside. -->
             <span v-if="drag && dragTime(p)" data-testid="zone-time" class="mr-2 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums transition-colors" :class="isOver(selected, p) ? 'bg-ink text-on-accent' : 'bg-card-deep text-ink'">{{ dragTime(p) }}</span>
             <span v-else-if="drag" />
-            <span v-else-if="moving && isHere(p)" class="pr-2 text-xs text-muted">{{ t('days.move.current') }}</span>
+            <span v-else-if="moving && isHere(p)" class="ml-auto whitespace-nowrap pr-2 text-xs text-muted">{{ t('days.move.current') }}</span>
             <button
               v-else-if="placing" type="button" data-move-here :aria-label="picked ? t('days.slot.putLabel', { place: putName(p) }) : t('days.move.hereLabel', { place: placeName(p) })"
-              class="press flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-dashed border-ink/50 px-4 text-sm font-medium text-ink outline-offset-[-2px] hover:bg-card focus-visible:outline-2 focus-visible:outline-ink" @click="picked ? putIn(p) : placeIn(p)"
-            >{{ picked ? t('days.slot.put') : t('days.move.here') }}<span v-if="picked ? ideaTime(p) : newTime(p)" class="tabular-nums">· {{ picked ? ideaTime(p) : newTime(p) }}</span></button>
+              class="press ml-auto flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-dashed border-ink/50 px-3 text-sm font-medium text-ink outline-offset-[-2px] hover:bg-card focus-visible:outline-2 focus-visible:outline-ink" @click="picked ? putIn(p) : placeIn(p)"
+            >{{ t('days.here') }}<span v-if="picked ? ideaTime(p) : newTime(p)" class="tabular-nums">· {{ picked ? ideaTime(p) : newTime(p) }}</span></button>
             <button
               v-else type="button" :aria-label="t('days.slot.addTo', { period: t(`planner.period.${p}`) })"
               class="press flex size-11 items-center justify-center rounded-full text-muted outline-offset-[-2px] hover:text-ink focus-visible:outline-2 focus-visible:outline-ink" @click="openSlot(p)"
             ><PhPlus :size="18" aria-hidden="true" /></button>
           </div>
           <ul v-if="periods[p].length" class="flex flex-col" :aria-label="t(`planner.period.${p}`)">
-            <li v-for="a in periods[p]" :key="a.id" class="rounded-2xl" :class="movingId === a.id ? 'ring-2 ring-ink' : ''">
+            <li v-for="(a, j) in periods[p]" :key="a.id" class="rounded-2xl" :class="movingId === a.id ? 'ring-2 ring-ink' : ''">
               <QuestItem
-                :activity="a" :next="a.id === nextId" :past="isPast(a)" :first="a.id === firstId" :last="a.id === lastId"
+                :activity="a" :next="a.id === nextId" :past="isPast(a)" :first="j === 0" :last="j === periods[p].length - 1"
                 :draggable="!placing" :dragging="drag?.id === a.id" :landed="landedId === a.id" @open="openActivity(a.id)"
               />
             </li>

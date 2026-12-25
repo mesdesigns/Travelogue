@@ -104,7 +104,8 @@ export function useDragToDay(opts: Options) {
       const edge = 90
       const topZone = edge + 40, botZone = window.innerHeight - edge - 60
       // proportional, time-based auto-scroll: gentle at the edge of the zone, quick at the very edge
-      if (over.value?.ideas) { /* hovering the ideas drop spot: hold still */ }
+      // on a drop spot that sits near an edge (the ideas spot, a day on the dial): hold still, or it scrolls away from the finger
+      if (over.value?.ideas || (over.value && !over.value.period)) { /* hold still */ }
       else if (py < topZone) window.scrollBy(0, -Math.min(22, (topZone - py) * 0.18 + 1) * dt * 60)
       else if (py <= botZone) armedDown = true
       else if (armedDown) window.scrollBy(0, Math.min(22, (py - botZone) * 0.18 + 1) * dt * 60)

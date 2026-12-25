@@ -26,7 +26,7 @@ const quiet = computed(() => props.activity.done || props.past)
       @click="$emit('open')"
     >
       <span class="w-11 shrink-0 self-center text-sm tabular-nums" :class="next ? 'font-medium text-ink' : 'text-muted'">{{ time }}</span>
-      <!-- the thread that ties the day together, with this activity's marker on it -->
+      <!-- this activity's marker, joined by a thread to the others in the same part of the day -->
       <span class="relative flex w-5 shrink-0 items-center justify-center">
         <span v-if="!(first && last)" data-thread class="absolute left-[9px] w-0.5 bg-line" :class="[first ? 'top-1/2' : 'top-0', last ? 'bottom-1/2' : 'bottom-0']" aria-hidden="true" />
         <span v-if="activity.done" class="relative flex size-5 items-center justify-center rounded-full bg-bg"><PhCheckCircle :size="20" weight="fill" class="text-[#3f6a2e]" role="img" :aria-label="t('planner.item.done')" /></span>
