@@ -1,6 +1,6 @@
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { cloud } from './config'
-import { parseSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
+import { emptySnapshot, parseSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
 import type { Trip } from '@/types'
 
 /** Thin fetch client for Supabase Auth + one table (no SDK: keeps the bundle small). */
@@ -111,14 +111,27 @@ export async function fetchCloudSummary(): Promise<CloudSummary> {
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
   const rows = (await res.json()) as { data: unknown; rev: number; updated_at?: string }[]
   const shared = await fetchSharedTrips().catch(() => [])
-  const sharedTrips = shared.filter((r) => !r.deleted).length
-  if (!rows[0]) return { hasData: false, rev: 0, updatedAt: null, bytes: 0, trips: 0, booklets: 0, poolIdeas: 0, settings: 0, sharedTrips }
+  const live = shared.filter((r) => !r.deleted)
+  const sharedTrips = live.length
+  const sharedBooklets = live.filter((r) => (r.data as { booklet?: unknown } | null)?.booklet).length
+  if (!rows[0]) return { hasData: false, rev: 0, updatedAt: null, bytes: 0, trips: 0, booklets: sharedBooklets, poolIdeas: 0, settings: 0, sharedTrips }
   const snap = parseSnapshot(rows[0].data)
   return {
     hasData: true, rev: rows[0].rev, updatedAt: rows[0].updated_at ?? null, bytes: new Blob([JSON.stringify(rows[0].data)]).size,
-    trips: snap.trips.length, booklets: snap.trips.filter((t) => t.booklet).length, poolIdeas: snap.pool.length,
+    trips: snap.trips.length, booklets: snap.trips.filter((t) => t.booklet).length + sharedBooklets, poolIdeas: snap.pool.length,
     settings: Object.keys(snap.settings.values).length, sharedTrips,
   }
+}
+
+/** Everything of yours on the server as one snapshot, for the download: the personal copy plus the trips shared with your partner. */
+export async function fetchCloudCopy(): Promise<SyncSnapshot | null> {
+  const mine = (await fetchRemote())?.snapshot ?? null
+  const rows = await fetchSharedTrips().catch((e) => { if (e instanceof CloudError && e.code === 'unavailable') return []; throw e }) // never a silently partial copy
+  const shared = parseSnapshot({ trips: rows.filter((r) => !r.deleted).map((r) => r.data) }).trips
+  if (!shared.length) return mine
+  const base = mine ?? emptySnapshot()
+  const ids = new Set(shared.map((t) => t.id))
+  return { ...base, trips: [...base.trips.filter((t) => !ids.has(t.id)), ...shared.map((t) => ({ ...t, shared: undefined, todos: t.todosShared ? t.todos : base.privateTodos[t.id]?.todos ?? [] }))] }
 }
 
 /** Removes this account's synced copy. The account, this device's data and other devices' data stay. */

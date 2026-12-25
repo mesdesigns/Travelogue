@@ -3,7 +3,7 @@ import { loadJSON, saveJSON } from '@/utils/storage'
 import { cloud } from './config'
 import { isAvatarImage } from '@/utils/avatar'
 import {
-  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, deleteCloudData, fetchCloudSummary, fetchRemote, getPartnerRemote, removePartnerRemote, signInOrUp, signOutEverywhereRemote, signOutRemote,
+  CloudError, acceptPartnerInvite, createPartnerInvite, deleteAccountRemote, deleteCloudData, fetchCloudCopy, fetchCloudSummary, getPartnerRemote, removePartnerRemote, signInOrUp, signOutEverywhereRemote, signOutRemote,
   type CloudSummary,
 } from './supabase'
 import type { SyncSnapshot } from '@/utils/syncMerge'
@@ -113,7 +113,7 @@ const cloudBackend: Backend = {
   async signOut() { await signOutRemote() },
   async deleteAccount() { try { await deleteAccountRemote() } catch (e) { mapError(e) } },
   async getCloudSummary() { try { return await fetchCloudSummary() } catch (e) { mapError(e) } },
-  async getCloudSnapshot() { try { return (await fetchRemote())?.snapshot ?? null } catch (e) { mapError(e) } },
+  async getCloudSnapshot() { try { return await fetchCloudCopy() } catch (e) { mapError(e) } },
   async deleteCloudData() { try { await deleteCloudData() } catch (e) { mapError(e) } },
   async signOutEverywhere() { try { await signOutEverywhereRemote() } catch (e) { mapError(e) } },
 }

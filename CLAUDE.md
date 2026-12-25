@@ -127,3 +127,8 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, per-
 - The ideas drawer (tray, desktop panel, and the closed-state "Move to ideas" bar) is dark: `bg-ink` tray, `bg-accent` idea well, `bg-bg` cards; theme colors only.
 - Drag blocks share one anatomy: period icon in the time column, name, the time the drop would set (`dragTime`) on the right; outlines only (no white fill): a `line` ring at rest, a faint ink tint + ink ring when over. Empty parts are at least 72px.
 - Stamps: `StampMark` is an inked passport stamp (clover, place, "Been there", day + month; a tick for undated trips). Impact motion (`stamp-slam`, `stamp-jolt`, `stamp-splat` in `style.css`) runs only while a ticket's phase is not idle, so never with reduced motion or for old stamps.
+
+## Linked partners share everything (added Dec 2026)
+- While linked, `syncShared` (services/sync.ts) shares every trip and booklet of both people. Insert first, then `trips.markShared` (never mark a trip shared before the server has it: it leaves the personal copy). `markShared` is not an edit: its delete marker carries the trip's own time.
+- A `shared_trips` row with `deleted = true` means "switched off or deleted": never auto-shared again. The per-trip switch is the opt-out. To-dos stay private unless `todosShared`.
+- The cloud-copy download (`fetchCloudCopy`) includes shared trips.

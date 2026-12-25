@@ -56,6 +56,7 @@ async function onShare() {
 <template>
   <SettingsPage :title="t('settings.partner.title')" back-to="/settings">
     <PartnerCard :state="partner?.status === 'waiting' ? 'waiting' : 'none'" />
+<p class="text-sm text-muted" data-testid="partner-share-hint">{{ t('settings.partner.shareHint') }}</p>
     <InviteLinkCard :link="link" :busy="busy" :can-share="canShare" @copy="onCopy" @share="onShare" />
   </SettingsPage>
 </template>
