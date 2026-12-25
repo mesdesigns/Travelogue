@@ -17,7 +17,10 @@ import TextField from '@/components/ui/TextField.vue'
 // The value is the color itself (#rrggbb). `keep` pins the color a trip already has, so it can be picked again after trying another.
 // `code` is the short name (3 letters) of the trip being edited or created; it labels the color that is chosen right now, so it is clear
 // that this color will mean that trip. `tripId` leaves that trip's saved copy out of the labels of the other swatches.
-const props = defineProps<{ keep?: string; code?: string; tripId?: string }>()
+// `manage` (Settings -> Your colors): choosing a saved color opens the mixer on it, and Done changes that color itself (it is not added as
+// a new one); `recolor` then tells the page to move every trip and waiting idea wearing the old color to the new one.
+const props = defineProps<{ keep?: string; code?: string; tripId?: string; manage?: boolean }>()
+const emit = defineEmits<{ recolor: [from: string, to: string] }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
 const settings = useSettingsStore()
@@ -54,20 +57,25 @@ function usedBy(hex: string): string {
   const l = owners.value.get(hex) ?? []
   return l.length ? ' ' + t('trips.custom.usedBy', { codes: l.join(', ') }) : ''
 }
-type Option = { kind: 'color'; hex: string; label: string } | { kind: 'tile' }
+type Option = { kind: 'color'; id: string; hex: string; label: string } | { kind: 'tile' }
 const options = computed<Option[]>(() => [
-  ...saved.value.map((hex) => ({ kind: 'color' as const, hex, label: t('trips.custom.saved', { hex }) })),
+  ...saved.value.map((id) => {
+    const hex = editingFrom.value === id ? current.value : id // the swatch being changed follows the mixer
+    return { kind: 'color' as const, id, hex, label: t('trips.custom.saved', { hex }) }
+  }),
   { kind: 'tile' as const },
 ])
 /** The tile stands for the color being mixed: it shows it (and is checked) while it is not one of the swatches, or while the mixer is open. */
-const tileChecked = computed(() => !saved.value.includes(current.value) || editing.value)
+const tileChecked = computed(() => editingFrom.value ? false : !saved.value.includes(current.value) || editing.value)
 const checkedIndex = computed(() => {
-  const i = options.value.findIndex((o) => o.kind === 'color' && o.hex === current.value)
+  const i = options.value.findIndex((o) => o.kind === 'color' && (editingFrom.value ? o.id === editingFrom.value : o.hex === current.value))
   return i >= 0 && !tileChecked.value ? i : options.value.length - 1
 })
 
 // ---- the mixer
 const editing = ref(false)
+/** Manage mode: the saved color the mixer is changing right now. */
+const editingFrom = ref<string | null>(null)
 const hsl = ref(hexToHsl(current.value))
 const adjusted = ref(false)
 const hexText = ref(current.value)
@@ -110,7 +118,13 @@ function onHexBlur() {
 
 async function choose(o: Option, index: number) {
   haptic('select')
-  if (o.kind === 'color') { model.value = o.hex; adjusted.value = false; hsl.value = hexToHsl(o.hex); hexText.value = o.hex; editing.value = false; return }
+  if (o.kind === 'color') {
+    model.value = o.id; adjusted.value = false; hsl.value = hexToHsl(o.id); hexText.value = o.id
+    editingFrom.value = props.manage ? o.id : null
+    editing.value = !!props.manage
+    return
+  }
+  editingFrom.value = null
   syncFromModel()
   editing.value = true
   await nextTick()
@@ -120,20 +134,28 @@ function move(delta: number) {
   const n = options.value.length
   const next = (checkedIndex.value + delta + n) % n
   const o = options.value[next]
-  if (o.kind === 'color') { model.value = o.hex; editing.value = false } else { syncFromModel(); editing.value = true }
+  if (o.kind === 'color') { model.value = o.id; hsl.value = hexToHsl(o.id); hexText.value = o.id; editingFrom.value = props.manage ? o.id : null; editing.value = !!props.manage }
+  else { editingFrom.value = null; syncFromModel(); editing.value = true }
   refs.value[next]?.focus()
 }
 function onKey(e: KeyboardEvent) {
   const map: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
   if (e.key in map) { e.preventDefault(); move(map[e.key]) }
 }
-function close() { editing.value = false; settings.rememberColor(current.value); haptic('tick') }
-const canForget = computed(() => settings.state.customColors.includes(current.value))
+function close() {
+  const from = editingFrom.value
+  editing.value = false; editingFrom.value = null
+  if (from && from !== current.value) {
+    emit('recolor', from, current.value) // the page changes the saved color, the trips and the ideas, and offers Undo
+  } else if (!from) settings.rememberColor(current.value)
+  haptic('tick')
+}
+const canForget = computed(() => settings.state.customColors.includes(editingFrom.value ?? current.value))
 function forget() {
-  const hex = current.value
+  const hex = editingFrom.value ?? current.value
   settings.forgetColor(hex)
   model.value = settings.state.customColors[0] ?? fallback
-  editing.value = false
+  editing.value = false; editingFrom.value = null
   toast.show(t('trips.custom.removed'), { undo: () => { settings.rememberColor(hex); model.value = hex } })
 }
 
@@ -151,14 +173,14 @@ const sliderStyle = computed(() => {
 <template>
   <div class="mx-auto flex w-full max-w-[288px] flex-col gap-3">
     <div role="radiogroup" :aria-label="t('trips.color')" class="grid w-full grid-cols-4 gap-2" @keydown="onKey">
-      <div v-for="(o, i) in options" :key="o.kind === 'color' ? o.hex : 'tile'" class="flex min-w-0 flex-col items-center gap-1" role="none">
+      <div v-for="(o, i) in options" :key="o.kind === 'color' ? o.id : 'tile'" class="flex min-w-0 flex-col items-center gap-1" role="none">
       <button
         :ref="(el) => { if (el) refs[i] = el as HTMLElement }"
         type="button"
         role="radio"
         :aria-checked="i === checkedIndex"
-        :aria-label="(o.kind === 'color' ? o.label + usedBy(o.hex) : tileChecked ? t('trips.custom.chosen', { hex: current }) + usedBy(current) : t('trips.custom.tile'))"
-        :data-color="o.kind === 'color' ? o.hex : undefined"
+        :aria-label="(o.kind === 'color' ? o.label + usedBy(o.id) : tileChecked ? t('trips.custom.chosen', { hex: current }) + usedBy(current) : t('trips.custom.tile'))"
+        :data-color="o.kind === 'color' ? o.id : undefined"
         :data-testid="o.kind === 'tile' ? 'color-custom' : undefined"
         :tabindex="i === checkedIndex ? 0 : -1"
         class="press pop-selected relative flex aspect-square w-full items-center justify-center rounded-full"

@@ -36,6 +36,16 @@ const colorUsage = computed(() => {
   return [...m.entries()].map(([hex, names]) => ({ hex, names }))
 })
 
+function onRecolor(from: string, to: string) {
+  const savedBefore = [...settings.state.customColors]
+  settings.replaceColor(from, to)
+  const { count, undo } = trips.recolor(from, to)
+  toast.show(t('settings.colors.changed', count), { undo: () => {
+    undo()
+    settings.state.customColors = savedBefore; picked.value = from
+  } })
+}
+
 // ---- idea pool: ideas waiting for the next trip of their color
 const poolGroups = computed(() => {
   const map = new Map<string, PoolIdea[]>()
@@ -75,7 +85,7 @@ function remove(tr: Trip) {
     </SettingsSection>
 
     <SettingsSection :label="t('settings.colors.mixTitle')" :note="t('settings.colors.mixNote')">
-      <div class="rounded-3xl bg-card-deep p-4"><TripColorSwatches v-model="picked" /></div>
+      <div class="rounded-3xl bg-card-deep p-4"><TripColorSwatches v-model="picked" manage @recolor="onRecolor" /></div>
     </SettingsSection>
     <SettingsSection :label="t('settings.colors.usageTitle')" :note="t('settings.colors.usageNote')">
       <CalloutCard v-if="!colorUsage.length" tight dashed>{{ t('settings.colors.noTrips') }}</CalloutCard>

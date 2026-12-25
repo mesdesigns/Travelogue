@@ -40,6 +40,28 @@ test('trips & colors page lists the colors trips wear and offers the mixer', asy
   await expect(page.getByTestId('color-custom')).toBeVisible()
 })
 
+test('choosing a saved color in Your colors edits it and recolors the trip', async ({ page }) => {
+  await seed(page, { onboarded: true, customColors: ['#2a4d8f'] }, [trip('a', 'Lisbon', 'LIS', '#2a4d8f')])
+  await page.goto('/#/settings/trips')
+  await page.locator('[data-color="#2a4d8f"]').click()
+  await expect(page.getByTestId('color-editor')).toBeVisible()
+  const hex = page.getByLabel('Hex code')
+  await hex.fill('#2a9d8f')
+  await hex.blur()
+  await page.getByRole('button', { name: 'Done' }).click()
+  // the mixer may nudge a color so text on it stays readable: compare with what was really saved
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('travelogue-v2-settings')!).customColors as string[])
+  await expect.poll(async () => (await read())[0]).not.toBe('#2a4d8f')
+  const saved = await read()
+  expect(saved).toHaveLength(1)
+  await expect(page.locator(`[data-color="${saved[0]}"]`)).toBeVisible()
+  await expect(page.locator('[data-color="#2a4d8f"]')).toHaveCount(0)
+  await expect(page.getByTestId('color-usage')).toContainText(saved[0])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(read).toEqual(['#2a4d8f'])
+  await expect(page.getByTestId('color-usage')).toContainText('#2a4d8f')
+})
+
 test('partner picture shows on shared trips and in the settings menu', async ({ page }) => {
   await seed(page, { onboarded: true, account: { name: 'a@b.c', server: 'x.example.com' }, partner: { name: 'Sam', avatar: PIC } }, [trip('a', 'Lisbon', 'LIS', '#2a4d8f', true)])
   await page.goto('/#/trip/a')
