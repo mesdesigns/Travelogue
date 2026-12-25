@@ -12,6 +12,7 @@ const ANIMALS = 'lions?|tigers?|elephants?|giraffes?|zebras?|penguins?|pandas?|k
 
 // Listed in the order they win a tie; the keyword that comes first in the sentence decides.
 const KEYWORDS: [Category, RegExp][] = [
+  ['cozy', word('cozy|cosy|manicure|pedicure|nails|face masks?|spa night|self[- ]care|bubble bath|movies?(?! (?:museum|festival))|netflix|board ?games?|video ?games?|puzzles?|pyjamas|pajamas')],
   ['events', word('bars?|pubs?|clubs?|nightclub|concerts?|shows?|theat(?:re|er)|opera|ballet|musical|party|parties|festivals?|live music|cocktails?|drinks|karaoke|gigs?|match|game|tickets?|stadium|comedy|DJ|rave')],
   ['nature', word('whale watching|parks?|hik(?:e|es|ing)|beach(?:es)?|lakes?|gardens?|trails?|mountains?|viewpoint|waterfalls?|forest|walk(?:s|ing)?|strolls?|island|sunsets?|sunrise|swim(?:s|ming)?|snorkel(?:l?ing)?|camp(?:ing)?|picnic|volcano|canyon|cliffs?|caves?|hot springs?|river|bay|cycling|national park')],
   ['culture', word(`mus[eé]e|museo|museums?|galler(?:y|ies)|exhibitions?|cathedral|church|castle|palace|temple|shrine|monument|towers?|old town|landmark|sights?|sightseeing|ruins|memorial|librar(?:y|ies)|abbey|mosque|fortress|statue|fort|bridge|historic|history|art|${ANIMALS}`)],
@@ -27,6 +28,8 @@ const INTENTS: [Category, RegExp][] = [
   ['shopping', new RegExp(LEAD + String.raw`(?:buy(?:ing)?|bought|purchase|shop(?:ping)?|get\s+(?:some\s+)?(?:souvenirs?|gifts?|presents?)|pick\s+up|stock\s+up)(?![\p{L}])`, 'iu')],
   ['culture', new RegExp(LEAD + String.raw`(?:go\s+see|see|watch|spot|feed|meet|pet|visit|check\s+out)\s+(?:the\s+|some\s+|a\s+|an\s+|all\s+the\s+)?(?:${ANIMALS})(?![\p{L}])`, 'iu')],
   ['nature', new RegExp(LEAD + String.raw`(?:go\s+)?(?:hik(?:e|ing)|swim(?:ming)?|snorkel(?:l?ing)?|camp(?:ing)?|cycl(?:e|ing)|picnic)(?![\p{L}])`, 'iu')],
+  // staying in; last, so that "Buy board games" or "Eat at home" keep what the verb says
+  ['cozy', word('at home|movie night|game night|board ?games?|video ?games?|watch(?:ing)? (?:a |some )?(?:movie|film)s?')],
 ]
 
 function detectCategory(text: string): Category | null {

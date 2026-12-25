@@ -2,7 +2,7 @@
 export default {
   categories: {
     food: 'Food & drink', culture: 'Sights & culture', nature: 'Nature & outdoors', shopping: 'Shopping',
-    events: 'Events', other: 'Other',
+    events: 'Events', cozy: 'Cozy time', other: 'Other',
   },
   categoryLabel: 'Category',
   ideasChip: 'Ideas',

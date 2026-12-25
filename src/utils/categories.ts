@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import {
-  PhForkKnife, PhBank, PhTree, PhShoppingBag, PhSparkle, PhTicket,
+  PhForkKnife, PhBank, PhTree, PhShoppingBag, PhSparkle, PhTicket, PhCouch,
 } from '@phosphor-icons/vue'
 import { CATEGORIES, type Category, type Trip } from '@/types'
 
@@ -11,6 +11,7 @@ export const CATEGORY_ICONS: Record<Category, Component> = {
   nature: PhTree,
   shopping: PhShoppingBag,
   events: PhTicket,
+  cozy: PhCouch,
   other: PhSparkle,
 }
 
@@ -23,6 +24,7 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   nature: '#5f9f52',
   shopping: '#9277cc',
   events: '#c9853c',
+  cozy: '#3f9c98',
   other: '#9a907f',
 }
 

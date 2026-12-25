@@ -22,7 +22,7 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="t('planner.categoryLabel')" class="thin-scroll" :class="wrap ? 'grid grid-cols-3 gap-2' : iconOnly ? 'grid grid-cols-6 gap-1.5' : 'flex gap-2 overflow-x-auto pb-1'" @keydown="onKey">
+  <div role="radiogroup" :aria-label="t('planner.categoryLabel')" class="thin-scroll" :class="wrap ? 'grid grid-cols-3 gap-2' : iconOnly ? 'grid grid-cols-7 gap-1' : 'flex gap-2 overflow-x-auto pb-1'" @keydown="onKey">
     <button
       v-for="c in CATEGORIES" :key="c" type="button" role="radio" :aria-checked="model === c" :aria-label="iconOnly ? t(`planner.categories.${c}`) : undefined" :title="iconOnly ? t(`planner.categories.${c}`) : undefined" :tabindex="model === c ? 0 : -1"
       class="press pop-selected flex items-center text-sm"
