@@ -18,7 +18,7 @@ async function seed(page: Page) {
 }
 const tab = (page: Page) => page.getByRole('navigation', { name: 'Trip navigation' }).locator('a[aria-current="page"]')
 const panelTop = (page: Page) => page.locator('.sheet-panel').evaluate((e) => e.getBoundingClientRect().top)
-const drawer = (page: Page) => page.locator('section[aria-label="Plan"]') // not by role: it is aria-hidden while still being pulled up
+const drawer = (page: Page) => page.locator('section[aria-label="Ideas"]') // not by role: it is aria-hidden while still being pulled up
 const height = async (page: Page) => (await drawer(page).locator('> div').boundingBox())!.height
 
 async function holdTab(page: Page) {
@@ -34,21 +34,21 @@ test.describe('drawers slide', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
   test.skip(({ isMobile }) => isMobile, 'mouse gesture')
 
-  test('the add sheet follows the finger while swiping up from the dock, and slides back when let go early', async ({ page }) => {
+  test('the plan drawer follows the finger while swiping up from the dock, and slides back when let go early', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const vh = page.viewportSize()!.height
+    const top = async () => (await drawer(page).boundingBox())!.y
     const { x, y } = await holdTab(page)
     await page.mouse.move(x, y - 20, { steps: 3 })
-    await expect(page.locator('.sheet-panel')).toHaveCount(1)
-    const a = await panelTop(page)
-    expect(a).toBeLessThan(vh) // already rising...
+    await expect(drawer(page)).toHaveCount(1)
+    await expect.poll(top).toBeLessThan(vh) // already rising...
+    const a = await top()
     await page.mouse.move(x, y - 50, { steps: 3 })
-    expect(await panelTop(page)).toBeLessThan(a - 20) // ...and it keeps following
+    await expect.poll(top).toBeLessThan(a - 20) // ...and it keeps following
     await page.mouse.move(x, y - 4, { steps: 3 }) // back down: not far enough to open
     await page.mouse.up()
-    await expect(page.locator('.sheet-panel')).toHaveCount(0) // slid away again
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(drawer(page)).toHaveCount(0)
   })
 
   test('letting go past the threshold settles the sheet open', async ({ page }) => {
@@ -57,8 +57,8 @@ test.describe('drawers slide', () => {
     const { x, y } = await holdTab(page)
     await page.mouse.move(x, y - 100, { steps: 6 })
     await page.mouse.up()
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
-    await expect.poll(async () => (await page.getByRole('region', { name: 'Plan' }).boundingBox())!.y).toBeLessThan(page.viewportSize()!.height / 2)
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
+    await expect.poll(async () => { const b = (await page.getByRole('region', { name: 'Ideas', exact: true }).boundingBox())!; return Math.round(page.viewportSize()!.height - b.y - b.height) }).toBeLessThanOrEqual(16) // fully risen, on the bottom edge
   })
 
   test('a closing sheet slides down instead of just fading', async ({ page }) => {
@@ -89,41 +89,43 @@ test.describe('drawers slide', () => {
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(700)
     const open = (await drawer(page).boundingBox())!.y
-    await page.getByRole('button', { name: 'Close plan drawer' }).click()
+    await page.getByRole('button', { name: 'Close ideas' }).click()
     await page.waitForTimeout(120)
     expect((await drawer(page).boundingBox())!.y).toBeGreaterThan(open + 30)
     await expect(drawer(page)).toHaveCount(0)
   })
 
-  test('the idea drawer is tall from the start and does not jump while typing', async ({ page }) => {
+  test('the idea tray is small, opens tags when you write, and does not jump while typing', async ({ page }) => {
     await seed(page)
-    await page.goto('/#/trip/t1/planner')
+    await page.goto('/#/trip/t1')
     await dockShortcut(page)
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(700)
-    const before = await height(page)
-    expect(before).toBeGreaterThan(330) // field, tags and the idea grid all fit
-    await expect(drawer(page).getByRole('radiogroup')).toBeVisible()
+    expect(await height(page)).toBeLessThan(240)
     await drawer(page).getByRole('textbox').focus()
-    await page.waitForTimeout(600)
+    await expect(drawer(page).getByRole('radiogroup')).toBeVisible()
+    await page.waitForTimeout(400)
+    const before = await height(page)
+    await drawer(page).getByRole('textbox').fill('xyz') // a word that adds no preview line
+    await page.waitForTimeout(400)
     expect(Math.abs((await height(page)) - before)).toBeLessThan(8)
-    await page.locator('body').click({ position: { x: 5, y: 5 } }) // drawer closes on outside tap; focus leaves first
   })
 
-  test('the idea drawer shrinks while an idea is dragged out of it', async ({ page, browserName }) => {
+  test('the idea tray tucks down while an idea is dragged out of it', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page)
-    await page.goto('/#/trip/t1/planner')
+    await page.goto('/#/trip/t1')
     await dockShortcut(page)
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(700)
-    const before = await height(page)
+    const top = async () => (await page.getByTestId('ideas-surface').boundingBox())!.y
+    const before = await top()
     const card = (await drawer(page).getByRole('button', { name: /Idea 1/ }).boundingBox())!
     await page.mouse.move(card.x + 30, card.y + 20)
     await page.mouse.down()
     await page.mouse.move(card.x + 40, card.y - 80, { steps: 5 })
-    await expect.poll(() => height(page)).toBeLessThan(before - 60)
+    await expect.poll(top).toBeGreaterThan(before + 80)
     await page.mouse.up()
-    await expect.poll(() => height(page)).toBeGreaterThan(before - 20) // back to full size
+    await expect.poll(top).toBeLessThan(before + 20) // back up
   })
 })

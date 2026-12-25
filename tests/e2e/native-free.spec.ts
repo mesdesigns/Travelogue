@@ -42,7 +42,7 @@ test.describe('no system pickers', () => {
     await page.goto('/#/trip/t1')
     await addViaPlanDrawer(page, 'Dinner')
     await page.getByRole('button', { name: /Dinner/ }).click()
-    await page.getByRole('button', { name: 'Evening' }).click()
+    await page.getByRole('button', { name: 'Evening', exact: true }).click()
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Hour later' }).click()
     await page.getByRole('button', { name: 'Minutes later' }).click()
     await expect(page.getByRole('spinbutton', { name: 'Hour' })).toHaveText('21')

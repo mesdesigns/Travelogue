@@ -63,7 +63,6 @@ test.describe('today', () => {
     ] }))
     await page.goto('/#/trip/t1')
     await expect(page.getByRole('heading', { name: 'Days', level: 1 })).toBeVisible()
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // mid-trip: the calm view
     await expect(page.getByRole('banner').getByText('Paris', { exact: true })).toBeVisible()
     await expect(page.getByText('Day 2 of 5')).toBeVisible()
     const items = page.getByRole('group', { name: 'Activities' }).getByRole('listitem')
@@ -73,16 +72,12 @@ test.describe('today', () => {
     await expect(page.getByText('Tomorrow thing')).toHaveCount(0)
   })
 
-  test('before the trip: opens in the days view with the countdown and the calm empty state; Edit plan shows the editable empty day', async ({ page }) => {
+  test('before the trip: countdown, the empty state and the ways to add', async ({ page }) => {
     await seed(page, makeTrip({ start: plus(20), end: plus(23) }))
     await page.goto('/#/trip/t1')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     await expect(page.getByText('20 days to go')).toBeVisible()
-    await expect(page.getByText('Nothing planned for this day')).toBeVisible()
-    await expect(page.getByText('Nothing planned for this day yet.')).toHaveCount(0)
-    await page.getByTestId('toggle-edit').click()
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add to Evening' })).toBeVisible()
   })
 
   test('before the trip it shows the nearest planned day', async ({ page }) => {
@@ -95,7 +90,6 @@ test.describe('today', () => {
     await seed(page, makeTrip({ start: plus(-10), end: plus(-6) }))
     await page.goto('/#/trip/t1')
     await expect(page.getByText('Trip ended')).toBeVisible()
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
   })
 
   test('to-do editing: a clear ring on every side, a save button, Escape cancels', async ({ page }) => {
@@ -148,18 +142,19 @@ test.describe('today', () => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1')
     await dockShortcut(page)
-    const drawer = page.getByRole('region', { name: 'Plan', exact: true })
+    const drawer = page.getByRole('region', { name: 'Ideas', exact: true })
     await drawer.getByLabel('What do you want to do?').fill('Walk by the Seine')
     await drawer.getByRole('radio', { name: 'Nature & outdoors' }).click()
     await drawer.getByRole('button', { name: 'Save as idea' }).click()
     await drawer.getByRole('button', { name: 'Walk by the Seine' }).click()
+    await drawer.getByRole('button', { name: 'Details' }).click()
     await page.getByRole('dialog', { name: 'Plan this idea' }).getByRole('button', { name: 'Plan it' }).click()
     await page.keyboard.press('Escape')
     await expect(page.getByText('Walk by the Seine').first()).toBeVisible()
     expect((await stored(page)).activities[0]).toMatchObject({ title: 'Walk by the Seine', category: 'nature', date: plus(0) })
   })
 
-  test('tapping an activity edits it; "Add ideas to the idea drawer" opens the planner drawer; ticket opens trip sheet', async ({ page }) => {
+  test('tapping an activity edits it; the Ideas chip opens the drawer; ticket opens trip sheet', async ({ page }) => {
     await seed(page, makeTrip({ activities: [{ id: 'a', title: 'Coffee', date: plus(0), time: '09:00', category: 'food', done: false }] }))
     await page.goto('/#/trip/t1')
     await page.getByRole('button', { name: /Coffee/ }).click()
@@ -173,10 +168,9 @@ test.describe('today', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    // the Ideas chip switches to edit mode and opens the drawer in one tap
+    // the Ideas chip opens the drawer in one tap
     await page.getByRole('button', { name: /^Ideas, \d+ saved$/ }).click()
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 
   test('navbar has two tabs: Days and Stamps', async ({ page }) => {

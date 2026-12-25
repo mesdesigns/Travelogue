@@ -224,13 +224,34 @@ body {
 .drag-slot { --dash-mask: var(--dash-mask-md); --frame-inset: 0px; --frame-radius: inherit; --frame-opacity: 1; background: color-mix(in srgb, var(--color-ink) 4%, transparent) !important; }
 .drag-slot > * { visibility: hidden; }
 
-/* Drop zones: idle dotted frame appears while dragging; the one under the pointer firms up and tints. */
-.drop-zone { --dash-mask: var(--dash-mask-lg); --frame-inset: -8px; --frame-radius: 22px; --frame-opacity: 0; transition: background-color 200ms var(--ease-emphasized); }
-.drop-zone::before { content: ''; position: absolute; inset: -8px; border-radius: 22px; background: color-mix(in srgb, var(--color-ink) 5%, transparent); opacity: 0; transition: opacity 200ms var(--ease-emphasized); pointer-events: none; }
-.drop-zone.is-dragging { --frame-opacity: .55; }
-.drop-zone.is-over { --frame-opacity: 1; --frame-color: var(--color-ink); }
-.drop-zone.is-over::before { opacity: 1; }
+/* Days: while something is dragged, the thread steps aside and each part of the day becomes its own block, with a gap between
+   them, so it is clear where one drop spot ends and the next begins. The block under the pointer is darker and ringed.
+   Both are paint only (no size changes), so nothing shifts under the finger. */
+[data-thread] { transition: opacity 200ms var(--ease-emphasized); }
+.quest-dragging [data-thread] { opacity: 0; }
+.quest-zone { position: relative; isolation: isolate; }
+.quest-zone::before { content: ''; position: absolute; inset: 4px 0; z-index: -1; border-radius: 16px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-line); opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-emphasized), background-color 160ms var(--ease-emphasized), box-shadow 160ms var(--ease-emphasized); }
+.quest-dragging .quest-zone::before { opacity: 1; }
+.quest-dragging .quest-zone.is-over::before { background: color-mix(in srgb, var(--color-ink) 6%, transparent); box-shadow: inset 0 0 0 2px var(--color-ink); }
+/* A line that was just added or moved: a soft glow that fades. */
+.quest-landed { animation: quest-landed 1400ms var(--ease-emphasized); }
+@keyframes quest-landed { 0%, 35% { background-color: color-mix(in srgb, var(--color-ink) 9%, transparent); } 100% { background-color: transparent; } }
 
+
+/* ---- Stamping: the stamp comes down from above, hits (the ticket jolts, ink splashes, a ring runs out), and settles.
+   All one-shot, keyed on the ticket's phase, so a stamp that is already there never moves again. ---- */
+[data-phase='stamp'] .stamp-mark, [data-phase='pulse'] .stamp-mark { animation: stamp-slam 420ms both; }
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: scale(2.4) rotate(-22deg); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6); }
+  45% { opacity: 1; transform: scale(0.88) rotate(2deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  70% { transform: scale(1.07) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+[data-phase='stamp'] .stamp-body, [data-phase='pulse'] .stamp-body { animation: stamp-jolt 300ms 185ms var(--ease-emphasized-decelerate); }
+@keyframes stamp-jolt { 0% { translate: 0; scale: 1; } 20% { translate: 0 3px; scale: 0.98; } 55% { translate: 0 -1px; scale: 1.004; } 100% { translate: 0; scale: 1; } }
+.stamp-splat { opacity: 0; }
+[data-phase='stamp'] .stamp-splat, [data-phase='pulse'] .stamp-splat { animation: stamp-splat 430ms 185ms var(--ease-emphasized-decelerate) both; }
+@keyframes stamp-splat { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 15% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); scale: 1; } }
 
 /* ---- Desktop microinteractions (same springs as the rest of the app; reduced motion neutralises them globally) ---- */
 /* Pointer devices only: tickets and cards rise a little under the mouse. Uses `translate`, so .press (transform) still works. */

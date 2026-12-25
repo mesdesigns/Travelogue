@@ -46,13 +46,13 @@ test.describe('toast', () => {
 
 test.describe('ideas drawer', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
-  const drawer = (p: Page) => p.getByRole('region', { name: 'Plan' })
+  const drawer = (p: Page) => p.getByRole('region', { name: 'Ideas', exact: true })
   test('drag the handle down to close it', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('heading', { name: 'Ideas' }).boundingBox())! // the top line is the grab zone
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 160, { steps: 8 })
@@ -65,7 +65,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('heading', { name: 'Ideas' }).boundingBox())! // the top line is the grab zone
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     for (let i = 1; i <= 4; i++) { await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 8 * i); await page.waitForTimeout(60) } // slow, short: not a flick
@@ -79,7 +79,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    await drawer(page).getByRole('button', { name: 'Close plan drawer' }).click()
+    await drawer(page).getByRole('button', { name: 'Close ideas' }).click()
     await expect(drawer(page)).toHaveCount(0)
   })
 })
@@ -106,8 +106,10 @@ test('swiping sideways moves between Days and Stamps', async ({ page, context, i
   await expect(page.getByRole('link', { name: 'Stamps' })).toBeVisible()
   await page.waitForTimeout(300)
   const cdp = await context.newCDPSession(page)
+  // below the day dial, which keeps sideways swipes for itself; measured once, on Days (Stamps has no dial)
+  const dial = (await page.getByTestId('day-dial').boundingBox())!
+  const y = dial.y + dial.height + 24
   const swipe = async (x0: number, x1: number) => {
-    const y = 380
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y, id: 1 }] })
     await send('touchStart', x0)
     for (let i = 1; i <= 6; i++) { await send('touchMove', x0 + ((x1 - x0) * i) / 6); await page.waitForTimeout(12) }

@@ -54,7 +54,7 @@ useShortcuts(() => ({
       <RouterLink to="/settings" class="state mb-4 flex min-h-[64px] items-center gap-3 rounded-2xl bg-card px-3 py-2 no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" :class="onProfile && 'bg-card-deep'" :aria-current="onProfile ? 'page' : undefined" data-testid="settings-profile">
         <span class="inline-flex shrink-0 items-center">
           <ProfileAvatar :avatar="settings.state.profile.avatar" :name="myName" :size="44" />
-          <PartnerAvatar v-if="settings.state.partner" :size="32" class="-ml-3 rounded-full ring-2 ring-card" />
+          <PartnerAvatar v-if="settings.state.partner" :size="32" class="-ml-3" :outline="onProfile ? 'var(--color-card-deep)' : 'var(--color-card)'" :outline-width="2" />
         </span>
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate text-base font-medium text-ink">{{ myName || t('shell.profile') }}</span>

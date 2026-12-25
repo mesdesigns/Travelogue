@@ -36,7 +36,7 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await seed(page)
     await page.goto('/#/trip/t1')
     await dockSwipeUp(page)
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 
   test('Planner: hold + swipe up opens the idea drawer; Stamps: it concludes (when over)', async ({ page, isMobile }) => {
@@ -44,7 +44,7 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await dockSwipeUp(page)
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 
   test('a plain tap and a hold without swiping do nothing', async ({ page, isMobile }) => {
@@ -67,9 +67,9 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await page.mouse.move(x, y); await page.mouse.down()
     await page.mouse.move(x + 90, y - 20, { steps: 4 }) // mostly sideways: a normal drag
     await page.mouse.up()
-    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toHaveCount(0)
     await dockSwipeUp(page, { hold: 0, rise: 70 }) // no pause, a bit off-axis is fine
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 
   test('the Up arrow on the focused current tab does the same, and the tab says so', async ({ page }) => {
@@ -77,9 +77,9 @@ test.describe('dock shortcut: hold the current tab and swipe up', () => {
     await page.goto('/#/trip/t1')
     const tab = dock(page).locator('a[aria-current="page"]')
     await expect(tab).toHaveAttribute('aria-keyshortcuts', 'ArrowUp')
-    await expect(tab).toHaveAccessibleDescription(/hold and swipe up, or press the Up arrow, to Open the plan drawer/)
+    await expect(tab).toHaveAccessibleDescription(/hold and swipe up, or press the Up arrow, to Open your ideas/)
     await dockShortcut(page)
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 })
 
@@ -90,10 +90,10 @@ test.describe('the dock steps aside', () => {
     await page.goto('/#/trip/t1')
     await expect(dock(page)).toBeInViewport()
     await dockShortcut(page)
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
     await expect(dock(page)).not.toBeInViewport()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeHidden()
     await expect(dock(page)).toBeInViewport()
   })
 
@@ -101,9 +101,9 @@ test.describe('the dock steps aside', () => {
     await seed(page)
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
     await expect(dock(page)).not.toBeInViewport()
-    await page.getByRole('button', { name: 'Close plan drawer' }).click()
+    await page.getByRole('button', { name: 'Close ideas' }).click()
     await expect(dock(page)).toBeInViewport()
   })
 

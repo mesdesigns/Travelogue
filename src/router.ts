@@ -21,7 +21,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'days', component: () => import('@/views/DaysView.vue'), props: true },
         // old address of the planner: the same screen, already in edit mode
-        { path: 'planner', redirect: (to) => ({ name: 'days', params: to.params, query: { ...to.query, edit: '1' } }) },
+        { path: 'planner', redirect: (to) => ({ name: 'days', params: to.params, query: to.query }) },
         { path: 'stamps', name: 'stamps', component: () => import('@/views/StampsView.vue'), props: true },
       ],
     },

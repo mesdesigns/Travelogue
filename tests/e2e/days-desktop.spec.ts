@@ -35,40 +35,66 @@ test.describe('Days on desktop', () => {
     await expect(page.getByRole('dialog')).toBeVisible() // the cover opens trip editing
   })
 
-  test('the ideas drawer is hidden by default; Edit plan brings it up as a big sheet on the bottom edge, which folds to a bar and goes away on Done', async ({ page }) => {
+  test('the ideas drawer is hidden by default; the Ideas chip brings it up as a tray on the bottom edge; Esc and its button close it', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
-    const panel = page.getByTestId('ideas-panel'), toggle = page.getByTestId('ideas-toggle')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view') // the days view is the default
-    await expect(panel).toHaveCount(0) // no drawer until Edit plan
+    const panel = page.getByTestId('ideas-panel'), chip = page.getByTestId('ideas-chip')
+    await expect(chip).toBeVisible()
+    await expect(panel).toHaveCount(0)
 
-    await page.getByTestId('toggle-edit').click()
+    await chip.click()
     await expect(panel).toBeVisible()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true') // it comes up open, field ready
-    await expect(page.getByLabel('What do you want to do?')).toBeFocused()
+    await expect(page.getByLabel('What do you want to do?')).toBeFocused() // field ready
     await expect(page.getByTestId('ideas-count')).toHaveText('2')
     const vh = page.viewportSize()!.height
-    await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(250) // a big sheet, not a small card
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(270) // only as tall as it needs, so the day stays visible
     const p = (await panel.boundingBox())!
     expect(p.y + p.height).toBeGreaterThan(vh - 2) // sits on the bottom edge
     expect(p.width).toBeGreaterThan(600) // spans the content column, not a narrow side rail
     await expect(panel.getByRole('button', { name: /Louvre highlights/ })).toBeVisible()
     await expect(panel.getByRole('button', { name: /Seine walk/ })).toBeVisible()
-    await expect(page.getByTestId('ideas-drop-hint')).toHaveCSS('opacity', '0')
+    await expect(panel).not.toContainText('Drop to keep as an idea')
 
-    await page.keyboard.press('Escape') // Esc folds it to the bar
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(100)
-    await page.getByTestId('toggle-edit').click() // Done
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(chip).toBeFocused()
+
+    await chip.click()
+    await expect(panel).toBeVisible()
+    await panel.getByTestId('ideas-close').click()
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('dragging the drawer bar down closes it; a short pull springs back; the page keeps room so nothing hides behind it', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
+    await seed(page)
+    await page.goto('/#/trip/t1?ideas=1')
+    const panel = page.getByTestId('ideas-panel'), bar = page.getByTestId('ideas-bar')
+    await expect(panel).toBeVisible()
+    await expect.poll(async () => { const q = (await panel.boundingBox())!; const r = (await page.getByTestId('ideas-bar').boundingBox())!; return Math.abs(q.y + q.height - page.viewportSize()!.height) + Math.abs(r.y - q.y) }).toBeLessThanOrEqual(1.5) // the slide-in has finished
+    // the last element of the page can be scrolled clear of the drawer
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const last = page.getByRole('button', { name: 'Add to-do' })
+    await expect.poll(async () => (await last.boundingBox())!.y + (await last.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y)
+    const b = (await bar.boundingBox())!, x = b.x + b.width / 2, top0 = b.y
+    // a short pull follows the pointer and springs back
+    await page.mouse.move(x, b.y + 36); await page.mouse.down(); await page.mouse.move(x, b.y + 60, { steps: 4 })
+    expect((await bar.boundingBox())!.y).toBeGreaterThan(top0 + 10)
+    await page.mouse.up()
+    await expect(panel).toBeVisible()
+    // a long pull closes it
+    const c = (await bar.boundingBox())!
+    await page.mouse.move(x, c.y + 36); await page.mouse.down(); await page.mouse.move(x, c.y + 200, { steps: 8 }); await page.mouse.up()
     await expect(panel).toHaveCount(0)
   })
 
   test('dragging: the ghost moves by translate, catches up with the pointer, says what a drop does, and fades when dropped', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'mouse drag only on desktop chromium')
     await seed(page)
-    await page.goto('/#/trip/t1?edit=1')
+    await page.goto('/#/trip/t1?ideas=1')
     const pill = page.getByRole('button', { name: /Coffee in Le Marais/ })
     const panel = page.getByTestId('ideas-panel')
+    await expect.poll(async () => { const q = (await panel.boundingBox())!; const r = (await page.getByTestId('ideas-bar').boundingBox())!; return Math.abs(q.y + q.height - page.viewportSize()!.height) + Math.abs(r.y - q.y) }).toBeLessThanOrEqual(1.5) // the slide-in has finished
     const p = (await pill.boundingBox())!, pane = (await panel.boundingBox())!
     await page.mouse.move(p.x + 40, p.y + 20)
     await page.mouse.down()
@@ -77,9 +103,9 @@ test.describe('Days on desktop', () => {
     await expect(ghost).toBeVisible()
     expect(await ghost.evaluate((el) => [getComputedStyle(el).left, getComputedStyle(el).top])).toEqual(['0px', '0px']) // placed by transform, not by left/top
     // a single big jump: the ghost sits under the pointer right away
-    const tx = pane.x + pane.width / 2, ty = pane.y + 40
+    const tx = pane.x + pane.width / 2, ty = pane.y + pane.height - 24 // the bar it sinks to
     await page.mouse.move(tx, ty, { steps: 1 })
-    await expect(page.getByTestId('ideas-drop-hint')).toHaveCSS('opacity', '1') // right above the panel it says what a drop does
+    await expect(panel).toContainText('Drop to keep as an idea') // sunk to its bar, it says what a drop does
     // (the ghost keeps the grab point under the pointer: grabbed 40px from the left and 20px from the top of the row; the ghost is capped at 320px wide, so the horizontal grab point scales with it; it leans a few degrees while moving)
     const grabX = 40 * Math.min(p.width, 320) / p.width
     await expect.poll(async () => { const g = (await ghost.boundingBox())!; return Math.abs(g.x - (tx - grabX)) + Math.abs(g.y - (ty - 20)) }, { timeout: 1500 }).toBeLessThan(30)

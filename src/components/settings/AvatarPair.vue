@@ -14,7 +14,7 @@ const myName = computed(() => me.value.displayName || settings.state.account?.na
 
 <template>
   <span v-if="partner" class="inline-flex shrink-0 items-center" aria-hidden="true" data-testid="avatar-pair">
-    <span class="rounded-full bg-bg p-[1.5px]"><ProfileAvatar :avatar="me.avatar" :name="myName" :size="props.size" data-testid="avatar-me" /></span>
-    <span class="rounded-full bg-bg p-[1.5px]" :style="{ marginLeft: `-${Math.round(props.size * 0.3)}px` }"><ProfileAvatar :avatar="{ image: partner.avatar ?? null }" :name="partner.name" :size="props.size" data-testid="partner-avatar-small" /></span>
+    <span class="p-[1.5px]"><ProfileAvatar outline="var(--color-bg)" :avatar="me.avatar" :name="myName" :size="props.size" data-testid="avatar-me" /></span>
+    <span class="relative p-[1.5px]" :style="{ marginLeft: `-${Math.round(props.size * 0.3)}px` }"><ProfileAvatar outline="var(--color-bg)" :avatar="{ image: partner.avatar ?? null }" :name="partner.name" :size="props.size" data-testid="partner-avatar-small" /></span>
   </span>
 </template>

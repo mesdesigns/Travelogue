@@ -14,6 +14,8 @@ interface Options {
   /** the floating copy under the pointer; its position and tilt are written straight to the DOM every frame */
   ghost?: Ref<HTMLElement | null>
   holdMs?: number
+  /** widest the floating copy may be (default 320px) */
+  ghostMax?: () => number
 }
 
 export const targetKey = (t: DropTarget | null) => (t ? (t.ideas ? 'ideas' : `${t.date}|${t.period ?? ''}`) : '')
@@ -35,6 +37,8 @@ export function useDragToDay(opts: Options) {
   // The live pointer lives in plain variables (no Vue re-render per move); the ghost is placed from them in the rAF loop.
   let px = 0, py = 0, lastX = 0, lastY = 0, tilt = 0, gx = 0, gy = 0, gw = 0
   let lastFrame = 0, prevX = 0
+  // A drag that starts inside the bottom scroll zone (an idea lifted out of the tray) must leave it once before it scrolls down.
+  let armedDown = true
 
   function targetAt(x: number, y: number): DropTarget | null {
     let el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-date],[data-drop-ideas]') ?? null
@@ -62,11 +66,12 @@ export function useDragToDay(opts: Options) {
     srcEl = pending.el
     // start from where the finger is NOW (it may have wandered a few px during the hold), keeping the grab point on the card
     const x = lastX || pending.x, y = lastY || pending.y
-    gw = Math.min(r.width, 320)
+    gw = Math.min(r.width, opts.ghostMax?.() ?? 320)
     const k = gw / (r.width || 1) // the ghost is capped in width: keep the grab point proportional so it stays under the finger
     px = x; py = y; prevX = x; tilt = 0; lastFrame = 0
     gx = Math.min(Math.max((pending.x - r.left) * k, 0), gw)
     gy = pending.y - r.top
+    armedDown = y <= window.innerHeight - 150
     drag.value = {
       kind: pending.el.dataset.draggable as DragKind, id: pending.el.dataset.id ?? '',
       x, y, w: r.width, h: r.height, offX: gx, offY: gy,
@@ -101,7 +106,8 @@ export function useDragToDay(opts: Options) {
       // proportional, time-based auto-scroll: gentle at the edge of the zone, quick at the very edge
       if (over.value?.ideas) { /* hovering the ideas drop spot: hold still */ }
       else if (py < topZone) window.scrollBy(0, -Math.min(22, (topZone - py) * 0.18 + 1) * dt * 60)
-      else if (py > botZone) window.scrollBy(0, Math.min(22, (py - botZone) * 0.18 + 1) * dt * 60)
+      else if (py <= botZone) armedDown = true
+      else if (armedDown) window.scrollBy(0, Math.min(22, (py - botZone) * 0.18 + 1) * dt * 60)
       const strip = opts.strip?.value
       if (strip) {
         const r = strip.getBoundingClientRect()
