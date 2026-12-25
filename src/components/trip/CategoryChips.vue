@@ -29,7 +29,7 @@ function onKey(e: KeyboardEvent) {
       :class="[
         iconOnly ? 'min-w-0 justify-center' : 'shrink-0',
         wrap ? 'min-h-[76px] min-w-0 flex-col justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center leading-tight' : iconOnly ? 'min-h-12 rounded-full' : 'min-h-12 gap-1.5 rounded-full px-3',
-        model === c ? (dark ? 'bg-on-accent text-ink' : 'bg-ink text-on-accent') : (dark ? 'bg-[#3d3730] text-on-accent' : 'bg-card-deep text-ink'),
+        model === c ? (dark ? 'bg-on-accent text-ink' : 'bg-ink text-on-accent') : (dark ? 'bg-accent text-on-dark' : 'bg-card-deep text-ink'),
       ]"
       @click="model = c; haptic('select')"
     >

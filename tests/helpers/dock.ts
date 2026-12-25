@@ -5,9 +5,11 @@ export const ideasChip = (page: Page) => page.getByRole('button', { name: /^Idea
 /** Clicks the chip and waits for the drawer to finish sliding in, so positions measured afterwards are final. */
 export async function openIdeas(page: Page) {
   await ideasChip(page).click()
-  const drawer = page.getByRole('region', { name: 'Plan' })
+  const drawer = page.getByRole('region', { name: 'Ideas', exact: true })
   await drawer.waitFor()
   await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))))
+  // the day may scroll up out of the tray's way: wait until the page has stopped moving
+  await page.evaluate(() => new Promise<void>((done) => { let last = -1, still = 0; const tick = () => { if (window.scrollY === last) still++; else { still = 0; last = window.scrollY } if (still > 12) done(); else requestAnimationFrame(tick) }; tick() }))
 }
 
 /** The dock shortcut by keyboard: focus the tab you are on and press Up (Today = add activity, Planner = idea drawer, Stamps = conclude). */
@@ -35,11 +37,12 @@ export async function dockSwipeUp(page: Page, { hold = 320, rise = 90 } = {}) {
  */
 export async function addViaPlanDrawer(page: Page, text: string, title = text) {
   await dockShortcut(page)
-  const drawer = page.getByRole('region', { name: 'Plan', exact: true })
+  const drawer = page.getByRole('region', { name: 'Ideas', exact: true })
   await drawer.waitFor()
   await drawer.getByLabel('What do you want to do?').fill(text)
   await drawer.getByRole('button', { name: 'Save as idea' }).click()
   await drawer.getByRole('button', { name: title }).click()
+  await drawer.getByRole('button', { name: 'Details' }).click()
   const sheet = page.getByRole('dialog', { name: 'Plan this idea' })
   await sheet.getByRole('button', { name: 'Plan it' }).click()
   await sheet.waitFor({ state: 'hidden' }) // Esc only reaches the drawer once the sheet in front of it has gone

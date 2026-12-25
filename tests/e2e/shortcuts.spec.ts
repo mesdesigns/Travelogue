@@ -35,21 +35,18 @@ test.describe('desktop shortcuts', () => {
     await page.keyboard.press('['); await expect(page).toHaveURL(/\/trip\/t2\/stamps/)
   })
 
-  test('N opens add trip on Home, add activity in view mode, and the ideas field in edit mode', async ({ page }) => {
+  test('N opens add trip on Home, and the ideas field on Days', async ({ page }) => {
     await open(page)
     await page.keyboard.press('n')
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
-    await page.goto('/#/trip/t2') // Berlin is mid-trip: view mode
+    await page.goto('/#/trip/t2')
     await expect(page.getByTestId('top-tabs')).toBeVisible()
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     // The screen registers its action when it mounts (after the page fade), so retry the key until it is there.
-    await expect(async () => { await page.keyboard.press('n'); await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible({ timeout: 500 }) }).toPass()
-    await page.keyboard.press('Escape')
-    await page.goto('/#/trip/t1') // Paris starts in 3 days: edit mode, so N goes to the ideas field
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
     await expect(async () => { await page.keyboard.press('n'); await expect(page.getByLabel('What do you want to do?')).toBeFocused({ timeout: 500 }) }).toPass()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toHaveCount(0)
   })
 
   test('keys are ignored while typing and while a dialog is open', async ({ page }) => {

@@ -46,13 +46,13 @@ test.describe('toast', () => {
 
 test.describe('ideas drawer', () => {
   test.beforeEach(({ page }) => useDrawerLayout(page)) // the drawer layout is for narrow windows; wide-layout.spec.ts covers the panes
-  const drawer = (p: Page) => p.getByRole('region', { name: 'Plan' })
+  const drawer = (p: Page) => p.getByRole('region', { name: 'Ideas', exact: true })
   test('drag the handle down to close it', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('heading', { name: 'Ideas' }).boundingBox())! // the top line is the grab zone
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 160, { steps: 8 })
@@ -65,7 +65,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    const h = (await drawer(page).getByRole('button', { name: 'Close plan drawer' }).boundingBox())!
+    const h = (await drawer(page).getByRole('heading', { name: 'Ideas' }).boundingBox())! // the top line is the grab zone
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
     for (let i = 1; i <= 4; i++) { await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 8 * i); await page.waitForTimeout(60) } // slow, short: not a flick
@@ -79,7 +79,7 @@ test.describe('ideas drawer', () => {
     await page.goto('/#/trip/t1/planner?ideas=1')
     await expect(drawer(page)).toBeVisible()
     await page.waitForTimeout(400)
-    await drawer(page).getByRole('button', { name: 'Close plan drawer' }).click()
+    await drawer(page).getByRole('button', { name: 'Close ideas' }).click()
     await expect(drawer(page)).toHaveCount(0)
   })
 })

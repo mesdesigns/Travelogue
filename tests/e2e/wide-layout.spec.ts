@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // Figma: desktop/trip view, desktop/planner and desktop/stamps (two-pane). In the desktop layout each trip tab shows a second pane
-// next to it instead of drawers: Today = to-dos, Planner = ideas, Stamps = conclude beside the progress and the days in columns.
+// next to it instead of drawers: Days = trip and to-dos (ideas in a docked panel), Stamps = conclude beside the progress and the days in columns.
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d) }
@@ -30,7 +30,7 @@ test.describe('desktop layout: two panes', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test.beforeEach(({}, info) => { test.skip(!/desktop/.test(info.project.name), 'mouse devices only') })
 
-  test('Today: the day is the main column on the left, ticket and to-dos stack in the right rail, tabs in the top bar instead of the dock', async ({ page }) => {
+  test('Days: the day is the main column on the left, ticket and to-dos stack in the right rail, tabs in the top bar instead of the dock', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1')
     const activity = (await page.getByRole('button', { name: /Coffee in Le Marais/ }).boundingBox())!
@@ -44,14 +44,14 @@ test.describe('desktop layout: two panes', () => {
     expect(tabs.y).toBeLessThan(56) // in the top bar
   })
 
-  test('Planner: ideas are a big bottom-docked drawer (no chip, no modal); adding and dragging work from it', async ({ page, browserName }) => {
+  test('Days: the ideas are a big bottom-docked drawer opened from the chip (no modal); adding and dragging work from it', async ({ page, browserName }) => {
     await seed(page)
-    await page.goto('/#/trip/t1/planner')
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Ideas, \d+ saved$/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Close plan drawer' })).toHaveCount(0) // no drawer on wide screens
-
-    await expect(page.getByTestId('ideas-toggle')).toHaveAttribute('aria-expanded', 'true') // the old planner address opens edit mode with the drawer up
+    await page.goto('/#/trip/t1')
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toHaveCount(0) // calm by default
+    await page.getByTestId('ideas-chip').click()
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Close ideas' })).toHaveCount(0) // no phone grab handle on wide screens
+    await expect(page.getByTestId('ideas-panel')).toBeVisible()
     await page.getByLabel('What do you want to do?').fill('Seine river cruise')
     await page.getByRole('button', { name: 'Save as idea' }).click()
     await expect.poll(async () => (await stored(page)).ideas.length).toBe(2)
@@ -64,7 +64,7 @@ test.describe('desktop layout: two panes', () => {
     await page.mouse.move(c.x + 20, c.y + 20)
     await page.mouse.down()
     await page.mouse.move(c.x - 40, c.y + 40, { steps: 4 })
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible() // the pane stays put while dragging
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible() // the pane stays put while dragging
     await page.mouse.move(d.x + 20, d.y + 20, { steps: 8 })
     await page.mouse.up()
     const t = await stored(page)
@@ -78,22 +78,11 @@ test.describe('desktop layout: two panes', () => {
     await page.mouse.down()
     await page.mouse.move(p.x + 50, p.y - 20, { steps: 3 })
     await expect(page.getByTestId('ideas-tray')).toHaveCount(0)
-    await page.mouse.move(pane.x + pane.width / 2, pane.y + 30, { steps: 8 })
+    await page.mouse.move(pane.x + pane.width / 2, pane.y + pane.height - 24, { steps: 8 }) // the bar it sinks to
     await page.mouse.up()
     const t2 = await stored(page)
     expect(t2.activities.map((a: { title: string }) => a.title)).not.toContain('Louvre highlights')
     expect(t2.ideas.map((i: { title: string }) => i.title)).toContain('Louvre highlights')
-  })
-
-  test('Edit swaps the right rail to the ideas panel, and the N key lands in the ideas field', async ({ page }) => {
-    await seed(page)
-    await page.goto('/#/trip/t1')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
-    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
-    await page.getByTestId('toggle-edit').click()
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
-    await page.getByTestId('toggle-edit').click()
-    await expect(page.getByRole('region', { name: 'Plan' })).toHaveCount(0)
   })
 
   test('Stamps: the days are one main column, progress and conclude stack in the right rail', async ({ page }) => {
@@ -132,13 +121,12 @@ test.describe('tablet layout: the idea drawer is the phone bottom sheet, a bit b
       localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips: [t], selectedId: 't1' }))
     }, TRIP)
     await page.goto('/#/trip/t1')
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'view')
     await expect(page.getByTestId('ideas-panel')).toHaveCount(0)
     await page.getByTestId('ideas-chip').click()
-    const sheet = page.getByRole('region', { name: 'Plan', exact: true })
+    const sheet = page.getByRole('region', { name: 'Ideas', exact: true })
     await expect(sheet).toBeVisible()
     await expect(page.getByTestId('ideas-panel')).toHaveCount(0) // not the docked desktop drawer
-    await expect(page.getByRole('button', { name: 'Close plan drawer' })).toBeVisible() // the phone grab handle
+    await expect(page.getByRole('button', { name: 'Close ideas' })).toBeVisible() // the phone grab handle
     const box = (await sheet.boundingBox())!
     expect(box.width).toBeGreaterThan(560) // bigger than the 480px phone sheet
     expect(box.width).toBeLessThan(760)

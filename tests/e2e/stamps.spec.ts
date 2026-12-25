@@ -37,31 +37,36 @@ const MULTI = {
 }
 
 test.describe('stamps by day', () => {
-  test('today is open, earlier days are collapsed catch-up lists, later days are grayed and cannot be stamped', async ({ page }) => {
+  test('every day is a plain list in date order: past and today can be stamped, later days are grayed', async ({ page }) => {
     await seed(page, MULTI)
     await page.goto('/#/trip/t1/stamps')
-    await expect(ticket(page, 'Today brunch')).toBeEnabled()
-    // earlier days: collapsed, newest first, each with its own toggle
-    const earlier = page.getByRole('group', { name: /Earlier days/ })
-    const summaries = earlier.locator('summary')
-    await expect(summaries).toHaveCount(2)
-    await expect(summaries.nth(0)).toContainText('Sunday, 3 January')
-    await expect(summaries.nth(1)).toContainText('Saturday, 2 January')
-    await expect(ticket(page, 'Forgot the park')).toBeHidden()
-    await summaries.nth(0).click()
-    await expect(ticket(page, 'Forgot the park')).toBeEnabled()
-    // later days: visible, disabled, with the reason written out
+    await expect(page.getByRole('group', { name: /Earlier days/ })).toHaveCount(0)
+    await expect(page.locator('main summary')).toHaveCount(0) // nothing is folded away
+    for (const title of ['Forgot the market', 'Forgot the park', 'Today brunch']) await expect(ticket(page, title)).toBeEnabled()
+    const headings = await page.getByRole('main').getByRole('heading', { name: /January/ }).allTextContents()
+    expect(headings.map((h) => h.trim())).toEqual(['Saturday, 2 January', 'Sunday, 3 January', 'Monday, 4 January', 'Tuesday, 5 January', 'Wednesday, 6 January'])
     await expect(page.getByText('You can stamp these on the day.')).toBeVisible()
     await expect(ticket(page, 'Tomorrow tower')).toBeDisabled()
     await expect(ticket(page, 'Last day lunch')).toBeDisabled()
   })
 
-  test('a forgotten activity from an earlier day can still be stamped', async ({ page }) => {
+  test('a forgotten activity from an earlier day can be stamped, and unstamped, right on its day', async ({ page }) => {
     await seed(page, MULTI)
     await page.goto('/#/trip/t1/stamps')
-    await page.getByRole('group', { name: /Earlier days/ }).locator('summary').nth(1).click()
     await ticket(page, 'Forgot the market').click()
     await expect.poll(async () => (await stored(page)).activities[0].done).toBe(true)
+    await page.waitForTimeout(1500)
+    await expect(ticket(page, 'Forgot the market')).toHaveAttribute('aria-pressed', 'true')
+    await ticket(page, 'Forgot the market').click()
+    await expect.poll(async () => (await stored(page)).activities[0].done).toBe(false)
+  })
+
+  test('far into a long trip, today is brought into view', async ({ page }) => {
+    const activities = Array.from({ length: 12 }, (_, i) => ({ id: `x${i}`, title: `Thing ${i}`, date: `2027-01-0${2 + Math.floor(i / 3)}`, category: 'food', done: false }))
+    await page.setViewportSize({ width: 375, height: 560 })
+    await seed(page, { ...MULTI, activities }, new Date(2027, 0, 5, 12))
+    await page.goto('/#/trip/t1/stamps')
+    await expect(page.getByRole('heading', { name: 'Tuesday, 5 January' })).toBeInViewport()
   })
 
   test('a future activity stays unstamped even when forced', async ({ page }) => {
@@ -75,20 +80,19 @@ test.describe('stamps by day', () => {
   test('before the trip every day is grayed', async ({ page }) => {
     await seed(page, MULTI, new Date(2026, 11, 20, 12))
     await page.goto('/#/trip/t1/stamps')
-    await expect(page.getByRole('group', { name: /Earlier days/ })).toHaveCount(0)
     for (const title of ['Forgot the market', 'Today brunch', 'Last day lunch']) await expect(ticket(page, title)).toBeDisabled()
   })
 
-  test('after the trip every day is an earlier day, still open for catch-up', async ({ page }) => {
+  test('after the trip every day is still open for catch-up', async ({ page }) => {
     await seed(page, MULTI, new Date(2027, 1, 1, 12))
     await page.goto('/#/trip/t1/stamps')
-    await expect(page.getByRole('group', { name: /Earlier days/ }).locator('summary')).toHaveCount(5)
+    for (const title of ['Forgot the market', 'Today brunch', 'Last day lunch']) await expect(ticket(page, title)).toBeEnabled()
     await expect(page.getByText('You can stamp these on the day.')).toHaveCount(0)
   })
 })
 
 test.describe('stamps screen', () => {
-  test('lists planned activities per day with progress and hides already stamped ones in a section', async ({ page }) => {
+  test('lists planned activities per day with progress; stamped ones stay on their day', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/stamps')
     await expect(page.getByRole('heading', { name: 'Stamps' })).toBeVisible()
@@ -96,31 +100,27 @@ test.describe('stamps screen', () => {
     await expect(page.getByRole('heading', { name: 'Monday, 4 January' })).toBeVisible()
     await expect(page.getByText('2nd day').first()).toBeVisible()
     await expect(ticket(page, 'Coffee in Le Marais')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByText('Stamped (1)')).toBeVisible()
+    await expect(ticket(page, 'Already stamped')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('navigation', { name: 'Trip navigation' })).toBeVisible()
   })
 
-  test('tapping stamps at once, shows Undo, and undo restores the ticket', async ({ page }) => {
+  test('tapping stamps at once, and the ticket stays where it is with its stamp; a second tap takes it off, with Undo', async ({ page }) => {
     await seed(page)
     await page.goto('/#/trip/t1/stamps')
-    await ticket(page, 'Coffee in Le Marais').click()
+    const t = ticket(page, 'Coffee in Le Marais')
+    const pageY = () => t.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY))
+    const before = await pageY()
+    await t.click()
     await expect.poll(async () => (await stored(page)).activities[0].done).toBe(true)
-    const undo = page.getByRole('button', { name: 'Undo stamp for Coffee in Le Marais' })
-    await expect(undo).toBeVisible({ timeout: 2500 })
     await expect(page.getByRole('status').filter({ hasText: 'Stamped: Coffee in Le Marais' })).toHaveCount(1)
-    await undo.click()
-    await expect.poll(async () => (await stored(page)).activities[0].done).toBe(false)
-    await expect(ticket(page, 'Coffee in Le Marais')).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  test('a stamped ticket leaves the list and moves to the stamped section; progress updates', async ({ page }) => {
-    await seed(page)
-    await page.goto('/#/trip/t1/stamps')
-    await ticket(page, 'Place des Vosges').click()
     await expect(page.getByText('2 of 4 activities stamped')).toBeVisible()
-    await expect(page.getByText('Stamped (1)')).toBeVisible() // still animating: not yet in the section
-    await expect(page.getByText('Stamped (2)')).toBeVisible({ timeout: 6000 })
-    await expect(page.locator('[data-stamp-ticket][data-phase="done"]')).toHaveCount(0)
+    await page.waitForTimeout(2000)
+    await expect(t).toHaveAttribute('aria-pressed', 'true')
+    expect(await pageY()).toBe(before)
+    await t.click()
+    await expect.poll(async () => (await stored(page)).activities[0].done).toBe(false)
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect.poll(async () => (await stored(page)).activities[0].done).toBe(true)
   })
 
   test('works with the keyboard (Space) and exposes aria-pressed', async ({ page }) => {
@@ -150,23 +150,66 @@ test.describe('stamps screen', () => {
     await expect.poll(async () => (await stored(page)).activities[0].done).toBe(false)
   })
 
-  test('reduced motion skips the animation and goes straight to the undo bar', async ({ page }) => {
+  const running = (page: Page) => page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter((n) => n?.startsWith('stamp-')))
+
+  test('the stamp is a detailed mark: place, day and month, big enough to read', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/trip/t1/stamps')
+    const done = ticket(page, 'Already stamped')
+    const mark = done.getByTestId('stamp-mark')
+    await expect(mark).toContainText('PARIS')
+    await expect(mark).toContainText('4')
+    await expect(mark).toContainText('JAN')
+    expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(64)
+    await expect(ticket(page, 'Coffee in Le Marais').getByTestId('stamp-mark')).toBeHidden()
+    expect(await running(page)).toEqual([]) // an old stamp does not slam again
+  })
+
+  test('the lettering sits inside the shape: between the middle circle and the inner outline, never across a line', async ({ page }) => {
+    await seed(page, { ...TRIP, destination: 'Copenhagen' }) // ten letters: about the longest name before the code is used
+    await page.goto('/#/trip/t1/stamps')
+    const bad = await ticket(page, 'Already stamped').getByTestId('stamp-mark').evaluate((root) => {
+      const svg = root.querySelector('svg')!
+      const inner = svg.querySelector<SVGPathElement>('[data-ring=inner]')!
+      const toInner = inner.transform.baseVal.consolidate()!.matrix, group = (inner.parentNode as SVGGElement).transform.baseVal.consolidate()!.matrix
+      const back = group.multiply(toInner).inverse()
+      const circle = svg.querySelector('circle')!.r.baseVal.value
+      const out: string[] = []
+      for (const text of svg.querySelectorAll('text')) {
+        const size = parseFloat(text.getAttribute('font-size')!), cap = size * 0.72
+        for (let i = 0; i < text.getNumberOfChars(); i++) {
+          const a = text.getStartPositionOfChar(i), b = text.getEndPositionOfChar(i), turn = (text.getRotationOfChar(i) * Math.PI) / 180
+          const curved = !!text.querySelector('textPath')
+          for (const p of [a, b]) for (const h of [0, cap]) {
+            const pt = new DOMPoint(p.x + Math.sin(turn) * h, p.y - Math.cos(turn) * h)
+            const where = `${text.textContent}[${i}]`
+            if (!inner.isPointInFill(pt.matrixTransform(back))) out.push(`${where} crosses the outline`)
+            if (curved && Math.hypot(pt.x - 50, pt.y - 50) < circle + 0.5) out.push(`${where} crosses the circle`)
+          }
+        }
+      }
+      return [...new Set(out)]
+    })
+    expect(bad).toEqual([])
+  })
+
+  test('stamping slams the stamp down, jolts the ticket and splashes ink, then comes to rest', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/trip/t1/stamps')
+    await ticket(page, 'Coffee in Le Marais').click()
+    await expect.poll(async () => [...new Set(await running(page))].sort()).toEqual(['stamp-jolt', 'stamp-slam', 'stamp-splat'])
+    await expect.poll(() => running(page), { timeout: 3000 }).toEqual([])
+    await expect(ticket(page, 'Coffee in Le Marais').getByTestId('stamp-mark')).toBeVisible()
+  })
+
+  test('reduced motion puts the stamp on without the animation', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await seed(page)
     await page.goto('/#/trip/t1/stamps')
     await ticket(page, 'Coffee in Le Marais').click()
-    await expect(page.locator('[data-stamp-ticket][data-phase="gone"]')).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Undo stamp for Coffee in Le Marais' })).toBeVisible()
-  })
-
-  test('a stamped ticket can be un-stamped later with an undoable toast', async ({ page }) => {
-    await seed(page)
-    await page.goto('/#/trip/t1/stamps')
-    await page.getByText('Stamped (1)').click()
-    await page.locator('details button[aria-pressed="true"]', { hasText: 'Already stamped' }).click()
-    await expect.poll(async () => (await stored(page)).activities[3].done).toBe(false)
-    await page.getByRole('button', { name: 'Undo', exact: true }).click()
-    await expect.poll(async () => (await stored(page)).activities[3].done).toBe(true)
+    await expect(ticket(page, 'Coffee in Le Marais')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('[data-stamp-ticket][data-phase="stamp"]')).toHaveCount(0)
+    expect(await running(page)).toEqual([])
   })
 
   test('there is no add-activity button here: activities are only added on Today', async ({ page }) => {

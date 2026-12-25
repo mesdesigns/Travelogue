@@ -95,14 +95,14 @@ GitHub Pages under any sub-path), vue-i18n (English only for now, strings per ar
 - Editing a to-do: white card with an even inset ring + save button (`TodoItem`). The global `:focus-visible` outline beats Tailwind's `outline-none`, so use an inline `style="outline: none"` where a field draws its own ring.
 - The You passport card has three pages: map, what you do, your travels (the bookshelf is gone). The phone Home has no "Continue" banner.
 
-## Days screen: Today + Planner merged (EXPERIMENT, branch `experiment/merged-days`)
-Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, and the per-tab dock shortcuts.
-- Two trip tabs: **Days** and **Stamps** (`days` / `stamps` routes). `/trip/:id/planner` redirects to `days?edit=1`; saved places with tab `today`/`planner` map to `days`. Stamping stays in Stamps only.
-- `views/DaysView.vue` has two modes on one screen: **view** (old Today: calm list grouped by part of the day, nothing draggable) and **edit** (old Planner: drop zones, drag, Ideas drawer on phones / `IdeasPanel` on wide layouts). The round pencil / check button (`data-testid="toggle-edit"`, labelled Edit / Done) switches; `data-mode` on `[data-testid=days-view]` says which.
-- The mode a visit opens in comes from `opensInEditMode` (`utils/planner.ts`, unit tested): before the trip or no dates = edit, during and after = view. Decided once on entry, never flipped live; the button always wins. `?edit=1` / `?ideas=1` (also while already on Days) switch to edit; Done removes them from the address.
-- Same layout in both modes so nothing jumps: `TripStrip` (slim trip row + accommodation icon) on every layout, the dial, the Ideas chip on phones (from view mode it enters edit and opens the drawer). Wide layouts stack the `IdeasPanel` under the strip in edit mode; to-dos sit in the same place in both.
-- Dock shortcut and desktop `N` follow the mode: view = add activity, edit = ideas (`daysMode` in `composables/useTripNav.ts` lets the dock name it). Desktop keys: `1` Days, `2` Stamps.
-- e2e: `tests/e2e/days.spec.ts` (mode defaults, no-jump measurement, shortcut label); the old today/planner specs were adapted, not dropped.
+## Days screen: one quest log, no modes (EXPERIMENT)
+Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, per-tab dock shortcuts and an Edit/Done button.
+- Two trip tabs: **Days** and **Stamps**. `/trip/:id/planner` redirects to `days`. Stamping stays in Stamps only.
+- `views/DaysView.vue` is one screen on every layout: Morning / Afternoon / Evening on one thread (`QuestItem`), only the next activity marked "Next". Tap a line to edit; its sheet has "Move" (then tap where it should go); hold or mouse-drag to pick it up; "+" on a part of the day opens `SlotSheet`. A line just added or moved glows briefly (`.quest-landed`).
+- Ideas tray: the pocket beside the plan. Opened by the chip, the dock shortcut, desktop `N` or `?ideas=1`; `IdeasDrawer` (phone, tablet) / `IdeasPanel` (desktop). It must not hide the day: small, light (paper, not dark), taps outside do not close it, the day scrolls up clear of it. Tap an idea = pick it up, then "Put here" sits where "+" was on each part (no layout shift); "Details" opens the idea sheet. While anything is dragged the tray sinks to its top line, which is also the "keep as idea" drop spot (the separate bottom tray shows only when the ideas are closed). Test: `tests/e2e/ideas-tray.spec.ts`.
+- Trip row: `SlimTripRow` (ticket + accommodation) on phone and tablet, `TripCover` + accommodation link in the desktop rail. Wide layouts keep the day in the main column, trip and to-dos beside it.
+- e2e: `tests/e2e/quest-log.spec.ts` (phone, tablet, desktop), `days.spec.ts`, `days-desktop.spec.ts`.
+
 ## Live data safety (the designer, Dec 2026)
 - Real users' data (trips, activities, stamps, booklets, to-dos, pool ideas, settings, profile picture) lives in localStorage keys `travelogue-v2-*` and in the cloud copy. It must survive every change, including big rewrites.
 - Never rename or re-version a storage key, change the persisted shape (`Persisted` in `stores/trips.ts`, settings, backup format), or alter sync/merge rules without (1) a migration that reads the old shape and keeps every field, (2) a unit test with an old-shape fixture, and (3) a visible warning to the designer in the reply BEFORE doing it: "DATA-LOSS RISK: ...".
@@ -120,3 +120,10 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, and 
 - Sandbox = the old demo, same isolation: `utils/mode.ts` (`isSandbox`, `sandboxKind`, `enterSandbox('sample'|'empty')`, `leaveSandbox`, `resetSandbox`). Storage keys keep the `-demo` suffix and `travelogue-v2-mode` is `demo` (sample trips) or `demo-empty` (blank, to try onboarding/empty states). Cloud, session and reminders are off. `SandboxBadge` shows on every screen with a one-tap exit.
 - An empty sandbox is never seeded, not even by the dev server's mock data.
 - e2e: `tests/e2e/developer-mode.spec.ts`. `playwright.config` reuses whatever is on :4173, which can be another worktree's server: use `BASE_URL` with your own `vite preview` port.
+
+## Days drag, Stamps list, drawer colors (experiment)
+- While anything is dragged the day's thread fades out and each part of the day is its own block (`.quest-dragging` / `.quest-zone` in `style.css`, paint only).
+- Stamps is one list of all days in date order: stamped tickets stay on their day (tap again to take the stamp off, toast Undo). No "Earlier days" or "Stamped (n)" sections, no slide-away / inline Undo bar. Later days are grayed; today is scrolled into view if it would start out of sight.
+- The ideas drawer (tray, desktop panel, and the closed-state "Move to ideas" bar) is dark: `bg-ink` tray, `bg-accent` idea well, `bg-bg` cards; theme colors only.
+- Drag blocks share one anatomy: period icon in the time column, name, the time the drop would set (`dragTime`) on the right; outlines only (no white fill): a `line` ring at rest, a faint ink tint + ink ring when over. Empty parts are at least 72px.
+- Stamps: `StampMark` is an inked passport stamp (clover, place, "Been there", day + month; a tick for undated trips). Impact motion (`stamp-slam`, `stamp-jolt`, `stamp-splat` in `style.css`) runs only while a ticket's phase is not idle, so never with reduced motion or for old stamps.

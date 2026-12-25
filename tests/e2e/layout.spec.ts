@@ -50,9 +50,8 @@ test.describe('auto: the layout follows the device', () => {
     await expect(page.getByTestId('top-tabs').getByRole('link', { name: 'Days' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('dock')).toHaveCount(0) // the tabs live in the top bar
     await expect(page.getByTestId('top-tabs').getByRole('link')).toHaveCount(2)
-    await page.evaluate(() => { location.hash = '#/trip/t1?edit=1' }) // the old planner address: edit mode, which stacks the ideas panel in the right rail
-    await expect(page.getByTestId('days-view')).toHaveAttribute('data-mode', 'edit')
-    await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+    await page.evaluate(() => { location.hash = '#/trip/t1?ideas=1' }) // ideas asked for by address: the docked panel comes up
+    await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
   })
 
   test('medium window: a roomier single column, dock, no sidebar', async ({ page }) => {

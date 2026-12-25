@@ -27,7 +27,7 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Plan' })
+    const drawer = page.getByRole('region', { name: 'Ideas', exact: true })
     await drawer.getByLabel('What do you want to do?').fill('Go to "Musée d’Orsay" at 17:30')
     await expect(drawer.getByTestId('idea-preview')).toHaveText('Adds: Musée d’Orsay · Sights & culture · Evening 17:30')
     await expect(drawer.getByRole('radio', { name: 'Sights & culture' })).toHaveAttribute('aria-checked', 'true')
@@ -37,6 +37,7 @@ test.describe('natural language ideas and tags', () => {
 
     // planning it keeps the time, so it lands in the evening
     await drawer.getByRole('button', { name: /Musée d’Orsay/ }).click()
+    await drawer.getByRole('button', { name: 'Details' }).click()
     const sheet = page.getByRole('dialog', { name: 'Plan this idea' })
     await expect(sheet.getByRole('spinbutton', { name: 'Hour' })).toHaveAttribute('aria-valuetext', '17:30')
     await expect(sheet.getByRole('button', { name: 'Evening' })).toHaveAttribute('aria-pressed', 'true')
@@ -49,7 +50,7 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const drawer = page.getByRole('region', { name: 'Plan' })
+    const drawer = page.getByRole('region', { name: 'Ideas', exact: true })
     await drawer.getByLabel('What do you want to do?').fill('Louvre')
     await expect(drawer.getByTestId('idea-preview')).toHaveCount(0)
     await drawer.getByRole('button', { name: 'Save as idea' }).click()
@@ -67,7 +68,8 @@ test.describe('natural language ideas and tags', () => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1/planner')
     await openIdeas(page)
-    const labels = await page.getByRole('region', { name: 'Plan' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    await page.getByLabel('What do you want to do?').focus() // the tags come with writing
+    const labels = await page.getByRole('region', { name: 'Ideas', exact: true }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
     expect(labels).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
   })
 })
@@ -107,8 +109,6 @@ test.describe('empty states are dotted', () => {
   test('today, planner, stamps, home and manage trips', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1')
-    await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
-    await page.getByTestId('toggle-edit').click() // the other mode of the same screen
     await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
     await page.goto('/#/trip/t1/stamps')
     await expect(dotted(page, 'Nothing to stamp yet')).toHaveCSS('border-top-style', 'dashed')

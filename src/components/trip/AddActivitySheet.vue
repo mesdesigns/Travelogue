@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { parseLink } from '@/utils/links'
-import { PhCamera, PhImage, PhLightbulb, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowsDownUp, PhCamera, PhImage, PhLightbulb, PhTrash } from '@phosphor-icons/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -19,8 +19,8 @@ import { canStoreExtra, fileToCoverDataURL, ImageError, PHOTO_MAX_EDGE, PHOTO_QU
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
 // The day strip doubles as the keyboard / screen-reader alternative to dragging.
-const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string; defaultTime?: string; pull?: number }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ open: boolean; tripId: string; mode: 'add' | 'edit' | 'idea'; activityId?: string; ideaId?: string; defaultDate?: string; defaultTime?: string; pull?: number; movable?: boolean }>()
+const emit = defineEmits<{ close: []; move: [id: string] }>()
 const { t, locale } = useI18n()
 const store = useTripsStore()
 const toast = useToastStore()
@@ -122,7 +122,13 @@ function remove() {
 <template>
   <BottomSheet :open="open" :title="sheetTitle" :pull="pull" @close="emit('close')">
     <form class="flex flex-col gap-6 pb-2" novalidate @submit.prevent="submit">
-      <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ sheetTitle }}</h2>
+      <!-- Move sits beside the title: the form is long, and moving is the thing you most often came for. -->
+      <div class="flex min-h-11 items-center justify-between gap-3">
+        <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ sheetTitle }}</h2>
+        <button v-if="movable && mode === 'edit' && existing" type="button" data-testid="activity-move" class="press flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card-deep px-4 text-sm font-medium text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink" @click="emit('move', existing.id)">
+          <PhArrowsDownUp :size="18" aria-hidden="true" />{{ t('days.move.action') }}
+        </button>
+      </div>
 
       <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
 

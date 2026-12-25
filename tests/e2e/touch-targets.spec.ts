@@ -42,7 +42,7 @@ async function offenders(page: Page) {
 }
 
 const screens: Array<[string, string]> = [
-  ['home', '/'], ['days', '/trip/t1'], ['days, edit', '/trip/t1?edit=1'], ['days, ideas', '/trip/t1?ideas=1'], ['stamps', '/trip/t1/stamps'],
+  ['home', '/'], ['days', '/trip/t1'], ['days, ideas', '/trip/t1?ideas=1'], ['stamps', '/trip/t1/stamps'],
   ['booklet create', '/trip/t3/booklet/new'], ['booklet', '/trip/t2/booklet'],
   ['settings', '/settings'], ['accessibility', '/settings/accessibility'], ['language', '/settings/language'], ['reminders', '/settings/reminders'],
   ['manage trips', '/settings/trips'], ['privacy', '/settings/privacy'], ['wipe', '/settings/privacy/wipe'], ['help', '/settings/help'], ['about', '/settings/about'],

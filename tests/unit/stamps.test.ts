@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useTripsStore } from '@/stores/trips'
 import type { Activity } from '@/types'
 import {
-  canStampOn, firstPhase, formatDayLabel, groupByDay, splitByStampDay, ordinalKey, resolveTap, sortActivities, stampProgress,
+  canStampOn, firstPhase, formatDayLabel, groupByDay, ordinalKey, resolveTap, sortActivities, stampProgress,
   STAMP_STEPS, STAMP_TAP_GUARD_MS,
 } from '@/utils/stamps'
 
@@ -12,12 +12,9 @@ const act = (id: string, date: string, over: Partial<Activity> = {}): Activity =
 })
 
 describe('stamp state machine', () => {
-  it('walks stamp -> pulse -> cut -> gone -> done with the Figma delays, then stops', () => {
-    const seq: string[] = []
-    let p: keyof typeof STAMP_STEPS = 'stamp'
-    while (STAMP_STEPS[p]) { seq.push(`${p}:${STAMP_STEPS[p]!.delay}`); p = STAMP_STEPS[p]!.next }
-    expect(seq).toEqual(['stamp:300', 'pulse:300', 'cut:350', 'gone:3000'])
-    expect(p).toBe('done')
+  it('walks stamp -> pulse -> idle with the Figma delays, then stops', () => {
+    expect(STAMP_STEPS.stamp).toEqual({ next: 'pulse', delay: 300 })
+    expect(STAMP_STEPS.pulse).toEqual({ next: 'idle', delay: 350 })
     expect(STAMP_STEPS.idle).toBeNull()
   })
   it('stamps an unstamped idle ticket and unstamps a stamped idle one', () => {
@@ -27,15 +24,11 @@ describe('stamp state machine', () => {
   it('ignores a double tap right after stamping, then lets a tap undo while animating', () => {
     expect(resolveTap('stamp', true, STAMP_TAP_GUARD_MS - 1)).toBe('ignore')
     expect(resolveTap('pulse', true, STAMP_TAP_GUARD_MS)).toBe('undo')
-    expect(resolveTap('cut', true, 1000)).toBe('undo')
   })
-  it('does not react to taps once the ticket is gone or done', () => {
-    expect(resolveTap('gone', true, 5000)).toBe('ignore')
-    expect(resolveTap('done', true, 5000)).toBe('ignore')
-  })
-  it('skips the animation with reduced motion', () => {
-    expect(firstPhase(true)).toBe('gone')
-    expect(firstPhase(false)).toBe('stamp')
+  it('guards the double tap without the animation too (reduced motion)', () => {
+    expect(firstPhase(true)).toBe('idle')
+    expect(resolveTap('idle', true, STAMP_TAP_GUARD_MS - 1)).toBe('ignore')
+    expect(resolveTap('idle', true, STAMP_TAP_GUARD_MS)).toBe('unstamp')
   })
 })
 
@@ -72,21 +65,6 @@ describe('stamping only happens on or after the day', () => {
     expect(canStampOn('2027-01-03', '2027-01-04')).toBe(true)
     expect(canStampOn('2027-01-04', '2027-01-04')).toBe(true)
     expect(canStampOn('2027-01-05', '2027-01-04')).toBe(false)
-  })
-  it('splits day groups into today, earlier (newest first) and upcoming (soonest first)', () => {
-    const trip = { start: '2027-01-01', end: '2027-01-06' }
-    const groups = groupByDay(trip, [act('a', '2027-01-01'), act('b', '2027-01-02'), act('c', '2027-01-04'), act('d', '2027-01-05'), act('e', '2027-01-06')])
-    const s = splitByStampDay(groups, '2027-01-04')
-    expect(s.today?.date).toBe('2027-01-04')
-    expect(s.earlier.map((g) => g.date)).toEqual(['2027-01-02', '2027-01-01'])
-    expect(s.upcoming.map((g) => g.date)).toEqual(['2027-01-05', '2027-01-06'])
-  })
-  it('before the trip everything is upcoming; after it everything is earlier', () => {
-    const trip = { start: '2027-01-03', end: '2027-01-04' }
-    const groups = groupByDay(trip, [act('a', '2027-01-03'), act('b', '2027-01-04')])
-    expect(splitByStampDay(groups, '2027-01-01')).toMatchObject({ today: undefined, earlier: [], upcoming: [{ date: '2027-01-03' }, { date: '2027-01-04' }] })
-    const after = splitByStampDay(groups, '2027-02-01')
-    expect(after.today).toBeUndefined(); expect(after.upcoming).toEqual([]); expect(after.earlier.map((g) => g.date)).toEqual(['2027-01-04', '2027-01-03'])
   })
 })
 
