@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTripsStore } from '@/stores/trips'
+import { usePhotosStore } from '@/stores/photos'
 import { travelStats } from '@/utils/travelStats'
 import { todayISO } from '@/utils/dates'
 import { CATEGORY_COLORS } from '@/utils/categories'
@@ -9,8 +10,9 @@ import { CATEGORY_COLORS } from '@/utils/categories'
 // "Your travels", the fourth page of the passport card: counted from the trips on this device (live trips and booklets).
 const { t } = useI18n()
 const store = useTripsStore()
+const photos = usePhotosStore()
 const id = useId()
-const stats = computed(() => travelStats(store.trips, todayISO()))
+const stats = computed(() => travelStats(store.trips, todayISO(), (id) => photos.byActivity.has(id)))
 const tiles = computed(() => [
   { key: 'trips', value: stats.value.trips, label: t('you.stats.trips') },
   { key: 'places', value: stats.value.places, label: t('you.stats.places') },

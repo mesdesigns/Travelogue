@@ -60,6 +60,9 @@ test.describe('profile picture upload', () => {
     expect([px.w, px.h]).toEqual([256, 256])
     expect(px.data[2]).toBeGreaterThan(150); expect(px.data[0]).toBeLessThan(80)
 
+    // "Profile picture updated" lies over Done for a few seconds and stays while the mouse rests on it: move away and let it go
+    await page.mouse.move(0, 0)
+    await expect(page.locator('[data-toast]')).toHaveCount(0, { timeout: 10_000 })
     await sheet.getByRole('button', { name: 'Done' }).click()
     await page.reload()
     await expect(page.getByTestId('avatar-button').locator('[data-testid=avatar-image]').first()).toHaveAttribute('href', /^data:image\/jpeg/)

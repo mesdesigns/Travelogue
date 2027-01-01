@@ -18,6 +18,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The browser tests are split over parallel runners (the slow part); each runs a quarter of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,15 +30,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Unit tests and the type check only need to run once.
       - run: npm test
+        if: matrix.shard == 1
       - run: npm run build
+        if: matrix.shard == 1
       - run: npx playwright install --with-deps
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       # Playwright keeps a trace (and error context) for every failed test in test-results/; without this they vanish with the runner.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore

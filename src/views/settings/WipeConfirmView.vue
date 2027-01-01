@@ -11,6 +11,7 @@ import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
 import { useBackup } from '@/components/settings/useBackup'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
+import { usePhotosStore } from '@/stores/photos'
 import type { PoolIdea, Trip } from '@/types'
 
 // Figma: wipe-confirm. Holding the button wipes everything and returns to privacy-data with an undo toast.
@@ -18,6 +19,8 @@ const { t } = useI18n()
 const router = useRouter()
 const trips = useTripsStore()
 const toast = useToastStore()
+const photos = usePhotosStore()
+void photos.load()
 const { exportData } = useBackup()
 const typed = ref(false)
 
@@ -27,7 +30,9 @@ function wipe() {
   const poolSnapshot = JSON.parse(JSON.stringify(trips.pool)) as PoolIdea[]
   const selected = trips.selectedId
   trips.wipeAll()
-  toast.show(t('settings.privacy.wiped'), { undo: () => { trips.replaceAll(snapshot, poolSnapshot); if (selected) trips.select(selected) }, duration: 8000 })
+  const ids = photos.live().map((p) => p.id)
+  const forget = setTimeout(() => void photos.forget(ids), 8500) // once Undo is gone
+  toast.show(t('settings.privacy.wiped'), { undo: () => { clearTimeout(forget); trips.replaceAll(snapshot, poolSnapshot); if (selected) trips.select(selected) }, duration: 8000 })
   router.replace('/settings/privacy')
 }
 </script>

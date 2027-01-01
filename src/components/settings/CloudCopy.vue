@@ -13,6 +13,7 @@ import { CLOUD_LIMIT_BYTES, type CloudSummary } from '@/services/supabase'
 import { noteSyncError } from '@/services/sync'
 import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
+import { usePhotosStore } from '@/stores/photos'
 import { buildBackup, deliverBackup, formatBytes, prefsFromSynced, serializeBackup, backupFileName } from '@/utils/backup'
 import { shortServer } from '@/utils/server'
 
@@ -21,6 +22,7 @@ import { shortServer } from '@/utils/server'
 const { t, locale } = useI18n()
 const settings = useSettingsStore()
 const toast = useToastStore()
+const photos = usePhotosStore()
 const router = useRouter()
 
 const summary = ref<CloudSummary | null>(null)
@@ -49,7 +51,9 @@ async function prepare() {
   try {
     const snap = await backend.getCloudSnapshot()
     if (!snap) { toast.show(t('settings.cloud.empty')); return }
-    prepared.value = { json: serializeBackup(buildBackup(snap.trips, prefsFromSynced(snap.settings), new Date(), snap.pool)), trips: snap.trips.length }
+    await photos.load()
+    const ids = new Set(snap.trips.map((tr) => tr.id))
+    prepared.value = { json: serializeBackup(buildBackup(snap.trips, prefsFromSynced(snap.settings), new Date(), snap.pool, photos.live().filter((p) => ids.has(p.tripId)))), trips: snap.trips.length }
   } catch { toast.show(t('settings.cloud.downloadFailed'), { duration: 6000 }) } finally { preparing.value = false }
 }
 function save() {

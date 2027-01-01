@@ -8,6 +8,7 @@ import { normalizeHex } from '@/utils/tripColor'
 import { sanitizeSynced, type SyncedSettings } from '@/utils/syncSettings'
 import { isValidPlace } from '@/utils/places'
 import { priceFields } from '@/utils/money'
+import type { PhotoRecord } from '@/utils/photoDb'
 
 /**
  * Export / import of all user data as one JSON file.
@@ -17,7 +18,7 @@ import { priceFields } from '@/utils/money'
 export const BACKUP_FORMAT = 1
 export const BACKUP_KEY = 'travelogue-v2-before-import'
 /** Files larger than this are refused before parsing (a phone would run out of memory). */
-export const MAX_BACKUP_CHARS = 50_000_000
+export const MAX_BACKUP_CHARS = 300_000_000 // photos are in the file too
 
 export type Prefs = Pick<SettingsState, 'textSize' | 'reduceMotion' | 'language' | 'distance' | 'temperature' | 'wheelSort' | 'customColors' | 'profile'> & { reminders: Partial<SettingsState['reminders']> }
 
@@ -28,6 +29,8 @@ export interface BackupFile {
   trips: Trip[]
   pool: PoolIdea[]
   prefs: Partial<Prefs>
+  /** Activity photos; left out when there are none (and by older versions). */
+  photos?: PhotoRecord[]
 }
 
 export type BackupError = 'empty' | 'too-large' | 'json' | 'shape' | 'version' | 'storage'
@@ -163,8 +166,15 @@ export function prefsFromSynced(s: SyncedSettings): Partial<Prefs> {
   return p
 }
 
-export function buildBackup(trips: Trip[], prefs: Partial<Prefs>, now = new Date(), pool: PoolIdea[] = []): BackupFile {
-  return { app: 'travelogue', format: BACKUP_FORMAT, exportedAt: now.toISOString(), trips: JSON.parse(JSON.stringify(trips)), pool: JSON.parse(JSON.stringify(pool)), prefs }
+export function buildBackup(trips: Trip[], prefs: Partial<Prefs>, now = new Date(), pool: PoolIdea[] = [], photos: PhotoRecord[] = []): BackupFile {
+  return { app: 'travelogue', format: BACKUP_FORMAT, exportedAt: now.toISOString(), trips: JSON.parse(JSON.stringify(trips)), pool: JSON.parse(JSON.stringify(pool)), prefs, ...(photos.length ? { photos: photos.map(({ id, tripId, activityId, addedAt, data }) => ({ id, tripId, activityId, addedAt, data })) } : {}) }
+}
+
+/** A damaged photo entry is left out, it does not fail the import. */
+function parsePhotos(raw: unknown): PhotoRecord[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((o) => (isObj(o) && isStr(o.id) && o.id && isStr(o.tripId) && isStr(o.activityId) && isNum(o.addedAt) && isStr(o.data) && o.data.startsWith('data:image/')
+    ? [{ id: o.id, tripId: o.tripId, activityId: o.activityId, addedAt: o.addedAt, data: o.data }] : []))
 }
 
 export const serializeBackup = (file: BackupFile): string => JSON.stringify(file, null, 2)
@@ -188,7 +198,8 @@ export function parseBackup(text: string): ParseResult {
     const trips = json.trips.map(parseTrip)
     need(new Set(trips.map((t) => t.id)).size === trips.length, 'duplicate trip ids')
     const pool = parsePool(json.pool)
-    return { ok: true, data: { app: 'travelogue', format: json.format, exportedAt: isStr(json.exportedAt) ? json.exportedAt : '', trips, pool, prefs: parsePrefs(json.prefs) } }
+    const photos = parsePhotos(json.photos)
+    return { ok: true, data: { app: 'travelogue', format: json.format, exportedAt: isStr(json.exportedAt) ? json.exportedAt : '', trips, pool, prefs: parsePrefs(json.prefs), ...(photos.length ? { photos } : {}) } }
   } catch (e) {
     if (e instanceof Invalid) return { ok: false, error: 'shape', detail: e.message }
     throw e
