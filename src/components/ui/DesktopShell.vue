@@ -62,7 +62,7 @@ useShortcuts(() => ({
           <span v-else class="truncate text-xs text-muted">{{ t('shell.profile') }}</span>
         </span>
       </RouterLink>
-      <h2 class="px-3 pb-2 font-display text-3xl leading-tight text-ink">{{ t('shell.settings') }}</h2>
+      <h2 class="px-3 pb-6 font-display text-3xl leading-tight text-ink">{{ t('shell.settings') }}</h2>
       <SettingsMenu pills />
     </div>
     <div class="flex min-h-dvh min-w-0 flex-1 flex-col"><slot /></div>

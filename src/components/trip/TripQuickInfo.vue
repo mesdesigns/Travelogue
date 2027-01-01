@@ -63,7 +63,7 @@ const linkRow = 'state flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4
         </div>
       </header>
 
-      <section class="flex flex-col gap-2" aria-labelledby="qi-next">
+      <section class="flex flex-col gap-3" aria-labelledby="qi-next">
         <h3 id="qi-next" class="text-xs text-[#494541]">{{ t('home.quick.next') }}</h3>
         <div v-if="next" class="flex flex-col gap-1 rounded-2xl bg-card px-4 py-3" data-testid="quick-next">
           <p class="text-base text-ink">{{ next.title }}</p>

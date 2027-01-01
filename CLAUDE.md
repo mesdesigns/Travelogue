@@ -137,6 +137,14 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, per-
 - `Activity` / `Idea` carry optional `price` + `currency` (ISO 4217), both or neither (`priceFields`). Currency defaults from the destination text (`utils/money.ts`; every name in `utils/places.ts` must resolve, a unit test checks it), can be changed per activity, and is stored with the price.
 - Anything that copies an activity into an idea or back (moves, undo, conclude, backup) must carry them.
 
+## Happening now (Jan 2027)
+- Home pins the trip being travelled today (`liveTrip` in `utils/planner.ts`) above the others (`HappeningNow` -> `NowTicket`); the wheel/coverflow then shows only the other trips (`TripWheel compact`). Inside a trip the ticket is the ordinary one (the designer chose Home only).
+- With something left today the pinned ticket grows a second line (`NextUp`: countdown only, name, Directions) on one continuous stub with `.punched` notches. Otherwise it is the plain slim ticket.
+- An activity stays "next" (Home ticket and the Days list) until 15 minutes after its start (`NEXT_HOLD_MINUTES`).
+- `utils/directions.ts`: the activity's link only if it is a map link, else a Google Maps search for "title, destination".
+- While a trip is running the app opens on Home, even with "Reopen where I left off" on (`router.ts`).
+- e2e: `tests/e2e/happening-now.spec.ts`. Specs that need a running trip in the wheel must expect it pinned instead.
+
 ## Activity photos (Jan 2027)
 - Any number per activity, both partners. Each photo is its own record: IndexedDB `travelogue-v2-photos` (`utils/photoDb.ts`, `stores/photos.ts`) and table `activity_photos` (`services/photoSync.ts`). Not in localStorage and not inside `Trip`, so trip merge rules never drop a picture. Never move them into the trip.
 - Merge: union per photo id, a delete wins (row kept, picture emptied). Wipe only forgets locally (`forget`), so the partner keeps theirs.

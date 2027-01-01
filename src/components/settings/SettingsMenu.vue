@@ -38,7 +38,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6" :class="pills && 'menu-pills'">
+  <div class="flex flex-col" :class="pills ? 'menu-pills gap-6' : 'gap-10'">
     <SettingsSection v-for="g in groups" :key="g.label" :label="g.label">
       <SettingsRow v-for="i in g.items" :key="i.text" :to="i.to" :caret="false" class="settings-menu-row">
         <template #icon><component :is="i.icon" :size="24" /></template>
@@ -52,6 +52,7 @@ const groups = computed<{ label: string; items: Item[] }[]>(() => [
 <style scoped>
 /* Desktop column (`pills`): rows are rounded tiles with no divider strokes. The current page is a card-deep tile, hover is a lighter tint of
    the same color, so stroke, fill and radius never fight. */
+.menu-pills .settings-menu-row { min-height: 3.25rem; }
 .menu-pills .settings-menu-row::after { opacity: 0; }
 .menu-pills .settings-menu-row.router-link-active { background-color: var(--color-card-deep); }
 @media (hover: hover) {

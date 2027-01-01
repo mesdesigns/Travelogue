@@ -1,3 +1,5 @@
+import { readClock } from '@/composables/useClock'
+import { liveTrip } from '@/utils/planner'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { useTripsStore } from '@/stores/trips'
@@ -59,7 +61,8 @@ let launched = false
 router.beforeEach((to) => {
   const settings = useSettingsStore()
   // Opening the app (not tapping "all trips") with no address: go back to the trip and tab you were on, if it is still a live trip.
-  if (!launched && to.name === 'home' && settings.state.onboarded && settings.state.reopenLast && !window.location.hash.replace('#', '').replace('/', '')) {
+  // Not while a trip is being travelled: then Home comes first, with that trip's ticket pinned.
+  if (!launched && to.name === 'home' && settings.state.onboarded && settings.state.reopenLast && !window.location.hash.replace('#', '').replace('/', '') && !liveTrip(useTripsStore().activeTrips, readClock())) {
     const last = loadJSON<{ id?: string; tab?: string } | null>(STORAGE_KEYS.lastPlace, null)
     const tab = last?.tab === 'today' || last?.tab === 'planner' ? 'days' : last?.tab // places saved before Days existed
     if (last?.id && TABS.includes(tab as TripTab) && useTripsStore().activeTrips.some((t) => t.id === last.id)) return { name: tab as TripTab, params: { id: last.id }, replace: true }

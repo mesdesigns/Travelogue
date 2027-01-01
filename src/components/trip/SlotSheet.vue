@@ -25,7 +25,7 @@ watch(() => props.open, (o) => { if (o) text.value = '' })
 
 <template>
   <BottomSheet :open="open" :title="title" @close="emit('close')">
-    <div class="flex flex-col gap-4 pb-2">
+    <div class="flex flex-col gap-6 pb-2">
       <div>
         <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ title }}</h2>
         <p class="mt-2 text-sm text-muted">{{ dayLabel }} · {{ hint }}</p>
@@ -44,7 +44,7 @@ watch(() => props.open, (o) => { if (o) text.value = '' })
       <p v-if="changed" class="-my-2 text-xs text-muted" role="status">{{ t('planner.drawer.preview', { idea: preview }) }}</p>
       <CategoryChips :model-value="finalCategory" icon-only @update:model-value="pick" />
 
-      <section v-if="ideas.length" class="flex flex-col gap-2" :aria-label="t('planner.drawer.list')">
+      <section v-if="ideas.length" class="flex flex-col gap-3" :aria-label="t('planner.drawer.list')">
         <h3 class="text-sm text-muted">{{ t('days.slot.ideas') }}</h3>
         <ul class="flex flex-col gap-2">
           <li v-for="i in ideas" :key="i.id">

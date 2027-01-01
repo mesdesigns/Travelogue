@@ -25,7 +25,7 @@ const id = useId()
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-1.5">
+  <div class="flex w-full flex-col gap-2">
     <label :for="id" :class="hideLabel ? 'sr-only' : tone === 'dark' ? 'text-sm text-on-dark' : 'text-sm text-muted'">{{ label }}</label>
     <div
       class="relative border transition-colors"

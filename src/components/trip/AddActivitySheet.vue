@@ -169,7 +169,7 @@ function remove() {
 
 <template>
   <BottomSheet :open="open" :title="sheetTitle" :pull="pull" @close="emit('close')">
-    <form class="flex flex-col gap-6 pb-2" novalidate @submit.prevent="submit">
+    <form class="flex flex-col gap-7 pb-2" novalidate @submit.prevent="submit">
       <!-- Move sits beside the title: the form is long, and moving is the thing you most often came for. -->
       <div class="flex min-h-11 items-center justify-between gap-3">
         <h2 class="font-display text-[1.75rem] leading-none text-ink">{{ sheetTitle }}</h2>
@@ -181,19 +181,19 @@ function remove() {
       <TextField v-model="title" :label="t('planner.sheet.titleLabel')" :placeholder="t('planner.sheet.titlePlaceholder')" :maxlength="80" :invalid="!!error" :error="error" />
 
       <!-- Every section is a label above its control, spaced the same: the sheet reads top to bottom as one column. -->
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <span id="sheet-category" class="text-sm text-muted">{{ t('planner.categoryLabel') }}</span>
         <CategoryChips v-model="category" wrap />
       </div>
 
-      <fieldset class="flex min-w-0 flex-col gap-1.5">
-        <legend class="mb-1.5 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
+      <fieldset class="flex min-w-0 flex-col gap-2">
+        <legend class="mb-2 text-sm text-muted">{{ t('planner.sheet.dayLabel') }}</legend>
         <div class="-mx-8 flex gap-2 overflow-x-auto px-8 pb-1 thin-scroll" role="group" :aria-label="t('planner.daysStrip')">
           <PlannerDayChip v-for="d in days" :key="d" :top="weekday(d)" :value="dayValue(d)" :selected="d === date" :label="full(d)" @click="date = d" />
         </div>
       </fieldset>
 
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <span class="text-sm text-muted">{{ t('planner.sheet.timeLabel') }}</span>
         <div class="rounded-2xl bg-card p-3 shadow-[inset_0_0_0_1px_var(--color-line)]"><TimePicker v-model="time" /></div>
       </div>
@@ -209,7 +209,7 @@ function remove() {
         :label="t('planner.sheet.linkLabel')" :placeholder="t('planner.sheet.linkPlaceholder')" :invalid="!!linkError" :error="linkError"
       />
 
-      <div class="flex flex-col gap-1.5" data-testid="photo-field">
+      <div class="flex flex-col gap-2" data-testid="photo-field">
         <span id="sheet-photo" class="text-sm text-muted">{{ t('planner.sheet.photoLabel') }}</span>
         <ul v-if="shown.length" class="grid grid-cols-3 gap-2" aria-labelledby="sheet-photo">
           <li v-for="(p, i) in shown" :key="p.key" class="relative" :class="large === p.key || shown.length === 1 ? 'col-span-3' : ''">
@@ -236,7 +236,7 @@ function remove() {
         <p v-else class="text-xs text-muted">{{ t('planner.sheet.photoHint') }}</p>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-3">
         <ActionButton type="submit" :busy="photoBusy || saving">{{ submitLabel }}</ActionButton>
         <ActionButton v-if="mode === 'edit' && existing && !existing.done" type="button" data-testid="activity-to-idea" @click="toIdea">
           <template #icon><PhLightbulb :size="24" /></template>{{ t('planner.sheet.toIdea') }}

@@ -11,7 +11,7 @@ const pct = computed(() => (props.used > 0 ? Math.max(2, Math.round(fraction.val
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-3 rounded-3xl bg-card-deep p-4">
+  <div class="flex w-full flex-col gap-4 rounded-3xl bg-card-deep p-5">
     <div class="flex items-center justify-between gap-3 text-sm">
       <p id="storage-title" class="font-medium text-ink">{{ t('settings.privacy.stored') }}</p>
       <p class="font-normal text-muted">{{ formatBytes(used) }}</p>

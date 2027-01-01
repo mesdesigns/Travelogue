@@ -7,7 +7,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 rounded-b-3xl bg-card p-4" data-testid="not-backed-up">
+  <div class="flex flex-col gap-4 rounded-b-3xl bg-card p-5" data-testid="not-backed-up">
     <div class="flex items-center gap-3">
       <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-card-deep text-ink" aria-hidden="true"><PhCloudSlash :size="22" /></span>
       <h2 class="min-w-0 flex-1 text-base text-ink">{{ t('settings.profile.notBackedUpTitle') }}</h2>
