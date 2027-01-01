@@ -5,6 +5,7 @@ vi.mock('@/services/config', () => ({ cloud: { url: 'https://x.test', anonKey: '
 import { syncPhotos } from '@/services/photoSync'
 import { signInOrUp } from '@/services/supabase'
 import { usePhotosStore } from '@/stores/photos'
+import { useTripsStore } from '@/stores/trips'
 import { clearPhotos } from '@/utils/photoDb'
 import { buildBackup, parseBackup, serializeBackup } from '@/utils/backup'
 
@@ -106,5 +107,19 @@ describe('photos in backups', () => {
     const anna = await device('anna'); await anna.add('t1', 'a1', [img('BBBB')])
     await anna.restore([photo])
     expect(srcs(anna)).toEqual([img('AAAA'), img('BBBB')])
+  })
+})
+
+describe('concluding a trip', () => {
+  it('keeps an unstamped activity that has pictures, like one with the old single photo', async () => {
+    const photos = await device('anna')
+    const trips = useTripsStore()
+    const t = trips.addTrip({ destination: 'Paris', start: '2026-01-01', end: '2026-01-02', colorIndex: 1 })
+    const withPictures = trips.addActivity(t.id, { title: 'Louvre', category: 'culture', date: '2026-01-01' })!
+    trips.addActivity(t.id, { title: 'Skipped', category: 'food', date: '2026-01-01' })
+    await photos.add(t.id, withPictures.id, [img('AAAA')])
+    expect(trips.concludeTrip(t.id)).toBe(true)
+    expect(trips.byId(t.id)!.activities.map((a) => a.title)).toEqual(['Louvre'])
+    expect(trips.byId(t.id)!.booklet!.skipped).toBe(1)
   })
 })

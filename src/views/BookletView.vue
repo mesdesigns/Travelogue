@@ -7,7 +7,7 @@ import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { usePhotosStore } from '@/stores/photos'
 import { formatRange } from '@/utils/dates'
-import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
+import { groupByDay, keptInBooklet, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
 import { PhFileImage, PhFilePdf, PhStamp } from '@phosphor-icons/vue'
 import { useToastStore } from '@/stores/toast'
 import { categoryLabelKey } from '@/utils/categories'
@@ -21,7 +21,7 @@ import BetaBadge from '@/components/ui/BetaBadge.vue'
 import TripDayHeader from '@/components/trip/TripDayHeader.vue'
 import StampTicket from '@/components/trip/StampTicket.vue'
 
-// Figma: view-booklet (156:12051). Read-only: cover, stats and the stamped activities per day.
+// Figma: view-booklet (156:12051). Read-only: cover, stats and the activities per day that were stamped or have a photo.
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -40,7 +40,7 @@ const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.val
 const color = computed(() => tripColor(trip.value ?? { colorIndex: 0 }))
 const range = computed(() => (trip.value ? formatRange(trip.value.start, trip.value.end, locale.value) : ''))
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
-const days = computed(() => (trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => a.done)) : []))
+const days = computed(() => (trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => keptInBooklet(a, photos.forActivity(a.id).length > 0))) : []))
 const tripTotal = computed(() => formatTotal(days.value.flatMap((d) => d.activities), locale.value))
 const dayCount = computed(() => (trip.value ? store.dayCount(trip.value) : 0))
 const stats = computed(() => [

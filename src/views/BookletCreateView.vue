@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhCamera, PhCheckCircle, PhArrowCounterClockwise, PhUsers, PhTrash } from '@phosphor-icons/vue'
 import { useTripsStore } from '@/stores/trips'
+import { usePhotosStore } from '@/stores/photos'
 import { useSettingsStore } from '@/stores/settings'
 import { canStoreExtra, fileToCoverDataURL, ImageError } from '@/utils/image'
-import { stampProgress } from '@/utils/stamps'
+import { keptInBooklet, stampProgress } from '@/utils/stamps'
 import { canConclude } from '@/utils/dates'
 import BackButton from '@/components/ui/BackButton.vue'
 import HoldToConfirmButton from '@/components/ui/HoldToConfirmButton.vue'
@@ -30,7 +31,10 @@ watchEffect(() => {
 })
 
 const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
+const photos = usePhotosStore()
+void photos.load()
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
+const skipped = computed(() => (trip.value?.activities ?? []).filter((a) => !keptInBooklet(a, photos.forActivity(a.id).length > 0)).length)
 
 const cover = ref<string | undefined>()
 const processing = ref(false)
@@ -127,9 +131,9 @@ const goBack = () => (window.history.state?.back ? router.back() : router.push({
           <PhCheckCircle :size="20" class="shrink-0" aria-hidden="true" />
           {{ t('booklets.create.stamped', { done: progress.done, total: progress.total }) }}
         </li>
-        <li v-if="progress.skipped" class="flex items-center gap-3">
+        <li v-if="skipped" class="flex items-center gap-3">
           <PhArrowCounterClockwise :size="20" class="shrink-0" aria-hidden="true" />
-          {{ t('booklets.create.skipped', progress.skipped) }}
+          {{ t('booklets.create.skipped', skipped) }}
         </li>
       </ul>
     </div>
