@@ -97,7 +97,7 @@ const btn = 'mobile:hidden press nudge-icon flex size-11 items-center justify-ce
         <path :d="ring" fill="none" stroke="var(--color-line)" stroke-width="2" stroke-linecap="round" />
       </svg>
       <!-- the needle: marks the day that is chosen -->
-      <span class="pointer-events-none absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[8px] border-t-[10px] border-x-transparent border-t-ink" aria-hidden="true" />
+      <span class="pointer-events-none absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[8px] border-t-[10px] border-x-transparent border-t-ink" aria-hidden="true" data-testid="dial-needle" />
       <div
         v-for="d in days" :id="optionId(d)" :key="d" :ref="setItem(d)" role="option" :aria-selected="d === modelValue" :aria-label="label(d)" :data-day="d" :data-drop-date="d"
         class="absolute left-1/2 w-12 cursor-pointer will-change-transform" :style="{ top: `${TOP - 30}px` }"

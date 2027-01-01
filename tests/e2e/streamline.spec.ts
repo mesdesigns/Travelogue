@@ -13,7 +13,7 @@ async function open(page: Page, path = '/#/', settings: object = {}) {
     sessionStorage.setItem('seeded', '1')
     localStorage.setItem('travelogue-v2-settings', JSON.stringify({ onboarded: true, ...(s as object) }))
     localStorage.setItem('travelogue-v2-trips', JSON.stringify({ version: 1, trips, selectedId: 't1' }))
-  }, [[trip('t1', 'Paris', 'PAR', 3, 11, 0), trip('t2', 'Berlin', 'BER', -2, 1, 3)], settings] as const)
+  }, [[trip('t1', 'Paris', 'PAR', 3, 11, 0), trip('t2', 'Berlin', 'BER', 20, 23, 3)], settings] as const)
   await page.goto(path)
 }
 

@@ -4,6 +4,10 @@ export default {
   slotHint: { morning: 'Plan your morning', afternoon: 'Plan your afternoon', evening: 'Plan your evening' },
   next: 'Next',
   here: 'Here',
+  nextUp: {
+    later: 'Later today', now: 'now', minutes: 'in {m} min', hours: 'in {h} h', hoursMinutes: 'in {h} h {m} min',
+    directionsLabel: 'Directions to {title}',
+  },
   slot: {
     putLabel: 'Put here: {place}',
     addTo: 'Add to {period}', defaultTime: 'gets {time} unless you type a time', noTime: 'no time unless you type one',

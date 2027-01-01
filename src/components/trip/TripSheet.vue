@@ -117,11 +117,11 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
 
 <template>
   <BottomSheet :open="open && (mode === 'add' || !!trip)" :title="title" @close="emit('close')">
-    <h2 class="mb-7 font-display text-2xl text-ink">{{ title }}</h2>
+    <h2 class="mb-8 font-display text-2xl text-ink">{{ title }}</h2>
 
     <DateRangeCalendar v-if="picking" :start="form.start" :end="form.end" @apply="applyRange" @cancel="closePicker" />
 
-    <form v-else class="flex flex-col gap-7" novalidate @submit.prevent="save">
+    <form v-else class="flex flex-col gap-8" novalidate @submit.prevent="save">
       <div class="flex flex-col gap-2">
         <span aria-hidden="true" class="text-xs text-[#494541]">{{ t('trips.destination') }}</span>
         <div class="flex items-start gap-6">
@@ -130,8 +130,8 @@ const title = computed(() => (picking.value ? t('trips.calendar.title') : props.
         </div>
       </div>
 
-      <div class="flex flex-col gap-1">
-        <div class="grid grid-cols-[auto_1fr] items-stretch gap-x-3 gap-y-1">
+      <div class="flex flex-col gap-2">
+        <div class="grid grid-cols-[auto_1fr] items-stretch gap-x-3 gap-y-2">
           <span class="text-xs text-[#494541]">{{ t('trips.tripDate') }}</span>
           <span class="text-xs text-[#494541]">{{ t('trips.tripDuration') }}</span>
           <button ref="dateBtn" type="button" aria-haspopup="dialog" :aria-label="form.undated ? t('trips.dateFieldNone') : t('trips.dateFieldLabel', { range })" class="flex items-center rounded-lg active:opacity-80" data-testid="date-field" @click="picking = true">

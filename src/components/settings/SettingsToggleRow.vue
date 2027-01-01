@@ -11,11 +11,11 @@ const descId = useId()
   <button
     type="button" role="switch"
     :aria-checked="model" :aria-labelledby="labelId" :aria-describedby="description ? descId : undefined" :disabled="disabled"
-    class="state settings-row group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-b border-accent bg-bg px-3 py-2.5 text-left outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-50"
+    class="state settings-row group flex min-h-[66px] w-full cursor-pointer items-center gap-4 border-b border-accent bg-bg px-3 py-3 text-left outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-50"
     @click="model = !model"
   >
     <span v-if="$slots.icon" class="row-icon flex size-6 shrink-0 items-center justify-center" aria-hidden="true"><slot name="icon" /></span>
-    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <span class="flex min-w-0 flex-1 flex-col gap-1">
       <span :id="labelId" class="text-base font-medium text-ink">{{ label }}</span>
       <span v-if="description" :id="descId" class="text-xs font-medium text-muted">{{ description }}</span>
     </span>

@@ -51,7 +51,7 @@ test('sandbox: enter from Developer options, real data untouched, back to my tri
   await page.getByTestId('enter-sandbox').click()
 
   await expect(page.getByTestId('sandbox-badge')).toBeVisible()
-  await expect(page.locator('[aria-label^="Lisbon"]').first()).toBeVisible()
+  await expect(page.locator('[aria-label*="Lisbon"]').first()).toBeVisible()
   await expect(page.locator('[aria-label^="Oslo"]')).toHaveCount(0)
   // The real storage is byte-for-byte what it was; the sandbox wrote to its own keys.
   expect(await page.evaluate((k) => localStorage.getItem(k), TRIPS)).toBe(JSON.stringify(real))
@@ -60,7 +60,7 @@ test('sandbox: enter from Developer options, real data untouched, back to my tri
   await page.getByTestId('sandbox-exit').click()
   await expect(page.getByTestId('sandbox-badge')).toHaveCount(0)
   await expect(page.locator('[aria-label^="Oslo"]').first()).toBeVisible()
-  await expect(page.locator('[aria-label^="Lisbon"]')).toHaveCount(0)
+  await expect(page.locator('[aria-label*="Lisbon"]')).toHaveCount(0)
   expect(await page.evaluate((k) => localStorage.getItem(k), TRIPS)).toBe(JSON.stringify(real))
 })
 
@@ -70,7 +70,7 @@ test('an empty sandbox starts blank (onboarding) and leaves the real data alone'
   await page.addInitScript(() => { if (!localStorage.getItem('__mode')) { localStorage.setItem('__mode', '1'); localStorage.setItem('travelogue-v2-mode', 'demo-empty') } })
   await page.goto('/')
   await expect(page.getByTestId('sandbox-badge')).toBeVisible()
-  await expect(page.locator('[aria-label^="Lisbon"]')).toHaveCount(0)
+  await expect(page.locator('[aria-label*="Lisbon"]')).toHaveCount(0)
   await expect(page.locator('[aria-label^="Oslo"]')).toHaveCount(0)
   expect(await page.evaluate((k) => localStorage.getItem(k), TRIPS)).toBe(JSON.stringify(real))
   await page.getByTestId('sandbox-exit').click()
@@ -84,9 +84,9 @@ test('sandbox survives a reload, and reset starts it over', async ({ page }) => 
   await page.reload()
   await expect(page.getByTestId('sandbox-badge')).toBeVisible()
   // Home has to be on screen before the hash is changed: under load the router's first navigation would otherwise overrule it.
-  await expect(page.locator('[aria-label^="Lisbon"]').first()).toBeVisible()
+  await expect(page.locator('[aria-label*="Lisbon"]').first()).toBeVisible()
   await page.goto('/#/settings/developer')
   await page.getByTestId('reset-sandbox').click()
   await expect(page.getByTestId('sandbox-badge')).toBeVisible()
-  await expect(page.locator('[aria-label^="Lisbon"]').first()).toBeVisible()
+  await expect(page.locator('[aria-label*="Lisbon"]').first()).toBeVisible()
 })

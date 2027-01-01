@@ -29,13 +29,14 @@ import { useLayout } from '@/composables/useLayout'
 import { useTripNavAction } from '@/composables/useTripNav'
 import { useShortcutAction } from '@/composables/useShortcuts'
 import { pullOf } from '@/composables/useDockPull'
+import { useClock } from '@/composables/useClock'
 import { scrollBehavior } from '@/utils/motion'
 import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
 import { formatTotal } from '@/utils/money'
-import { activitiesOn, DEFAULT_PERIOD_TIME, dayNumberOf, focusDay, groupByPeriod, periodOf, nextActivity, pad2, PERIODS, resolveDrop, tripDays, type Period } from '@/utils/planner'
+import { activitiesOn, DEFAULT_PERIOD_TIME, dayNumberOf, focusDay, minutesBefore, NEXT_HOLD_MINUTES, groupByPeriod, periodOf, nextActivity, PERIODS, resolveDrop, tripDays, type Period } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -201,11 +202,8 @@ const dragged = computed(() => {
 const isOver = (date?: string, period?: string) => !!over.value && !over.value.ideas && over.value.date === date && (period === undefined || over.value.period === period)
 
 // ---- the day as a quest log. "Next" moves on by itself while the screen stays open.
-const clock = () => { const d = new Date(); return { date: todayISO(), time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` } }
-const now = ref(clock())
-const tick = setInterval(() => { now.value = clock() }, 30_000)
-onBeforeUnmount(() => clearInterval(tick))
-const nextId = computed(() => (trip.value ? nextActivity(trip.value, now.value)?.id : undefined))
+const now = useClock()
+const nextId = computed(() => (trip.value ? nextActivity(trip.value, { date: now.value.date, time: minutesBefore(now.value.time, NEXT_HOLD_MINUTES) })?.id : undefined))
 const isPast = (a: Activity) => !trip.value?.undated && (a.date < now.value.date || (a.date === now.value.date && !!a.time && a.time < now.value.time))
 // ---- add straight into a part of the day
 const slot = reactive<{ open: boolean; period: Period }>({ open: false, period: 'morning' })
@@ -336,7 +334,7 @@ function toggleTodo(id: string) {
 <template>
   <main
     v-if="trip && focus" ref="root" data-testid="days-view"
-    class="relative flex flex-col gap-6 pt-6 transition-[padding-bottom] duration-[320ms] ease-emphasized mobile:gap-4 mobile:pt-4 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12"
+    class="relative flex flex-col gap-10 pt-8 transition-[padding-bottom] duration-[320ms] ease-emphasized mobile:gap-5 mobile:pt-4 roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-16"
     :class="[drag ? 'select-none' : '', ideasOpen ? '' : 'pb-[200px] desktop:pb-16']"
     :style="ideasOpen ? { paddingBottom: `${ideasH + 32}px` } : undefined"
   >
@@ -360,7 +358,7 @@ function toggleTodo(id: string) {
 
     <!-- the day -->
     <section class="flex min-w-0 flex-col gap-6 mobile:gap-3 roomy:col-start-1 roomy:row-span-2 roomy:row-start-1" :aria-label="heading">
-      <div ref="dialRow" class="-mb-7 flex items-start gap-3 mobile:-mb-7"> <!-- the dial's box is taller than its arc -->
+      <div ref="dialRow" class="-mb-7 flex items-start gap-3 mobile:-mb-10 mobile:mt-3"> <!-- the dial's box is taller than its arc -->
         <PlannerDayChip
           :top="t('planner.ideasChip')" :value="trip.ideas.length" :selected="ideasOpen" :label="t('planner.ideasChipLabel', { n: trip.ideas.length })"
           drop-ideas data-drawer-ignore :over="!!over?.ideas" class="mt-4" data-testid="ideas-chip" @click="openIdeas"
@@ -382,7 +380,7 @@ function toggleTodo(id: string) {
       <div class="flex flex-col" :class="drag ? 'quest-dragging' : ''" role="group" :aria-label="t('today.activities')">
         <section
           v-for="p in PERIODS" :key="p" :data-drop-date="selected" :data-drop-period="p" :aria-label="t(`planner.period.${p}`)"
-          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? 'pb-2' : 'min-h-18 pb-1']"
+          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? 'pb-4 mobile:pb-2' : 'min-h-18 pb-3 mobile:pb-2']"
         >
           <!-- headings start where the names do. On very narrow screens the move button drops under the heading rather than off the page. -->
           <div class="relative flex min-h-11 flex-wrap items-center justify-between gap-x-3 pl-24">
@@ -418,7 +416,7 @@ function toggleTodo(id: string) {
           <ul v-if="periods[p].length" class="flex flex-col" :aria-label="t(`planner.period.${p}`)">
             <li v-for="(a, j) in periods[p]" :key="a.id" class="rounded-2xl" :class="movingId === a.id ? 'ring-2 ring-ink' : ''">
               <QuestItem
-                :activity="a" :next="a.id === nextId" :past="isPast(a)" :first="j === 0" :last="j === periods[p].length - 1"
+                :activity="a" :next="a.id === nextId" :past="a.id !== nextId && isPast(a)" :first="j === 0" :last="j === periods[p].length - 1"
                 :draggable="!placing" :dragging="drag?.id === a.id" :landed="landedId === a.id" @open="openActivity(a.id)"
               />
             </li>
@@ -426,9 +424,9 @@ function toggleTodo(id: string) {
         </section>
       </div>
       <!-- what it adds up to, below a tear line: icon in the time column, labels under the names, amounts under the prices -->
-      <div v-if="tripTotal" class="flex items-center border-t border-dashed border-line pb-2 pl-3 pr-[17px] pt-3 text-sm tabular-nums text-muted mobile:mb-2" data-testid="price-totals">
+      <div v-if="tripTotal" class="flex items-center border-t border-dashed border-line pb-2 pl-3 pr-[17px] pt-4 text-sm tabular-nums text-muted mobile:mb-2" data-testid="price-totals">
         <span class="flex w-11 shrink-0 justify-center" aria-hidden="true"><PhReceipt :size="18" /></span>
-        <dl class="ml-11 flex min-w-0 flex-1 flex-col gap-1">
+        <dl class="ml-11 flex min-w-0 flex-1 flex-col gap-2">
           <div v-if="dayTotal" class="flex justify-between gap-3 text-ink"><dt>{{ t('days.total.day') }}</dt><dd class="text-right" data-testid="day-total">{{ dayTotal }}</dd></div>
           <div class="flex justify-between gap-3"><dt>{{ t('days.total.trip') }}</dt><dd class="text-right" data-testid="trip-total">{{ tripTotal }}</dd></div>
         </dl>
@@ -436,8 +434,8 @@ function toggleTodo(id: string) {
     </section>
 
     <!-- to-dos -->
-    <section class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-2" aria-labelledby="todo-heading">
-      <div class="mb-1 flex items-baseline justify-between gap-3">
+    <section class="flex flex-col gap-4 roomy:col-start-2 roomy:row-start-2" aria-labelledby="todo-heading">
+      <div class="flex items-baseline justify-between gap-3">
         <h2 id="todo-heading" class="text-base text-ink">{{ t('today.todo.title') }}</h2>
         <p class="text-xs text-muted" data-testid="todo-scope">{{ todoScope }}</p>
       </div>

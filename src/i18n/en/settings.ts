@@ -56,7 +56,7 @@ export default {
 
   startup: {
     title: 'When the app opens', reopenLast: 'Reopen where I left off',
-    reopenLastDesc: 'Opens the last trip and tab you used instead of the trip list. Saved on this device only.',
+    reopenLastDesc: 'Opens the last trip and tab you used instead of the trip list, except while a trip is running. Saved on this device only.',
   },
 
   language: {

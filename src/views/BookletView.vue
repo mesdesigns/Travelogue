@@ -100,7 +100,7 @@ const goHome = () => { if (window.history.state?.back) router.back(); else route
 </script>
 
 <template>
-  <main v-if="trip?.booklet" class="flex min-h-dvh flex-col gap-4 px-8 pb-32 pt-16 roomy:mx-auto roomy:w-full roomy:max-w-[640px] roomy:pb-16 roomy:pt-10">
+  <main v-if="trip?.booklet" class="flex min-h-dvh flex-col gap-6 px-8 pb-32 pt-16 roomy:mx-auto roomy:w-full roomy:max-w-[640px] roomy:pb-16 roomy:pt-10">
     <header class="flex flex-col gap-2">
       <div class="flex items-center gap-2">
         <BackButton data-no-print @click="goHome" />
@@ -144,7 +144,7 @@ const goHome = () => { if (window.history.state?.back) router.back(); else route
     </p>
 
     <EmptyStateCallout v-if="!days.length" :icon="PhStamp" :title="t('booklets.view.empty')" />
-    <section v-for="day in days" :key="day.date" class="mt-2 flex flex-col gap-3">
+    <section v-for="day in days" :key="day.date" class="mt-4 flex flex-col gap-4">
       <TripDayHeader
         :title="formatDayLabel(day.date, locale)"
         :badge="t(`stamps.dayBadge.${ordinalKey(day.dayNumber)}`, { n: day.dayNumber })"
@@ -153,7 +153,7 @@ const goHome = () => { if (window.history.state?.back) router.back(); else route
       <p v-if="formatTotal(day.activities, locale)" class="flex justify-between gap-3 text-sm text-muted">
         <span>{{ t('days.total.day') }}</span><span class="font-medium tabular-nums text-ink" data-testid="day-total">{{ formatTotal(day.activities, locale) }}</span>
       </p>
-      <ul class="flex flex-col gap-2">
+      <ul class="flex flex-col gap-3">
         <li v-for="a in day.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" readonly />
           <div v-if="picturesOf(a).length" class="mt-2 grid gap-2" :class="picturesOf(a).length > 1 ? 'grid-cols-2' : ''">

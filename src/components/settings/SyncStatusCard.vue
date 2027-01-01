@@ -9,7 +9,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-3 rounded-3xl bg-card-deep p-4">
+  <div class="flex w-full flex-col gap-4 rounded-3xl bg-card-deep p-5">
     <div class="flex items-center gap-3" role="status">
       <component :is="state === 'connected' ? PhPlugsConnected : PhPlugs" :size="20" class="shrink-0" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
