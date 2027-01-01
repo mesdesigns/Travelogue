@@ -37,6 +37,13 @@ test('the first activity is well above the fold', async ({ page }) => {
   await expect(page.getByRole('link', { name: /accommodation/i })).toBeVisible()
 })
 
+test('the day arrow has room below the trip ticket', async ({ page }) => {
+  await open(page)
+  const ticket = (await page.getByTestId('trip-strip').boundingBox())!
+  const arrow = (await page.getByTestId('dial-needle').boundingBox())!
+  expect(arrow.y - (ticket.y + ticket.height)).toBeGreaterThanOrEqual(14)
+})
+
 test('add to a part of the day: one tap on an idea puts it there, with undo', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Add to Evening' }).click()
@@ -406,3 +413,18 @@ for (const [layout, width, height] of [['tablet', 900, 1100], ['desktop', 1280, 
     })
   })
 }
+
+test('running late: the activity stays marked "Next" for 15 minutes after its start', async ({ page }) => {
+  await openAtNoon(page)
+  const at = async (h: number, m: number) => {
+    const t = new Date(); t.setHours(h, m, 0, 0)
+    await page.clock.setFixedTime(t)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  const museum = page.getByRole('button', { name: /Museum/ })
+  await at(14, 15)
+  await expect(museum).toContainText('Next')
+  await expect(museum.getByText('Museum')).toHaveClass(/text-ink/) // not greyed out as past while it is still the one
+  await at(14, 16)
+  await expect(museum).not.toContainText('Next')
+})

@@ -71,42 +71,42 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
 </script>
 
 <template>
-  <main v-if="trip" tabindex="-1" class="flex flex-col gap-10 pb-36 pt-10 desktop:pb-16 outline-none roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-12 roomy:gap-y-4">
+  <main v-if="trip" tabindex="-1" class="flex flex-col gap-12 pb-40 pt-8 desktop:pb-16 outline-none roomy:grid roomy:grid-cols-[minmax(0,1fr)_360px] roomy:grid-rows-[auto_1fr] roomy:items-start roomy:gap-x-16 roomy:gap-y-6">
 
     <!-- desktop: main column = the days; right rail (360px) = progress, then "conclude" -->
-    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-6 roomy:col-start-2 roomy:row-start-1 roomy:rounded-2xl roomy:bg-card roomy:p-5">
+    <section :aria-label="t('stamps.progressLabel')" class="flex flex-col gap-4 roomy:col-start-2 roomy:row-start-1 roomy:rounded-2xl roomy:bg-card roomy:p-6">
       <p class="text-base text-ink">{{ t('stamps.progress', { done: progress.done, total: progress.total }) }}</p>
       <div
         role="progressbar" :aria-label="t('stamps.progressLabel')" aria-valuemin="0" :aria-valuemax="progress.total" :aria-valuenow="progress.done"
-        class="-mt-4 h-2 w-full overflow-hidden rounded-full bg-outline"
+        class="-mt-1 h-2 w-full overflow-hidden rounded-full bg-outline"
       >
         <div class="h-full rounded-full transition-[width] duration-300" :style="{ width: `${progress.ratio * 100}%`, background: color }" />
       </div>
     </section>
 
-    <div class="contents roomy:col-start-1 roomy:row-span-2 roomy:row-start-1 roomy:flex roomy:flex-col roomy:gap-8">
+    <div class="contents roomy:col-start-1 roomy:row-span-2 roomy:row-start-1 roomy:flex roomy:flex-col roomy:gap-10">
     <EmptyStateCallout v-if="!hasPlanned" :icon="PhStamp" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
 
     <section
       v-for="day in reached" :key="day.date" :ref="day.date === today ? setToday : undefined"
-      class="flex scroll-mt-4 flex-col gap-3"
+      class="flex scroll-mt-4 flex-col gap-4"
     >
       <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
-      <ul class="flex flex-col gap-2">
+      <ul class="flex flex-col gap-3">
         <li v-for="a in day.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" @stamped="onStamped" @unstamped="onUnstamped" />
         </li>
       </ul>
     </section>
 
-    <div v-if="upcoming.length" role="group" aria-labelledby="upcoming-h" class="flex flex-col gap-4">
+    <div v-if="upcoming.length" role="group" aria-labelledby="upcoming-h" class="flex flex-col gap-8">
       <div>
         <h2 id="upcoming-h" class="text-base text-ink">{{ t('stamps.upcoming.title') }}</h2>
         <p class="text-sm text-muted">{{ t('stamps.upcoming.hint') }}</p>
       </div>
-      <section v-for="day in upcoming" :key="day.date" class="flex flex-col gap-3 opacity-60">
+      <section v-for="day in upcoming" :key="day.date" class="flex flex-col gap-4 opacity-60">
         <TripDayHeader :title="dayTitle(day.date)" :badge="dayBadge(day.dayNumber)" :color-index="trip.colorIndex" :color="trip.color" />
-        <ul class="flex flex-col gap-2">
+        <ul class="flex flex-col gap-3">
           <li v-for="a in day.activities" :key="a.id">
             <!-- a stamp that is already there can still be taken off; a new one has to wait for the day -->
             <StampTicket :trip-id="trip.id" :activity="a" :color="color" :disabled="!a.done" @stamped="onStamped" @unstamped="onUnstamped" />
@@ -121,7 +121,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </div>
     </div>
 
-    <section v-if="hasPlanned" class="flex flex-col gap-2 roomy:col-start-2 roomy:row-start-2 roomy:justify-self-stretch">
+    <section v-if="hasPlanned" class="flex flex-col gap-3 roomy:col-start-2 roomy:row-start-2 roomy:justify-self-stretch">
       <ActionButton :disabled="!concludeOpen" aria-describedby="conclude-hint" @click="conclude">
         <template #icon><PhBookBookmark :size="24" /></template>
         {{ t('stamps.conclude') }}

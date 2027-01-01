@@ -15,7 +15,7 @@ function accept() { asking.value = false; emit('delete') }
 </script>
 
 <template>
-  <li class="flex min-h-[72px] w-full flex-wrap items-center gap-3 rounded-xl bg-card p-3">
+  <li class="flex min-h-[72px] w-full flex-wrap items-center gap-3 rounded-xl bg-card p-4">
     <div class="flex min-w-[140px] flex-1 flex-col gap-1">
       <div class="flex items-center gap-2">
         <span class="size-3 shrink-0 rounded-full" :style="{ background: tripColor(props) }" aria-hidden="true" />

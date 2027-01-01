@@ -294,3 +294,14 @@ body {
   .settings-row .row-icon { transition: translate 0.4s var(--ease-spring); }
   .settings-row:hover .row-icon { translate: 2px 0; }
 }
+
+/* Ticket notches: punched into the top and bottom edge where the perforation (at --x) meets them, like TripTicket. */
+.punched {
+  --notch: 9px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--x) 0, #0000 calc(var(--notch) - 0.5px), #000 var(--notch)) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--x) 100%, #0000 calc(var(--notch) - 0.5px), #000 var(--notch)) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--x) 0, #0000 calc(var(--notch) - 0.5px), #000 var(--notch)) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--x) 100%, #0000 calc(var(--notch) - 0.5px), #000 var(--notch)) bottom / 100% 51% no-repeat;
+}

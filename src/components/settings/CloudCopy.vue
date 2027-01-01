@@ -88,7 +88,7 @@ async function signOutAll() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-8">
     <p class="text-sm text-muted">{{ t('settings.cloud.intro') }}</p>
 
     <CalloutCard v-if="lastError" role="status">
@@ -105,7 +105,7 @@ async function signOutAll() {
       <SettingsRow tag="div" :caret="false" :value="settings.state.profile.displayName || t('settings.cloud.notSet')">{{ t('settings.cloud.displayName') }}</SettingsRow>
     </SettingsSection>
 
-    <section class="flex w-full flex-col gap-3 rounded-3xl bg-card-deep p-4" :aria-busy="loading" aria-labelledby="cloud-copy-title">
+    <section class="flex w-full flex-col gap-4 rounded-3xl bg-card-deep p-5" :aria-busy="loading" aria-labelledby="cloud-copy-title">
       <div class="flex items-center justify-between gap-3">
         <h2 id="cloud-copy-title" class="text-sm font-medium text-ink">{{ t('settings.cloud.copy') }}</h2>
         <button type="button" class="flex min-h-12 items-center px-2 text-sm underline underline-offset-4" :disabled="loading" @click="load">{{ loading ? t('settings.cloud.refreshing') : t('settings.cloud.refresh') }}</button>

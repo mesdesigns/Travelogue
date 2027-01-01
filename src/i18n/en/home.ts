@@ -1,5 +1,6 @@
 // home strings (owned by the home area)
 export default {
+  happeningNow: 'Happening now', otherTrips: 'Your other trips', openLive: 'Open {destination}',
   yourTrips: 'Your trips',
   trips: 'Trips',
   settings: 'You',

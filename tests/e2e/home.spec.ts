@@ -36,9 +36,12 @@ test('empty state: callouts and add-trip flow persists across reload', async ({ 
   await dialog.getByTestId('trip-save').click()
   await expect(page).toHaveURL(/#\/trip\/.+/)
   await page.goto('/#/')
-  await expect(page.getByRole('option')).toHaveCount(1)
+  // the new trip starts today, so Home pins it instead of putting it on the wheel
+  const pinned = page.getByTestId('happening-now').getByRole('button', { name: 'Open Lisbon' })
+  await expect(pinned).toBeVisible()
+  await expect(page.getByRole('option')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('option', { name: /Lisbon/ })).toBeVisible()
+  await expect(pinned).toBeVisible()
 })
 
 test('date range calendar: pick a range with the keyboard and apply', async ({ page }) => {

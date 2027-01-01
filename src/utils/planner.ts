@@ -89,3 +89,31 @@ export function nextActivity(trip: Trip, now: { date: string; time: string }): A
     .map((a, i) => ({ a, i }))
     .sort((x, y) => x.a.date.localeCompare(y.a.date) || (x.a.time ?? '99:99').localeCompare(y.a.time ?? '99:99') || x.i - y.i)[0]?.a
 }
+
+/** Minutes from `now` to `time`, both HH:mm on the same day. */
+export function minutesUntil(time: string, now: string): number {
+  const at = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  return at(time) - at(now)
+}
+
+/** An activity stays "next" for this long after its start: running late must not make it vanish. */
+export const NEXT_HOLD_MINUTES = 15
+/** HH:mm `minutes` earlier on the same day, never before midnight. */
+export function minutesBefore(time: string, minutes: number): string {
+  const at = Math.max(0, minutesUntil(time, '00:00') - minutes)
+  return `${pad2(Math.floor(at / 60))}:${pad2(at % 60)}`
+}
+
+/** What is next today (held for NEXT_HOLD_MINUTES after its start); nothing for a trip without dates or a finished day. */
+export function todaysNext(trip: Trip, now: { date: string; time: string }): Activity | undefined {
+  if (trip.undated) return undefined
+  const next = nextActivity(trip, { date: now.date, time: minutesBefore(now.time, NEXT_HOLD_MINUTES) })
+  return next?.date === now.date ? next : undefined
+}
+
+/** The trip being travelled today. With two at once, the one whose next activity comes first. */
+export function liveTrip(trips: Trip[], now: { date: string; time: string }): Trip | undefined {
+  const running = trips.filter((tr) => !tr.undated && !tr.booklet && tr.start <= now.date && now.date <= tr.end)
+  const due = (tr: Trip) => { const a = todaysNext(tr, now); return a ? (a.time ?? '24:00') : '24:01' }
+  return running.sort((a, b) => due(a).localeCompare(due(b)) || a.start.localeCompare(b.start))[0]
+}

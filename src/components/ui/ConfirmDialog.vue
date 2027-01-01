@@ -33,7 +33,7 @@ function onKey(e: KeyboardEvent) {
         <div ref="panel" role="alertdialog" aria-modal="true" :aria-label="title" aria-describedby="confirm-dialog-body" class="flex w-full max-w-[360px] flex-col gap-4 rounded-3xl bg-bg p-6 shadow-2xl">
           <h2 class="font-display text-2xl text-ink">{{ title }}</h2>
           <p id="confirm-dialog-body" class="text-base text-muted">{{ body }}</p>
-          <div class="mt-2 flex flex-col gap-3">
+          <div class="mt-3 flex flex-col gap-3">
             <button ref="cancelBtn" type="button" class="press min-h-12 rounded-xl bg-card px-4 py-3 text-base text-ink" @click="emit('cancel')">{{ t('common.cancel') }}</button>
             <button type="button" class="press min-h-12 rounded-xl bg-danger px-4 py-3 text-base text-on-danger" data-testid="confirm-dialog-ok" @click="emit('confirm')">{{ confirmLabel }}</button>
           </div>

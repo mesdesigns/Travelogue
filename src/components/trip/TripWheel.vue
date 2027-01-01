@@ -15,7 +15,7 @@ import {
 // Figma: trip-wheel-carousel. The wheel has ONE continuous position (`pos`, a float card index). Every card is a pure function of
 // (index - pos), so cards follow the finger 1:1 while dragging, then a velocity-based fling and an M3E spring settle on a card.
 // Position lives in a plain variable and is written straight to the DOM in a rAF loop (transform/opacity only): no Vue re-render per frame.
-const props = defineProps<{ trips: Trip[]; selectedId: string | null }>()
+const props = defineProps<{ trips: Trip[]; selectedId: string | null; compact?: boolean }>() // compact: little room above the middle card
 const emit = defineEmits<{ select: [id: string]; open: [id: string]; peek: [id: string] }>()
 const { t } = useI18n()
 const store = useTripsStore()
@@ -29,7 +29,9 @@ const OFFSET_RING = [0, 104, 203] as const
 const selIdx = computed(() => Math.max(0, props.trips.findIndex((x) => x.id === props.selectedId)))
 const ext = computed(() => OFFSET_RING[Math.min(2, props.trips.length - 1)] ?? 0)
 // symmetric, depends only on how many trips there are, so selecting never shifts the layout below
-const height = computed(() => 2 * ext.value + CARD_H + 2 * PAD)
+// compact (a ticket is pinned above): turned-past cards fade out at the top edge instead of getting a full ring of room
+const above = computed(() => (props.compact ? Math.min(ext.value, 40) : ext.value))
+const height = computed(() => above.value + ext.value + CARD_H + 2 * PAD)
 
 const box = ref<HTMLElement | null>(null)
 const cards = new Map<string, HTMLElement>()
@@ -223,7 +225,7 @@ const label = (tr: Trip) => {
     :aria-label="t('home.tripList')"
     :aria-activedescendant="trips[selIdx] ? optionId(trips[selIdx].id) : undefined"
     class="relative isolate w-full touch-none select-none rounded-3xl [-webkit-touch-callout:none]"
-    :style="{ height: `${height}px` }"
+    :style="{ height: `${height}px`, ...(compact ? { clipPath: 'inset(0 -24px)', maskImage: 'linear-gradient(transparent, black 40px)', maskClip: 'no-clip' } : {}) }"
     @keydown="onKey" @contextmenu="onContext"
     @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onCancel"
   >
@@ -237,7 +239,8 @@ const label = (tr: Trip) => {
       :aria-describedby="i === selIdx ? `${uid}-hint` : undefined"
       :ref="setCard(tr.id)"
       :data-trip-id="tr.id"
-      class="absolute inset-x-0 top-1/2 cursor-pointer will-change-transform"
+      class="absolute inset-x-0 cursor-pointer will-change-transform"
+      :style="{ top: `${above + PAD + CARD_H / 2}px` }"
       @click="onClickCard(tr, i)"
     >
       <TripPill :trip="tr" />

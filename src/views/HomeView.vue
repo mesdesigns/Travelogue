@@ -11,6 +11,9 @@ import BetaBadge from '@/components/ui/BetaBadge.vue'
 import BookletCard from '@/components/trip/BookletCard.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
 import TripQuickInfo from '@/components/trip/TripQuickInfo.vue'
+import HappeningNow from '@/components/trip/HappeningNow.vue'
+import { useClock } from '@/composables/useClock'
+import { liveTrip } from '@/utils/planner'
 import TripCoverflow from '@/components/trip/TripCoverflow.vue'
 import DesktopTopBar from '@/components/ui/DesktopTopBar.vue'
 import { useInShell } from '@/composables/useShell'
@@ -35,6 +38,11 @@ const peekId = ref<string | null>(null) // press and hold on a ticket: quick inf
 const peeked = computed(() => (peekId.value ? trips.byId(peekId.value) : undefined))
 useShortcutAction(() => { sheetOpen.value = true }) // desktop: N
 const ordered = computed(() => orderTrips(trips.activeTrips, settings.state.wheelSort))
+// the trip being travelled today is pinned above the rest, and leaves the wheel to the others
+const now = useClock()
+const live = computed(() => liveTrip(trips.activeTrips, now.value))
+const others = computed(() => ordered.value.filter((x) => x.id !== live.value?.id))
+const tripsTitle = computed(() => t(live.value ? 'home.otherTrips' : 'home.yourTrips'))
 const byColor = computed(() => settings.state.wheelSort === 'color')
 function toggleSort() { settings.state.wheelSort = byColor.value ? 'date' : 'color'; haptic('select') }
 
@@ -51,15 +59,16 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       </button>
     </template>
   </DesktopTopBar>
-  <main v-if="inShell" class="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-12 px-10 pb-16 pt-8">
-    <section class="flex flex-col gap-4" aria-labelledby="trips-h">
-      <h2 id="trips-h" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
+  <main v-if="inShell" class="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-16 px-10 pb-24 pt-12">
+    <HappeningNow v-if="live" :trip="live" :now="now" class="w-full max-w-[420px]" @open="openTrip(live.id)" @peek="peekId = live.id" />
+    <section v-if="!live || others.length" class="flex flex-col gap-5" aria-labelledby="trips-h">
+      <h2 id="trips-h" class="text-xl text-ink">{{ tripsTitle }}</h2>
       <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
-      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
+      <TripCoverflow v-else :trips="others" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
     </section>
-    <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
+    <section class="flex flex-col gap-5" aria-labelledby="booklets-h">
       <div class="flex items-center gap-2"><h2 id="booklets-h" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
-      <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+      <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
       <EmptyStateCallout v-else :icon="PhBookOpen" :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
@@ -67,7 +76,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
     <TripQuickInfo :trip="peeked" @close="peekId = null" />
   </main>
-  <main v-else-if="isTablet" class="safe-top flex min-h-dvh flex-col gap-8 px-8 pb-16" data-testid="tablet-home">
+  <main v-else-if="isTablet" class="safe-top flex min-h-dvh flex-col gap-12 px-8 pb-24" data-testid="tablet-home">
     <header class="flex flex-col gap-2">
       <div class="flex h-[42px] items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-3">
@@ -85,14 +94,15 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
         </div>
       </div>
     </header>
-    <section class="flex flex-col gap-4" aria-labelledby="trips-h-t">
-      <h2 id="trips-h-t" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
+    <HappeningNow v-if="live" :trip="live" :now="now" class="w-full max-w-[420px]" @open="openTrip(live.id)" @peek="peekId = live.id" />
+    <section v-if="!live || others.length" class="flex flex-col gap-5" aria-labelledby="trips-h-t">
+      <h2 id="trips-h-t" class="text-xl text-ink">{{ tripsTitle }}</h2>
       <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
-      <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
+      <TripCoverflow v-else :trips="others" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
     </section>
-    <section class="flex flex-col gap-4" aria-labelledby="booklets-h-t">
+    <section class="flex flex-col gap-5" aria-labelledby="booklets-h-t">
       <div class="flex items-center gap-2"><h2 id="booklets-h-t" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
-      <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+      <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
       <EmptyStateCallout v-else :icon="PhBookOpen" :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
@@ -102,7 +112,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
   </main>
   <main
     v-else
-    class="safe-top flex min-h-dvh flex-col items-stretch gap-6 px-6 pb-32 min-[360px]:px-8"
+    class="safe-top flex min-h-dvh flex-col items-stretch gap-10 px-6 pb-32 min-[360px]:px-8"
   >
     <header class="flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-2">
       <!-- The name always shows in full; when the text size leaves no room for it beside the buttons, the buttons drop to their own line. -->
@@ -121,11 +131,12 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       </div>
     </header>
 
-    <section class="flex flex-col gap-3" aria-labelledby="trips-h-m">
+    <HappeningNow v-if="live" :trip="live" :now="now" @open="openTrip(live.id)" @peek="peekId = live.id" />
+    <section v-if="!live || others.length" class="flex flex-col gap-3" aria-labelledby="trips-h-m">
       <div class="flex min-h-12 items-center justify-between gap-2">
-        <h2 id="trips-h-m" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
+        <h2 id="trips-h-m" class="text-xl text-ink">{{ tripsTitle }}</h2>
         <button
-          v-if="trips.activeTrips.length > 1" type="button" data-testid="sort-toggle"
+          v-if="others.length > 1" type="button" data-testid="sort-toggle"
           class="press flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card-deep px-4 text-sm text-ink"
           :aria-label="byColor ? t('home.sort.labelColor') : t('home.sort.labelDate')" @click="toggleSort"
         >
@@ -136,7 +147,8 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripWheel
         v-else
-        :trips="ordered"
+        :compact="!!live"
+        :trips="others"
         :selected-id="trips.selected?.id ?? null"
         @select="trips.select"
         @open="openTrip"
@@ -144,11 +156,11 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       />
     </section>
 
-    <section class="flex flex-col gap-4" aria-labelledby="booklets-h-m">
+    <section class="flex flex-col gap-5" aria-labelledby="booklets-h-m">
       <div class="flex items-center gap-2"><h2 id="booklets-h-m" class="text-xl text-ink">{{ t('home.recentBooklets') }}</h2><BetaBadge /></div>
       <div
         v-if="trips.booklets.length" data-testid="booklets"
-        :class="'thin-scroll -mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8'"
+        :class="'thin-scroll -mx-6 flex snap-x gap-4 overflow-x-auto px-6 py-3 min-[360px]:-mx-8 min-[360px]:px-8'"
       >
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>

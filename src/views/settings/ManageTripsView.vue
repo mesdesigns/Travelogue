@@ -75,7 +75,7 @@ function remove(tr: Trip) {
 <template>
   <SettingsPage :title="t('settings.trips.title')" back-to="/settings">
     <SettingsSection :label="t('settings.trips.archived')" :note="archived.length ? t('settings.trips.deleteNote') : undefined">
-      <ul v-if="archived.length" class="flex flex-col gap-3 pt-1">
+      <ul v-if="archived.length" class="flex flex-col gap-4 pt-1">
         <ArchivedTripCard
           v-for="tr in archived" :key="tr.id" :name="nameOf(tr)" :dates="formatRange(tr.start, tr.end)" :color-index="tr.colorIndex" :color="tr.color"
           @view="router.push({ name: 'booklet', params: { id: tr.id } })" @restore="restore(tr)" @delete="remove(tr)"
@@ -90,7 +90,7 @@ function remove(tr: Trip) {
     <SettingsSection :label="t('settings.colors.usageTitle')" :note="t('settings.colors.usageNote')">
       <CalloutCard v-if="!colorUsage.length" tight dashed>{{ t('settings.colors.noTrips') }}</CalloutCard>
       <ul v-else class="flex flex-col gap-2 pt-1" data-testid="color-usage">
-        <li v-for="u in colorUsage" :key="u.hex" class="flex min-h-12 items-center gap-3 rounded-xl bg-card px-3 py-2">
+        <li v-for="u in colorUsage" :key="u.hex" class="flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 py-2">
           <span class="size-6 shrink-0 rounded-full shadow-[inset_0_0_0_1px_#0000001f]" :style="{ background: u.hex }" aria-hidden="true" />
           <span class="min-w-0 flex-1 break-words text-base text-ink">{{ u.names.join(', ') }}</span>
           <span class="shrink-0 text-xs text-muted">{{ u.hex }}</span>
@@ -100,8 +100,8 @@ function remove(tr: Trip) {
 
     <SettingsSection :label="t('settings.pool.title')" :note="t('settings.pool.note')">
       <CalloutCard v-if="!poolGroups.length" tight dashed>{{ t('settings.pool.empty') }}</CalloutCard>
-      <ul v-else class="flex flex-col gap-3 pt-1" data-testid="idea-pool">
-        <li v-for="g in poolGroups" :key="g.key" class="flex flex-col gap-1 rounded-xl bg-card p-3" :data-color="g.colorIndex">
+      <ul v-else class="flex flex-col gap-4 pt-1" data-testid="idea-pool">
+        <li v-for="g in poolGroups" :key="g.key" class="flex flex-col gap-1 rounded-xl bg-card p-4" :data-color="g.colorIndex">
           <div class="flex items-center gap-2">
             <span class="size-3 shrink-0 rounded-full" :style="{ background: g.color }" aria-hidden="true" />
             <h3 class="min-w-0 flex-1 text-base font-medium text-ink">{{ t('settings.pool.group', g.ideas.length) }}</h3>
