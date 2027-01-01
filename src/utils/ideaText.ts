@@ -51,23 +51,43 @@ function toTime(h: number, m: number, ap?: string): string | undefined {
   return `${pad(h)}:${pad(m)}`
 }
 
-// "at 17:30", "17:30", "8:30pm", "at 5pm", "12am"; a bare number is never a time ("Visit 2 museums").
-const CLOCK = /(?:\b(?:at|around|from)\s+)?(?<![\d:])(\d{1,2}):(\d{2})\s*(am|pm)?(?![\d:])/i
-const HOUR_AP = /(?:\b(?:at|around|from)\s+)?(?<![\d:])(\d{1,2})\s?(am|pm)\b/i
+// "at 17:30", "17:30", "8:30pm", "at 5pm", "12am", and the way times are typed in Europe: "19.30", "um 10 Uhr", "14h".
+// A bare number is never a time ("Visit 2 museums").
+const PREP = String.raw`(?:\b(at|around|from|um)\s+)?`
+const CLOCK = new RegExp(PREP + String.raw`(?<![\d:])(\d{1,2}):(\d{2})\s*(am|pm)?(?![\d:])(?:\s*uhr\b)?`, 'i')
+// A dot also writes prices and dates, so "19.30" only counts after "at", before "am / pm / Uhr / h", or at the very end.
+const DOT = new RegExp(PREP + String.raw`(?<![\d:.,])(\d{1,2})\.(\d{2})(?!\d|[.:]\d)(?:\s*(am|pm|uhr|h)\b)?`, 'i')
+const UHR = new RegExp(PREP + String.raw`(?<![\d:.,])(\d{1,2})\s*uhr\b`, 'i')
+// "14h", "14h30"; without "at" or minutes only at the end, so "24h ticket" stays text.
+const H = new RegExp(PREP + String.raw`(?<![\d:.,])(\d{1,2})h(\d{2})?(?![\p{L}\d])`, 'iu')
+const HOUR_AP = /(?:\b(?:at|around|from)\s+)?(?<![\d:.])(\d{1,2})\s?(am|pm)\b/i
+const MONEY = /[€$£¥]|\b(?:eur|usd|gbp|chf|euros?)\b/i
+const atEnd = (text: string, m: RegExpExecArray) => !text.slice(m.index + m[0].length).trim()
+
+/** The first clock time written in the text: what to cut out, and what it says. */
+function findClock(text: string): { match: string; time: string | undefined } | null {
+  let m = CLOCK.exec(text)
+  if (m) return { match: m[0], time: toTime(Number(m[2]), Number(m[3]), m[4]) }
+  m = DOT.exec(text)
+  if (m && !MONEY.test(text)) {
+    const suffix = m[4]?.toLowerCase()
+    const isTime = suffix || m[1] || (atEnd(text, m) && !/\b(?:on|am)\s+$/i.test(text.slice(0, m.index)))
+    if (isTime) return { match: m[0], time: toTime(Number(m[2]), Number(m[3]), suffix === 'am' || suffix === 'pm' ? suffix : undefined) }
+  }
+  m = UHR.exec(text)
+  if (m) return { match: m[0], time: toTime(Number(m[2]), 0) }
+  m = H.exec(text)
+  if (m && (m[1] || m[3] || atEnd(text, m))) return { match: m[0], time: toTime(Number(m[2]), Number(m[3] ?? 0)) }
+  m = HOUR_AP.exec(text)
+  if (m) return { match: m[0], time: toTime(Number(m[1]), 0, m[2]) }
+  return null
+}
 const PART_OF_DAY = /\b(?:in the |this )?(morning|afternoon|evening)\b|\btonight\b/i
 
 function extractTime(text: string): { time?: string; rest: string } {
-  let m = CLOCK.exec(text)
-  if (m) {
-    const time = toTime(Number(m[1]), Number(m[2]), m[3])
-    return time ? { time, rest: text.replace(m[0], ' ') } : { rest: text }
-  }
-  m = HOUR_AP.exec(text)
-  if (m) {
-    const time = toTime(Number(m[1]), 0, m[2])
-    return time ? { time, rest: text.replace(m[0], ' ') } : { rest: text }
-  }
-  m = /\b(?:in the |this )(morning|afternoon|evening)\b|\btonight\b/i.exec(text)
+  const clock = findClock(text)
+  if (clock) return clock.time ? { time: clock.time, rest: text.replace(clock.match, ' ') } : { rest: text }
+  const m = PART_OF_DAY.exec(text)
   if (m) {
     const part = (m[1] ?? 'evening').toLowerCase() as 'morning' | 'afternoon' | 'evening'
     return { time: DEFAULT_PERIOD_TIME[part], rest: text.replace(m[0], ' ') }
@@ -97,6 +117,7 @@ export function parseIdeaText(input: string): ParsedIdea {
   let title = tidy(rest)
   const hadVerb = LEADING_VERB.test(title)
   if (hadVerb) title = tidy(title.replace(LEADING_VERB, ''))
+  if (hadVerb && !/\p{L}/u.test(title)) return { title: tidy(rest), category, time } // "Coffee at 3" must not become "3"
   if (!title) return { title: original, category, time }
   if (hadVerb) title = PLACE_VERB.test(rest) && title === title.toLowerCase() ? titleCase(title) : capital(title)
   return { title, category, time }

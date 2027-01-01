@@ -56,7 +56,7 @@ test.describe('reopen where I left off', () => {
 
   test('a concluded or deleted trip is not reopened', async ({ page }) => {
     await open(page, '/#/trip/t2')
-    await expect(page.getByText('Nothing planned for this day')).toBeVisible() // the launch navigation has finished
+    await expect(page.getByTestId('slot-hint-morning')).toBeVisible() // the launch navigation has finished
     await page.evaluate(() => localStorage.setItem('travelogue-v2-last-place', JSON.stringify({ id: 'gone', tab: 'days' })))
     const next = await relaunch(page)
     await expect(next).toHaveURL(/#\/$/)

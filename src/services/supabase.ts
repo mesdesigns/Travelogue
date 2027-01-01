@@ -22,7 +22,7 @@ async function call(path: string, init: RequestInit): Promise<Response> {
 }
 
 const readSession = () => loadJSON<Session | null>(STORAGE_KEYS.session, null)
-export function clearSession() { try { localStorage.removeItem(STORAGE_KEYS.session) } catch { /* ignore */ } }
+export function clearSession() { seen.clear(); try { localStorage.removeItem(STORAGE_KEYS.session) } catch { /* ignore */ } }
 
 function toSession(body: { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id: string; email?: string } }): Session | null {
   if (!body.access_token || !body.refresh_token || !body.user?.id) return null
@@ -80,16 +80,43 @@ const TABLE = '/rest/v1/travelogue_data'
 
 export interface Remote { snapshot: SyncSnapshot; rev: number }
 
+/**
+ * What this app run already holds of the server's rows, so an idle sync round only asks for revision numbers instead of
+ * downloading every trip and photo again. The write time is part of the key: a row that was deleted and written again
+ * starts over at revision 1. Memory only, and without a write time nothing is remembered.
+ */
+const seen = new Map<string, { key: string; json: string }>()
+interface Head { rev: number; updated_at?: string }
+const versionOf = (h: Head) => (h.updated_at ? `${h.rev} ${h.updated_at}` : null)
+function remember(id: string, head: Head | undefined, data: unknown) {
+  const key = head ? versionOf(head) : null
+  if (key) seen.set(id, { key, json: JSON.stringify(data) })
+  else seen.delete(id)
+}
+function recall(id: string, head: Head): { data: unknown } | null {
+  const hit = seen.get(id)
+  return hit && hit.key === versionOf(head) ? { data: JSON.parse(hit.json) } : null
+}
+
 /** Size cap of one account's synced data (the database refuses more, see supabase/schema.sql). */
 export const CLOUD_LIMIT_BYTES = 8_000_000
 
 export async function fetchRemote(): Promise<Remote | null> {
   const s = await freshSession()
-  const res = await call(`${TABLE}?select=data,rev&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
-  if (res.status === 401) throw new CloudError('credentials')
-  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
-  const rows = (await res.json()) as { data: unknown; rev: number }[]
-  return rows[0] ? { snapshot: parseSnapshot(rows[0].data), rev: rows[0].rev } : null
+  const read = async (select: string) => {
+    const res = await call(`${TABLE}?select=${select}&user_id=eq.${s.user_id}`, { headers: headers(s.access_token) })
+    if (res.status === 401) throw new CloudError('credentials')
+    if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+    return (await res.json()) as (Head & { data?: unknown })[]
+  }
+  const [head] = await read('rev,updated_at')
+  if (!head) return null
+  const known = recall(s.user_id, head)
+  if (known) return { snapshot: parseSnapshot(known.data), rev: head.rev }
+  const [row] = await read('data,rev,updated_at')
+  if (!row) return null
+  remember(s.user_id, row, row.data)
+  return { snapshot: parseSnapshot(row.data), rev: row.rev }
 }
 
 /** What the server holds for this account, for the Cloud data screen. Counts are read from the synced copy itself. */
@@ -147,13 +174,16 @@ export async function pushRemote(snapshot: SyncSnapshot, rev: number | null): Pr
   const s = await freshSession()
   const res = rev === null
     ? await call(TABLE, { method: 'POST', headers: { ...headers(s.access_token), Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: s.user_id, data: snapshot, rev: 1 }) })
-    : await call(`${TABLE}?user_id=eq.${s.user_id}&rev=eq.${rev}`, {
+    : await call(`${TABLE}?user_id=eq.${s.user_id}&rev=eq.${rev}&select=rev,updated_at`, {
       method: 'PATCH', headers: { ...headers(s.access_token), Prefer: 'return=representation' }, body: JSON.stringify({ data: snapshot, rev: rev + 1 }),
     })
   if (res.status === 409) throw new CloudError('conflict')
   if (res.status === 401) throw new CloudError('credentials')
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
-  if (rev !== null && ((await res.json()) as unknown[]).length === 0) throw new CloudError('conflict')
+  if (rev === null) return
+  const written = (await res.json()) as Head[]
+  if (written.length === 0) throw new CloudError('conflict')
+  remember(s.user_id, written[0], snapshot)
 }
 
 /** Calls a Postgres function from supabase/schema.sql. Its `raise exception 'code'` arrives as the error message. */
@@ -220,12 +250,27 @@ export interface SharedRow { trip_id: string; data: unknown; rev: number; delete
 
 export async function fetchSharedTrips(): Promise<SharedRow[]> {
   const s = await freshSession()
-  const res = await call(`${SHARED}?select=trip_id,data,rev,deleted`, { headers: headers(s.access_token) })
-  if (res.status === 401) throw new CloudError('credentials')
-  if (res.status === 404) throw new CloudError('unavailable', 'shared_trips')
-  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
-  const rows = await res.json()
-  return Array.isArray(rows) ? rows : []
+  const read = async (query: string) => {
+    const res = await call(`${SHARED}?${query}`, { headers: headers(s.access_token) })
+    if (res.status === 401) throw new CloudError('credentials')
+    if (res.status === 404) throw new CloudError('unavailable', 'shared_trips')
+    if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+    const rows = await res.json()
+    return (Array.isArray(rows) ? rows : []) as (SharedRow & Head)[]
+  }
+  const cacheId = (id: string) => `${s.user_id}/${id}`
+  const heads = await read('select=trip_id,rev,deleted,updated_at')
+  const changed = heads.filter((h) => !recall(cacheId(h.trip_id), h)).map((h) => encodeURIComponent(`"${h.trip_id}"`))
+  const fresh = new Map(changed.length ? (await read(`select=trip_id,data,rev,deleted,updated_at&trip_id=in.(${changed.join(',')})`)).map((r) => [r.trip_id, r]) : [])
+  const rows: SharedRow[] = []
+  for (const head of heads) {
+    const row = fresh.get(head.trip_id)
+    if (row) remember(cacheId(head.trip_id), row, row.data)
+    const known = row ?? recall(cacheId(head.trip_id), head)
+    if (known) rows.push({ trip_id: head.trip_id, data: known.data, rev: row?.rev ?? head.rev, deleted: row?.deleted ?? head.deleted })
+    // else: it vanished between the two requests (sharing ended), exactly as if it had not been listed
+  }
+  return rows
 }
 
 /** First upload of a trip. Throws 'conflict' when a row with this id already exists. */
@@ -240,10 +285,12 @@ export async function insertSharedTrip(trip: Trip): Promise<void> {
 /** Compare-and-swap write on `rev`: throws 'conflict' when the partner wrote first (or the row is gone). */
 export async function updateSharedTrip(id: string, rev: number, patch: { data?: Trip; deleted: boolean }): Promise<void> {
   const s = await freshSession()
-  const res = await call(`${SHARED}?trip_id=eq.${encodeURIComponent(id)}&rev=eq.${rev}`, {
+  const res = await call(`${SHARED}?trip_id=eq.${encodeURIComponent(id)}&rev=eq.${rev}&select=rev,updated_at`, {
     method: 'PATCH', headers: { ...headers(s.access_token), Prefer: 'return=representation' }, body: JSON.stringify({ ...patch, rev: rev + 1 }),
   })
   if (res.status === 401) throw new CloudError('credentials')
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
-  if (((await res.json()) as unknown[]).length === 0) throw new CloudError('conflict')
+  const written = (await res.json()) as Head[]
+  if (written.length === 0) throw new CloudError('conflict')
+  if (patch.data) remember(`${s.user_id}/${id}`, written[0], patch.data)
 }

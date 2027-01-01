@@ -5,6 +5,7 @@ import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore, TEXT_SCALE } from '@/stores/settings'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import SandboxBadge from '@/components/ui/SandboxBadge.vue'
+import StorageFullBanner from '@/components/ui/StorageFullBanner.vue'
 import { isSandbox } from '@/utils/mode'
 import DesktopShell from '@/components/ui/DesktopShell.vue'
 import { useKeyboardInset } from '@/composables/useKeyboardInset'
@@ -60,6 +61,7 @@ watchEffect(() => {
   </component>
   <SandboxBadge v-if="isSandbox" />
   <ToastHost />
+  <StorageFullBanner v-if="trips.saveFailed || settings.saveFailed" />
 </template>
 
 <style>

@@ -114,7 +114,7 @@ export default {
     syncFailed: 'Couldn’t reach the server. Your changes are safe on this device.', synced: 'Synced',
     sync: 'Sync', auto: 'Sync automatically', autoDesc: 'Sends your changes as soon as you’re online.',
     wifiOnly: 'Wi-Fi only', wifiOnlyDesc: 'Waits for Wi-Fi to save mobile data.',
-    backup: 'Backup', autoBackup: 'Automatic backups', autoBackupDesc: 'Keeps a copy of your trips on this device once a week.',
+    backup: 'Backup',
     restore: 'Restore from a backup',
     backupNote: 'A backup is a file with all your trips. You can open it on another phone.',
   },

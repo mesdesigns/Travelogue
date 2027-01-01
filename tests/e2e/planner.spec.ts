@@ -49,9 +49,9 @@ test.describe('planner', () => {
   test('selecting another day shows an empty state', async ({ page }) => {
     await seed(page, makeTrip())
     await page.goto('/#/trip/t1/planner')
-    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
+    await expect(page.getByTestId('slot-hint-morning')).toBeVisible()
     await page.getByTestId('day-dial').locator('[role=option]').nth(1).click() // the arching dial is the day picker
-    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
+    await expect(page.getByTestId('slot-hint-morning')).toBeVisible()
   })
 
   test('a saved idea is planned from its sheet', async ({ page }) => {

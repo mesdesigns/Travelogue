@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import type { Activity, Booklet, Category, Idea, PoolIdea, Todo, Trip } from '@/types'
+import type { Activity, Booklet, Category, Idea, PoolIdea, Price, Todo, Trip } from '@/types'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
 import { addDays, canConclude, daysBetween, todayISO, UNDATED_END, UNDATED_START } from '@/utils/dates'
@@ -8,6 +8,7 @@ import { canStampOn } from '@/utils/stamps'
 import { migrateTripCategories, migratePoolCategories } from '@/utils/categories'
 import { isValidTime } from '@/utils/planner'
 import { isValidPlace } from '@/utils/places'
+import { priceFields } from '@/utils/money'
 import { DEFAULT_BRAND } from '@/utils/brand'
 import { colorFields, colorKey, normalizeHex, sameColor, tripColor, type ColorFields } from '@/utils/tripColor'
 import type { SyncSnapshot } from '@/utils/syncMerge'
@@ -270,7 +271,7 @@ export const useTripsStore = defineStore('trips', () => {
     return true
   }
   /** Edit an activity in place (title, category, date, time). Pass time: undefined to clear it. */
-  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt' | 'link' | 'photo'>>) {
+  function updateActivity(tripId: string, activityId: string, patch: Partial<Pick<Activity, 'title' | 'category' | 'date' | 'time' | 'done' | 'doneAt' | 'link' | 'photo' | 'price' | 'currency'>>) {
     const t = byId(tripId); const a = t?.activities.find((x) => x.id === activityId); if (!t || !a) return
     Object.assign(a, patch)
     if (patch.title !== undefined) a.title = patch.title.trim()
@@ -284,9 +285,9 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(tripId); if (t) t.activities = t.activities.filter((a) => a.id !== activityId)
   }
 
-  function addIdea(tripId: string, title: string, category: Category, time?: string): Idea | undefined {
+  function addIdea(tripId: string, title: string, category: Category, time?: string, cost: Price = {}): Idea | undefined {
     const t = byId(tripId); if (!t || !title.trim()) return
-    const idea: Idea = { id: uid(), title: title.trim(), category, ...(time && isValidTime(time) ? { time } : {}) }
+    const idea: Idea = { id: uid(), title: title.trim(), category, ...(time && isValidTime(time) ? { time } : {}), ...priceFields(cost) }
     t.ideas.push(idea)
     return idea
   }
@@ -296,7 +297,7 @@ export const useTripsStore = defineStore('trips', () => {
   /** Drop an idea on a day: it becomes a planned activity. */
   function scheduleIdea(tripId: string, ideaId: string, date: string) {
     const t = byId(tripId); const idea = t?.ideas.find((i) => i.id === ideaId); if (!t || !idea) return
-    addActivity(tripId, { title: idea.title, category: idea.category, date })
+    addActivity(tripId, { title: idea.title, category: idea.category, date, ...priceFields(idea) })
     removeIdea(tripId, ideaId)
   }
 
@@ -332,7 +333,7 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(id); if (!t || !canConclude(t)) return false
     const skipped = t.activities.filter((a) => !a.done)
     const leftovers: Idea[] = [
-      ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}) })),
+      ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}), ...priceFields(a) })),
       ...t.ideas,
     ]
     // The booklet keeps only what was stamped; everything else waits for the next trip of this color.

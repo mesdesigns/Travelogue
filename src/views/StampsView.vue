@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhBookBookmark } from '@phosphor-icons/vue'
+import { PhBookBookmark, PhStamp } from '@phosphor-icons/vue'
 import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
@@ -85,7 +85,7 @@ const conclude = () => router.push({ name: 'booklet-create', params: { id: props
     </section>
 
     <div class="contents roomy:col-start-1 roomy:row-span-2 roomy:row-start-1 roomy:flex roomy:flex-col roomy:gap-8">
-    <EmptyStateCallout v-if="!hasPlanned" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
+    <EmptyStateCallout v-if="!hasPlanned" :icon="PhStamp" :title="t('stamps.empty.title')" :body="t('stamps.empty.body')" />
 
     <section
       v-for="day in reached" :key="day.date" :ref="day.date === today ? setToday : undefined"

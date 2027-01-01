@@ -3,6 +3,7 @@ import type { Activity, Category, Idea } from '@/types'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { formatWeekdayDate } from '@/utils/dates'
+import { priceFields } from '@/utils/money'
 import { resolveDrop, type Period } from '@/utils/planner'
 
 /** Planner/Today mutations with toasts + undo. All persistence goes through the trips store. */
@@ -13,8 +14,9 @@ export function usePlannerActions(tripId: () => string) {
   const dayLabel = (iso: string) => formatWeekdayDate(iso, locale.value)
 
   function restoreActivity(a: Activity) {
-    const re = store.addActivity(tripId(), { title: a.title, date: a.date, time: a.time, category: a.category })
-    if (re && a.done) store.updateActivity(tripId(), re.id, { done: true, doneAt: a.doneAt })
+    const { id: _id, done, doneAt, ...fields } = a // everything it had comes back: link, photo, price
+    const re = store.addActivity(tripId(), fields)
+    if (re && done) store.updateActivity(tripId(), re.id, { done: true, doneAt })
   }
 
   function deleteActivity(a: Activity) {
@@ -25,7 +27,7 @@ export function usePlannerActions(tripId: () => string) {
   function deleteIdea(i: Idea) {
     const snap = { ...i }
     store.removeIdea(tripId(), i.id)
-    toast.show(t('planner.toast.ideaDeleted', { title: snap.title }), { undo: () => store.addIdea(tripId(), snap.title, snap.category, snap.time) })
+    toast.show(t('planner.toast.ideaDeleted', { title: snap.title }), { undo: () => store.addIdea(tripId(), snap.title, snap.category, snap.time, snap) })
   }
 
   /** Move an activity to a day (and part of the day). Undo restores date and time. */
@@ -41,10 +43,10 @@ export function usePlannerActions(tripId: () => string) {
   function scheduleIdea(i: Idea, date: string, period?: Period) {
     // An idea written with a time ("... at 17:30") keeps it when it lands in a matching part of the day.
     const { time } = resolveDrop({ date, time: i.time }, date, period)
-    const act = store.addActivity(tripId(), { title: i.title, category: i.category, date, time })
+    const act = store.addActivity(tripId(), { title: i.title, category: i.category, date, time, ...priceFields(i) })
     store.removeIdea(tripId(), i.id)
     toast.show(t('planner.sheet.planned', { date: dayLabel(date) }), {
-      undo: () => { if (act) store.removeActivity(tripId(), act.id); store.addIdea(tripId(), i.title, i.category, i.time) },
+      undo: () => { if (act) store.removeActivity(tripId(), act.id); store.addIdea(tripId(), i.title, i.category, i.time, i) },
     })
   }
 
@@ -52,7 +54,7 @@ export function usePlannerActions(tripId: () => string) {
   function activityToIdeas(a: Activity) {
     const snap = { ...a }
     store.removeActivity(tripId(), a.id)
-    store.addIdea(tripId(), snap.title, snap.category, snap.time)
+    store.addIdea(tripId(), snap.title, snap.category, snap.time, snap)
     toast.show(t('planner.toast.movedToIdeas'), {
       undo: () => {
         const ideas = store.byId(tripId())?.ideas

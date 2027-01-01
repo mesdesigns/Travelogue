@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus } from '@phosphor-icons/vue'
+import { PhCalendarBlank, PhUserCircle, PhPalette, PhPlus, PhSuitcaseRolling, PhBookOpen } from '@phosphor-icons/vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import RoundIconButton from '@/components/ui/RoundIconButton.vue'
 import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
@@ -54,7 +54,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
   <main v-if="inShell" class="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-12 px-10 pb-16 pt-8">
     <section class="flex flex-col gap-4" aria-labelledby="trips-h">
       <h2 id="trips-h" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
-      <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
+      <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
     </section>
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h">
@@ -62,7 +62,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
-      <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
+      <EmptyStateCallout v-else :icon="PhBookOpen" :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
     </section>
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
     <TripQuickInfo :trip="peeked" @close="peekId = null" />
@@ -87,7 +87,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
     </header>
     <section class="flex flex-col gap-4" aria-labelledby="trips-h-t">
       <h2 id="trips-h-t" class="text-xl text-ink">{{ t('home.yourTrips') }}</h2>
-      <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
+      <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripCoverflow v-else :trips="ordered" :selected-id="trips.selected?.id ?? null" @select="trips.select" @peek="peekId = $event" />
     </section>
     <section class="flex flex-col gap-4" aria-labelledby="booklets-h-t">
@@ -95,7 +95,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       <div v-if="trips.booklets.length" data-testid="booklets" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
-      <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
+      <EmptyStateCallout v-else :icon="PhBookOpen" :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
     </section>
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />
     <TripQuickInfo :trip="peeked" @close="peekId = null" />
@@ -133,7 +133,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
           {{ byColor ? t('home.sort.color') : t('home.sort.date') }}
         </button>
       </div>
-      <EmptyStateCallout v-if="!trips.activeTrips.length" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
+      <EmptyStateCallout v-if="!trips.activeTrips.length" :icon="PhSuitcaseRolling" :title="t('home.emptyTitle')" :body="t('home.emptyBody')" />
       <TripWheel
         v-else
         :trips="ordered"
@@ -152,7 +152,7 @@ const openTrip = (id: string) => router.push({ name: 'days', params: { id } })
       >
         <BookletCard v-for="b in trips.booklets" :key="b.id" :trip="b" />
       </div>
-      <EmptyStateCallout v-else :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
+      <EmptyStateCallout v-else :icon="PhBookOpen" :title="t('home.noBookletsTitle')" :body="t('home.noBookletsBody')" />
     </section>
 
     <TripSheet :open="sheetOpen" mode="add" @close="sheetOpen = false" />

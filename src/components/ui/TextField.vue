@@ -7,7 +7,7 @@ const props = defineProps<{
   placeholder?: string
   type?: string
   autocomplete?: string
-  inputmode?: 'text' | 'url' | 'email' | 'numeric' | 'search'
+  inputmode?: 'text' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
   maxlength?: number
   invalid?: boolean
   error?: string

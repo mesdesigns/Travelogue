@@ -6,9 +6,10 @@ import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
 import { formatRange } from '@/utils/dates'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
-import { PhFileImage, PhFilePdf } from '@phosphor-icons/vue'
+import { PhFileImage, PhFilePdf, PhStamp } from '@phosphor-icons/vue'
 import { useToastStore } from '@/stores/toast'
 import { categoryLabelKey } from '@/utils/categories'
+import { formatPrice, formatTotal } from '@/utils/money'
 import { renderBookletImages, imageFileNames, type BookletImageModel } from '@/utils/bookletImages'
 import { deliverFiles } from '@/utils/backup'
 import BackButton from '@/components/ui/BackButton.vue'
@@ -35,6 +36,7 @@ const color = computed(() => tripColor(trip.value ?? { colorIndex: 0 }))
 const range = computed(() => (trip.value ? formatRange(trip.value.start, trip.value.end, locale.value) : ''))
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
 const days = computed(() => (trip.value ? groupByDay(trip.value, trip.value.activities.filter((a) => a.done)) : []))
+const tripTotal = computed(() => formatTotal(days.value.flatMap((d) => d.activities), locale.value))
 const dayCount = computed(() => (trip.value ? store.dayCount(trip.value) : 0))
 const stats = computed(() => [
   { key: 'stamped', value: progress.value.done, label: t('booklets.view.stampedStat') },
@@ -47,14 +49,17 @@ const toast = useToastStore()
 const files = ref<File[]>([])
 const preparing = ref(true)
 let gen = 0
+const totalLine = (label: string, sum: string) => (sum ? `${label} ${sum}` : '')
 const model = computed<BookletImageModel | null>(() => {
   const tr = trip.value; if (!tr?.booklet) return null
   return {
     title: title.value, range: range.value, destination: tr.destination, color: color.value, cover: tr.booklet.cover,
     stats: stats.value.map((s) => ({ label: s.label, value: s.value })),
+    total: totalLine(t('days.total.trip'), tripTotal.value),
     days: days.value.map((d) => ({
+      total: totalLine(t('days.total.day'), formatTotal(d.activities, locale.value)),
       label: formatDayLabel(d.date, locale.value), badge: t(`stamps.dayBadge.${ordinalKey(d.dayNumber)}`, { n: d.dayNumber }),
-      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category))].filter(Boolean).join(' · '), photo: a.photo })),
+      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category)), formatPrice(a, locale.value)].filter(Boolean).join(' · '), photo: a.photo })),
     })),
     emptyText: t('booklets.view.empty'), brand: t('common.app.name'),
   }
@@ -125,13 +130,20 @@ const goHome = () => { if (window.history.state?.back) router.back(); else route
       <p class="text-center text-xs text-muted">{{ t('booklets.view.export.pdfHint') }}</p>
     </section>
 
-    <EmptyStateCallout v-if="!days.length" :title="t('booklets.view.empty')" />
+    <p v-if="tripTotal" class="flex justify-between gap-3 text-sm text-muted">
+      <span>{{ t('days.total.trip') }}</span><span class="font-medium tabular-nums text-ink" data-testid="trip-total">{{ tripTotal }}</span>
+    </p>
+
+    <EmptyStateCallout v-if="!days.length" :icon="PhStamp" :title="t('booklets.view.empty')" />
     <section v-for="day in days" :key="day.date" class="mt-2 flex flex-col gap-3">
       <TripDayHeader
         :title="formatDayLabel(day.date, locale)"
         :badge="t(`stamps.dayBadge.${ordinalKey(day.dayNumber)}`, { n: day.dayNumber })"
         :color-index="trip.colorIndex" :color="trip.color"
       />
+      <p v-if="formatTotal(day.activities, locale)" class="flex justify-between gap-3 text-sm text-muted">
+        <span>{{ t('days.total.day') }}</span><span class="font-medium tabular-nums text-ink" data-testid="day-total">{{ formatTotal(day.activities, locale) }}</span>
+      </p>
       <ul class="flex flex-col gap-2">
         <li v-for="a in day.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" readonly />

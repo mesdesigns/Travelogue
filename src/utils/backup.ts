@@ -7,6 +7,7 @@ import { safeLink } from '@/utils/links'
 import { normalizeHex } from '@/utils/tripColor'
 import { sanitizeSynced, type SyncedSettings } from '@/utils/syncSettings'
 import { isValidPlace } from '@/utils/places'
+import { priceFields } from '@/utils/money'
 
 /**
  * Export / import of all user data as one JSON file.
@@ -67,6 +68,7 @@ function parseTrip(raw: unknown, i: number): Trip {
       id: o.id as string, title: o.title as string, date: o.date as string, category: normalizeCategory(o.category),
       done: o.done as boolean, ...(o.time !== undefined ? { time: o.time as string } : {}),
       ...(o.doneAt !== undefined ? { doneAt: o.doneAt as number } : {}),
+      ...priceFields(o), // an unusable price is dropped, not an error
       ...(isStr(o.photo) && o.photo.startsWith('data:image/') ? { photo: o.photo } : {}), // anything that is not an image is dropped
       ...(isStr(o.link) && safeLink(o.link) ? { link: safeLink(o.link) as string } : {}), // an unusable link is dropped, not an error
     }
@@ -76,7 +78,7 @@ function parseTrip(raw: unknown, i: number): Trip {
     const o = a as Record<string, unknown>
     need(isStr(o.id) && isStr(o.title) && isKnownCategory(o.category), `${at}.ideas[${j}]`)
     need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `${at}.ideas[${j}].time`)
-    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}) }
+    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), ...priceFields(o) }
   })
   const todos = (r.todos as unknown[]).map((a, j) => {
     need(isObj(a), `${at}.todos[${j}]`)
@@ -113,7 +115,7 @@ function parsePool(raw: unknown): PoolIdea[] {
     need(isStr(o.id) && o.id !== '' && isStr(o.title) && isKnownCategory(o.category) && isStr(o.from), `pool[${j}] fields`)
     need(Number.isInteger(o.colorIndex) && (o.colorIndex as number) >= 0 && (o.colorIndex as number) < TRIP_COLORS.length, `pool[${j}].colorIndex`)
     need(o.time === undefined || (isStr(o.time) && TIME.test(o.time)), `pool[${j}].time`)
-    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), colorIndex: o.colorIndex as number, ...(normalizeHex(o.color) ? { color: normalizeHex(o.color) as string } : {}), from: o.from as string }
+    return { id: o.id as string, title: o.title as string, category: normalizeCategory(o.category), ...(o.time !== undefined ? { time: o.time as string } : {}), ...priceFields(o), colorIndex: o.colorIndex as number, ...(normalizeHex(o.color) ? { color: normalizeHex(o.color) as string } : {}), from: o.from as string }
   })
 }
 

@@ -7,6 +7,7 @@ import BottomSheet from '@/components/ui/BottomSheet.vue'
 import TextField from '@/components/ui/TextField.vue'
 import ActionButton from '@/components/ui/ActionButton.vue'
 import CategoryChips from './CategoryChips.vue'
+import CurrencyPicker from './CurrencyPicker.vue'
 import TimePicker from './TimePicker.vue'
 import PlannerDayChip from './PlannerDayChip.vue'
 import { useTripsStore } from '@/stores/trips'
@@ -15,6 +16,7 @@ import { usePlannerActions } from '@/composables/usePlannerActions'
 import type { Category } from '@/types'
 import { formatWeekdayDate, fromISO } from '@/utils/dates'
 import { dayNumberOf, tripDays } from '@/utils/planner'
+import { parsePrice, tripCurrency } from '@/utils/money'
 import { canStoreExtra, fileToCoverDataURL, ImageError, PHOTO_MAX_EDGE, PHOTO_QUALITY, PHOTO_TARGET_CHARS } from '@/utils/image'
 
 // Add / edit an activity, or plan a saved idea ("idea" mode): title, category chips, optional time, day.
@@ -38,13 +40,19 @@ const linkError = ref('')
 const photo = ref('')
 const photoError = ref('')
 const photoBusy = ref(false)
+const price = ref('')
+const currency = ref('EUR')
+const priceError = ref('')
 
 const existing = computed(() => trip.value?.activities.find((a) => a.id === props.activityId))
 const idea = computed(() => trip.value?.ideas.find((i) => i.id === props.ideaId))
 
 watch(() => props.open, (o) => {
   if (!o) return
-  error.value = ''; linkError.value = ''; photoError.value = ''
+  error.value = ''; linkError.value = ''; photoError.value = ''; priceError.value = ''; currencyOpen.value = false
+  const from = props.mode === 'edit' ? existing.value : props.mode === 'idea' ? idea.value : undefined
+  price.value = from?.price === undefined ? '' : String(from.price)
+  currency.value = from?.currency ?? (trip.value ? tripCurrency(trip.value) : 'EUR')
   const first = days.value[0] ?? ''
   const clamp = (d?: string) => (d && days.value.includes(d) ? d : first)
   if (props.mode === 'edit' && existing.value) {
@@ -57,6 +65,8 @@ watch(() => props.open, (o) => {
     title.value = ''; link.value = ''; photo.value = ''; category.value = 'other'; date.value = clamp(props.defaultDate); time.value = props.defaultTime ?? ''
   }
 }, { immediate: true })
+
+const currencyOpen = ref(false)
 
 const sheetTitle = computed(() => t(props.mode === 'edit' ? 'planner.sheet.editTitle' : props.mode === 'idea' ? 'planner.sheet.ideaTitle' : 'planner.sheet.addTitle'))
 const submitLabel = computed(() => t(props.mode === 'edit' ? 'planner.sheet.save' : props.mode === 'idea' ? 'planner.sheet.plan' : 'planner.sheet.add'))
@@ -89,7 +99,10 @@ async function submit() {
   if (!name) { error.value = t('planner.sheet.titleRequired'); return }
   const parsed = parseLink(link.value)
   if (!parsed.ok) { linkError.value = t('planner.sheet.linkInvalid'); return }
-  const patch = { title: name, category: category.value, date: date.value, time: time.value || undefined, link: parsed.link, photo: photo.value || undefined }
+  const amount = parsePrice(price.value)
+  if (Number.isNaN(amount)) { priceError.value = t('planner.sheet.priceInvalid'); return }
+  const cost = amount === null ? { price: undefined, currency: undefined } : { price: amount, currency: currency.value }
+  const patch = { ...cost, title: name, category: category.value, date: date.value, time: time.value || undefined, link: parsed.link, photo: photo.value || undefined }
   if (props.mode === 'edit' && existing.value) {
     store.updateActivity(props.tripId, existing.value.id, patch)
     toast.show(t('planner.sheet.saved'))
@@ -149,6 +162,12 @@ function remove() {
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-muted">{{ t('planner.sheet.timeLabel') }}</span>
         <div class="rounded-2xl bg-card p-3 shadow-[inset_0_0_0_1px_var(--color-line)]"><TimePicker v-model="time" /></div>
+      </div>
+
+      <div data-testid="price-field">
+        <CurrencyPicker v-model="currency" v-model:open="currencyOpen" :suggested="trip ? tripCurrency(trip) : 'EUR'">
+          <TextField v-model="price" inputmode="decimal" enterkeyhint="done" :maxlength="16" :label="t('planner.sheet.priceLabel')" :placeholder="t('planner.sheet.pricePlaceholder')" :invalid="!!priceError" :error="priceError" />
+        </CurrencyPicker>
       </div>
 
       <TextField

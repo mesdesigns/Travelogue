@@ -92,5 +92,5 @@ test('using a toast does not close the ideas drawer underneath', async ({ page }
   await openIdeas(page)
   await toastFor(page, 'Pack clothes').getByRole('button', { name: 'Dismiss' }).click()
   await page.waitForTimeout(600)
-  await expect(page.getByRole('region', { name: 'Plan' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
 })

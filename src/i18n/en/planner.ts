@@ -13,7 +13,6 @@ export default {
   daysStrip: 'Trip days',
   dial: { label: 'Trip days. Turn the dial with the arrow keys, the mouse wheel or by dragging.', prev: 'Previous day', next: 'Next day' },
   period: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
-  emptyDay: 'Nothing planned for this day yet.',
   noTime: 'No time',
   drawer: {
     title: 'Ideas',
@@ -36,6 +35,7 @@ export default {
     addTitle: 'Add activity', editTitle: 'Edit activity', ideaTitle: 'Plan this idea',
     linkLabel: 'Link (optional)', linkPlaceholder: 'Paste a Google Maps or website link', linkInvalid: 'Enter a web address, like maps.google.com/…', openLink: 'Open link',
     titleLabel: 'What are you doing?', titlePlaceholder: 'Name the activity',
+    priceLabel: 'Price (optional)', pricePlaceholder: 'e.g. 12.50', currencyLabel: 'Currency', currencySearch: 'Search currency or country', currencyNone: 'No currency found', priceInvalid: 'Enter an amount, like 12.50',
     dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity', toIdea: 'Move back to ideas',
     deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
     photoLabel: 'Photo (optional)', photoTake: 'Take photo', photoChoose: 'Choose photo', photoRemove: 'Remove photo', photoAlt: 'Photo of {title}', photoHint: 'Shows in the booklet once the trip is concluded.',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PhArrowsClockwise, PhPlugsConnected, PhDownloadSimple, PhArrowCounterClockwise } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhPlugsConnected, PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import SettingsPage from '@/components/settings/SettingsPage.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
@@ -12,6 +12,7 @@ import BackupImport from '@/components/settings/BackupImport.vue'
 import { useBackup } from '@/components/settings/useBackup'
 import { cloud } from '@/services/config'
 import { backend } from '@/services/backend'
+import { canTellConnection } from '@/utils/network'
 import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
 
@@ -67,14 +68,11 @@ async function syncNow() {
       <SettingsToggleRow v-model="settings.state.sync.auto" :label="t('settings.sync.auto')" :description="t('settings.sync.autoDesc')">
         <template #icon><PhArrowsClockwise :size="24" /></template>
       </SettingsToggleRow>
-      <SettingsToggleRow v-model="settings.state.sync.wifiOnly" :label="t('settings.sync.wifiOnly')" :description="t('settings.sync.wifiOnlyDesc')">
+      <SettingsToggleRow v-if="canTellConnection()" v-model="settings.state.sync.wifiOnly" :label="t('settings.sync.wifiOnly')" :description="t('settings.sync.wifiOnlyDesc')">
         <template #icon><PhPlugsConnected :size="24" /></template>
       </SettingsToggleRow>
     </SettingsSection>
     <SettingsSection :label="t('settings.sync.backup')" :note="t('settings.sync.backupNote')">
-      <SettingsToggleRow v-model="settings.state.sync.autoBackup" :label="t('settings.sync.autoBackup')" :description="t('settings.sync.autoBackupDesc')">
-        <template #icon><PhDownloadSimple :size="24" /></template>
-      </SettingsToggleRow>
       <SettingsRow @click="importer?.pick()">
         <template #icon><PhArrowCounterClockwise :size="24" /></template>
         {{ t('settings.sync.restore') }}

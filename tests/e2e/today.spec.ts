@@ -76,7 +76,7 @@ test.describe('today', () => {
     await seed(page, makeTrip({ start: plus(20), end: plus(23) }))
     await page.goto('/#/trip/t1')
     await expect(page.getByText('20 days to go')).toBeVisible()
-    await expect(page.getByText('Nothing planned for this day yet.')).toBeVisible()
+    await expect(page.getByTestId('slot-hint-morning')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add to Evening' })).toBeVisible()
   })
 
