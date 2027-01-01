@@ -180,7 +180,7 @@ export default {
     remove: 'Remove data', wipe: 'Wipe all trips', deleteAccount: 'Delete account',
     removeNote: 'Wiping removes every trip and booklet from this device.',
     wiped: 'All trips wiped',
-    exported: 'Backup saved', exportShared: 'Backup shared', exportFailed: 'Couldn’t create the backup file.',
+    exported: 'Backup saved', photosLoading: 'Photos are still loading. Try again in a moment.', photosNotImported: 'Trips were imported, but the photos could not be saved: storage is full.', exportShared: 'Backup shared', exportFailed: 'Couldn’t create the backup file.',
     imported: 'Imported {count} trip | Imported {count} trips',
     importErrors: {
       empty: 'That file is empty.',

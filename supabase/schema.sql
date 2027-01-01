@@ -201,6 +201,45 @@ revoke all on public.shared_trips from anon, authenticated;
 grant select, insert, update on public.shared_trips to authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Activity photos: one row per photo, so both partners can add pictures without overwriting each other. You see your own,
+-- and your partner's on trips that are shared right now. A delete empties the picture and keeps the row as a marker.
+-- ---------------------------------------------------------------------------------------------------------------
+create table if not exists public.activity_photos (
+  owner       uuid    not null default auth.uid() references auth.users (id) on delete cascade,
+  id          text    not null check (char_length(id) between 1 and 64),
+  trip_id     text    not null check (char_length(trip_id) between 1 and 64),
+  activity_id text    not null check (char_length(activity_id) between 1 and 64),
+  added_at    bigint  not null,
+  data        text    check (char_length(data) <= 700000 and data ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$'),
+  deleted     boolean not null default false,
+  primary key (owner, id),
+  check (deleted = (data is null))
+);
+
+create or replace function public.photo_visible(p_owner uuid, p_trip text) returns boolean
+language sql stable security invoker set search_path = '' as $$
+  select auth.uid() = p_owner or (public.are_partners(p_owner, auth.uid())
+    and exists (select 1 from public.shared_trips s where s.trip_id = p_trip and not s.deleted))
+$$;
+revoke all on function public.photo_visible(uuid, text) from public, anon;
+grant execute on function public.photo_visible(uuid, text) to authenticated;
+
+alter table public.activity_photos enable row level security;
+drop policy if exists "read photos"       on public.activity_photos;
+drop policy if exists "insert own photos" on public.activity_photos;
+drop policy if exists "remove photos"     on public.activity_photos;
+drop policy if exists "delete own photos" on public.activity_photos;
+create policy "read photos"       on public.activity_photos for select to authenticated using (public.photo_visible(owner, trip_id));
+create policy "insert own photos" on public.activity_photos for insert to authenticated with check (auth.uid() = owner);
+-- The only change allowed is deleting (see the column grant and the check above).
+create policy "remove photos"     on public.activity_photos for update to authenticated
+  using (public.photo_visible(owner, trip_id)) with check (public.photo_visible(owner, trip_id) and deleted);
+create policy "delete own photos" on public.activity_photos for delete to authenticated using (auth.uid() = owner);
+revoke all on public.activity_photos from anon, authenticated;
+grant select, insert, delete on public.activity_photos to authenticated;
+grant update (deleted, data) on public.activity_photos to authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Account deletion. Cascades to travelogue_data, invites and partnerships.
 -- ---------------------------------------------------------------------------------------------------------------
 create or replace function public.delete_my_account() returns void

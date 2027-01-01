@@ -38,8 +38,8 @@ export default {
     priceLabel: 'Price (optional)', pricePlaceholder: 'e.g. 12.50', currencyLabel: 'Currency', currencySearch: 'Search currency or country', currencyNone: 'No currency found', priceInvalid: 'Enter an amount, like 12.50',
     dayLabel: 'Day', timeLabel: 'Time', save: 'Save', add: 'Add to plan', plan: 'Plan it', deleteActivity: 'Delete activity', toIdea: 'Move back to ideas',
     deleteIdea: 'Delete idea', titleRequired: 'Please enter a title.', moveToIdeas: 'Move back to ideas',
-    photoLabel: 'Photo (optional)', photoTake: 'Take photo', photoChoose: 'Choose photo', photoRemove: 'Remove photo', photoAlt: 'Photo of {title}', photoHint: 'Shows in the booklet once the trip is concluded.',
-    photoErrors: { notImage: 'That file is not a photo.', decode: 'That photo could not be read.', encode: 'That photo could not be prepared.', noSpace: 'There is not enough space on this device for the photo.', saveFailed: 'The photo could not be saved: storage is full.' },
+    photoLabel: 'Photos (optional)', photoTake: 'Take photo', photoChoose: 'Choose photos', photoRemoveN: 'Remove photo {n}', photoEnlarge: 'Show photo {n} larger', photoCount: '1 photo | {n} photos', photoServerMissing: 'Photos stay on this device: the sync server needs the latest database setup.', photoAlt: 'Photo of {title}', photoHint: 'Shows in the booklet once the trip is concluded.',
+    photoErrors: { notImage: 'That file is not a photo.', decode: 'That photo could not be read.', encode: 'That photo could not be prepared.', saveFailed: 'The photo could not be saved: storage is full.' },
     saved: 'Activity saved', added: 'Activity added', planned: 'Planned on {date}',
   },
   toast: {

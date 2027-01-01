@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PhCamera, PhCheckCircle, PhArrowCounterClockwise, PhUsers, PhTrash } from '@phosphor-icons/vue'
 import { useTripsStore } from '@/stores/trips'
+import { usePhotosStore } from '@/stores/photos'
 import { useSettingsStore } from '@/stores/settings'
 import { canStoreExtra, fileToCoverDataURL, ImageError } from '@/utils/image'
 import { keptInBooklet, stampProgress } from '@/utils/stamps'
@@ -30,8 +31,10 @@ watchEffect(() => {
 })
 
 const title = computed(() => (trip.value ? `${trip.value.destination} ${trip.value.start.slice(0, 4)}` : ''))
+const photos = usePhotosStore()
+void photos.load()
 const progress = computed(() => stampProgress(trip.value?.activities ?? []))
-const skipped = computed(() => (trip.value?.activities ?? []).filter((a) => !keptInBooklet(a)).length)
+const skipped = computed(() => (trip.value?.activities ?? []).filter((a) => !keptInBooklet(a, photos.forActivity(a.id).length > 0)).length)
 
 const cover = ref<string | undefined>()
 const processing = ref(false)
