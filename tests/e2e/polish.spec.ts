@@ -106,14 +106,16 @@ test.describe('time picker', () => {
 
 test.describe('empty states are dotted', () => {
   const dotted = (page: Page, text: string) => page.locator('div.border-dashed', { hasText: text }).first()
-  test('today, planner, stamps, home and manage trips', async ({ page }) => {
+  // the blank ticket: its stub ends in a dashed tear line
+  const ticket = (page: Page, text: string) => page.locator('div:has(> p)', { hasText: text }).locator('> span').first()
+  test('days, stamps, home and manage trips', async ({ page }) => {
     await seed(page, [trip('t1')])
     await page.goto('/#/trip/t1')
-    await expect(dotted(page, 'Nothing planned for this day')).toHaveCSS('border-top-style', 'dashed')
+    for (const p of ['morning', 'afternoon', 'evening']) await expect(page.getByTestId(`slot-hint-${p}`)).toBeVisible()
     await page.goto('/#/trip/t1/stamps')
-    await expect(dotted(page, 'Nothing to stamp yet')).toHaveCSS('border-top-style', 'dashed')
+    await expect(ticket(page, 'Nothing to stamp yet')).toHaveCSS('border-right-style', 'dashed')
     await page.goto('/#/')
-    await expect(dotted(page, 'You don’t have booklets yet.')).toHaveCSS('border-top-style', 'dashed')
+    await expect(ticket(page, 'You don’t have booklets yet.')).toHaveCSS('border-right-style', 'dashed')
     await page.goto('/#/settings/trips')
     await expect(dotted(page, 'No concluded trips yet.')).toHaveCSS('border-top-style', 'dashed')
   })

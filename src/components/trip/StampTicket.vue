@@ -14,6 +14,7 @@ import {
 import { PhMapPin } from '@phosphor-icons/vue'
 import { safeLink } from '@/utils/links'
 import { formatTime } from '@/utils/planner'
+import { formatPrice } from '@/utils/money'
 import { fromISO } from '@/utils/dates'
 import CategoryIcon from './CategoryIcon.vue'
 import StampMark from './StampMark.vue'
@@ -53,7 +54,7 @@ const href = computed(() => safeLink(props.activity.link))
 
 const subtitle = computed(() => {
   const cat = te(categoryLabelKey(props.activity.category)) ? t(categoryLabelKey(props.activity.category)) : props.activity.category
-  return [formatTime(props.activity.time, true, locale.value) || undefined, cat].filter(Boolean).join(' · ')
+  return [formatTime(props.activity.time, true, locale.value) || undefined, cat, formatPrice(props.activity, locale.value)].filter(Boolean).join(' · ')
 })
 
 watch(phase, (p) => {

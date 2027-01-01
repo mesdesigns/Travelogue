@@ -334,17 +334,20 @@ Peru|-9.19|-75.02
 Chile|-35.68|-71.54
 `
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+export const foldName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 interface Entry { name: string; words: string[]; place: Place }
 const INDEX: Entry[] = RAW.trim().split('\n').flatMap((line) => {
   const [names, lat, lon] = line.split('|')
-  return names.split(';').map((n) => ({ name: fold(n), words: fold(n).split(' '), place: { lat: +lat, lon: +lon } }))
+  return names.split(';').map((n) => ({ name: foldName(n), words: foldName(n).split(' '), place: { lat: +lat, lon: +lon } }))
 }).filter((e) => e.name).sort((a, b) => b.words.length - a.words.length || b.name.length - a.name.length)
+
+/** Every name the list knows (used to check that each has a currency). */
+export const PLACE_NAMES: readonly string[] = INDEX.map((e) => e.name)
 
 /** The place a destination text refers to, or null when it is not in the list (it can then be placed by hand). */
 export function resolvePlace(destination: string): Place | null {
-  const text = ` ${fold(destination)} `
+  const text = ` ${foldName(destination)} `
   if (text.trim() === '') return null
   for (const e of INDEX) if (text.includes(` ${e.name} `)) return { ...e.place }
   return null

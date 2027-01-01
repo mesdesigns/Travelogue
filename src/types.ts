@@ -2,7 +2,13 @@
 export const CATEGORIES = ['food', 'culture', 'nature', 'shopping', 'events', 'cozy', 'other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
-export interface Activity {
+/** What something costs: both set or neither. The currency is an ISO 4217 code (see utils/money.ts). */
+export interface Price {
+  price?: number
+  currency?: string
+}
+
+export interface Activity extends Price {
   id: string
   title: string
   date: string // YYYY-MM-DD, must be within the trip
@@ -14,7 +20,7 @@ export interface Activity {
   photo?: string // data URL (resized JPEG) taken or picked for this activity; it shows in the booklet once the trip is concluded
 }
 
-export interface Idea {
+export interface Idea extends Price {
   id: string
   title: string
   category: Category

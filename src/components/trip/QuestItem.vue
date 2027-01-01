@@ -5,6 +5,7 @@ import { PhCheckCircle, PhMapPin } from '@phosphor-icons/vue'
 import type { Activity } from '@/types'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatTime } from '@/utils/planner'
+import { formatPrice } from '@/utils/money'
 
 // Days: one line of the day's "quest log". Time, a marker on the thread, the name. Flat until it matters:
 // the next one only gets a ringed marker and a quiet word. No grip: it stays tappable (edit, move) and can be picked up by press-and-hold.
@@ -12,11 +13,12 @@ const props = defineProps<{ activity: Activity; next?: boolean; past?: boolean; 
 defineEmits<{ open: [] }>()
 const { t, locale } = useI18n()
 const time = computed(() => formatTime(props.activity.time, true, locale.value))
+const price = computed(() => formatPrice(props.activity, locale.value))
 const quiet = computed(() => props.activity.done || props.past)
 </script>
 
 <template>
-  <div class="flex items-stretch rounded-2xl" :class="[dragging ? 'opacity-40' : '', landed ? 'quest-landed' : '']">
+  <div class="relative flex items-stretch rounded-2xl" :class="[dragging ? 'opacity-40' : '', landed ? 'quest-landed' : '']">
     <button
       type="button"
       :data-draggable="draggable ? 'activity' : undefined"
@@ -35,15 +37,22 @@ const quiet = computed(() => props.activity.done || props.past)
       </span>
       <span class="flex min-w-0 flex-1 flex-col justify-center py-2">
         <span class="flex min-w-0 items-center gap-2">
-          <span class="truncate text-base" :class="quiet ? 'text-muted' : 'text-ink'">{{ activity.title }}</span>
+          <span class="line-clamp-2 break-words text-base leading-snug" :class="quiet ? 'text-muted' : 'text-ink'">{{ activity.title }}</span>
           <span v-if="next" class="shrink-0 text-xs text-muted">{{ t('days.next') }}</span>
         </span>
         <span class="truncate text-xs text-muted">{{ t(`planner.categories.${activity.category}`) }}</span>
       </span>
+      <span v-if="activity.link" class="w-11 shrink-0" aria-hidden="true" />
+      <!-- one column of amounts, ending where the "+" of each part of the day ends -->
+      <span v-if="price" class="shrink-0 self-center pr-[5px] text-sm tabular-nums text-muted" data-testid="activity-price">{{ price }}</span>
     </button>
-    <a
-      v-if="activity.link" :href="activity.link" target="_blank" rel="noopener noreferrer" :aria-label="t('planner.sheet.openLink')"
-      class="press flex min-w-11 shrink-0 items-center justify-center rounded-2xl text-muted outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-ink"
-    ><PhMapPin :size="18" weight="fill" aria-hidden="true" /></a>
+    <!-- the map pin lies over the row, just before the price (an unseen copy of it keeps the distance); without a price it sits under the "+" -->
+    <div v-if="activity.link" class="pointer-events-none absolute inset-0 flex items-center justify-end gap-3" :class="price ? 'pr-2' : ''">
+      <a
+        :href="activity.link" target="_blank" rel="noopener noreferrer" :aria-label="t('planner.sheet.openLink')"
+        class="press pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-2xl text-muted outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-ink"
+      ><PhMapPin :size="18" weight="fill" aria-hidden="true" /></a>
+      <span v-if="price" class="invisible pr-[5px] text-sm tabular-nums" aria-hidden="true">{{ price }}</span>
+    </div>
   </div>
 </template>

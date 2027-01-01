@@ -132,3 +132,7 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, per-
 - While linked, `syncShared` (services/sync.ts) shares every trip and booklet of both people. Insert first, then `trips.markShared` (never mark a trip shared before the server has it: it leaves the personal copy). `markShared` is not an edit: its delete marker carries the trip's own time.
 - A `shared_trips` row with `deleted = true` means "switched off or deleted": never auto-shared again. The per-trip switch is the opt-out. To-dos stay private unless `todosShared`.
 - The cloud-copy download (`fetchCloudCopy`) includes shared trips.
+
+## Prices (Jan 2027)
+- `Activity` / `Idea` carry optional `price` + `currency` (ISO 4217), both or neither (`priceFields`). Currency defaults from the destination text (`utils/money.ts`; every name in `utils/places.ts` must resolve, a unit test checks it), can be changed per activity, and is stored with the price.
+- Anything that copies an activity into an idea or back (moves, undo, conclude, backup) must carry them.

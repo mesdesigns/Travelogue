@@ -2,11 +2,12 @@
 import { useI18n } from 'vue-i18n'
 import type { Idea } from '@/types'
 import { CATEGORY_COLORS } from '@/utils/categories'
+import { formatPrice } from '@/utils/money'
 
 // An idea, written like a line of the day: category dot, title, category. Tap picks it up (then tap where it goes);
 // press-and-hold (or mouse drag) drags it onto a day. `row` fills its column (desktop), otherwise a fixed-width card for the phone tray.
 defineProps<{ idea: Idea; dragging?: boolean; row?: boolean; picked?: boolean }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 </script>
 
 <template>
@@ -22,7 +23,7 @@ const { t } = useI18n()
     <span class="size-2.5 shrink-0 rounded-full" :style="{ background: CATEGORY_COLORS[idea.category] }" aria-hidden="true" />
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="truncate text-sm leading-tight">{{ idea.title }}</span>
-      <span class="truncate text-xs leading-snug" :class="picked ? 'text-on-dark' : 'text-muted'">{{ idea.time ? `${idea.time} · ` : '' }}{{ t(`planner.categories.${idea.category}`) }}</span>
+      <span class="truncate text-xs leading-snug" :class="picked ? 'text-on-dark' : 'text-muted'">{{ idea.time ? `${idea.time} · ` : '' }}{{ t(`planner.categories.${idea.category}`) }}{{ idea.price === undefined ? '' : ` · ${formatPrice(idea, locale)}` }}</span>
     </span>
   </button>
 </template>

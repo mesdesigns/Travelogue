@@ -8,7 +8,9 @@ export interface BookletImageModel {
   color: string
   cover?: string
   stats: { label: string; value: number }[]
-  days: { label: string; badge: string; activities: { title: string; sub: string; photo?: string }[] }[]
+  /** what the trip cost, ready to print ("Trip total €119"); empty without prices */
+  total?: string
+  days: { label: string; badge: string; total?: string; activities: { title: string; sub: string; photo?: string }[] }[]
   emptyText: string
   /** page footer, e.g. "Travelogue" */
   brand: string
@@ -64,6 +66,7 @@ export async function renderBookletImages(m: BookletImageModel): Promise<Blob[]>
       ctx.fillStyle = DEFAULT_BRAND; ctx.textBaseline = 'alphabetic'
       ctx.font = `64px ${DISPLAY}`; ctx.fillText(fitText(ctx, m.title, PAGE_W - 2 * M), M, 130)
       ctx.fillStyle = '#6b6258'; ctx.font = `600 34px ${FONT}`; ctx.fillText(m.range, M, 190)
+      if (m.total) { ctx.textAlign = 'right'; ctx.fillStyle = DEFAULT_BRAND; ctx.fillText(m.total, PAGE_W - M, 190); ctx.textAlign = 'left' }
       y = HEAD_H
       ctx.save(); roundRect(ctx, M, y, PAGE_W - 2 * M, COVER_H - 30, 28); ctx.clip()
       if (cover) {
@@ -91,9 +94,16 @@ export async function renderBookletImages(m: BookletImageModel): Promise<Blob[]>
     }
     for (const sl of layout[p]) {
       const day = m.days[sl.day]
-      ctx.fillStyle = DEFAULT_BRAND; ctx.font = `700 40px ${FONT}`; ctx.fillText(fitText(ctx, day.label, PAGE_W - 2 * M - 230), M, y + 66)
+      // right to left: the day badge, the day's total beside it, and the date takes what is left
       ctx.font = `600 26px ${FONT}`
       const bw = ctx.measureText(day.badge).width + 40
+      let taken = bw
+      if (day.total) {
+        ctx.fillStyle = '#6b6258'; ctx.textAlign = 'right'; ctx.fillText(day.total, PAGE_W - M - bw - 24, y + 64); ctx.textAlign = 'left'
+        taken += ctx.measureText(day.total).width + 24
+      }
+      ctx.fillStyle = DEFAULT_BRAND; ctx.font = `700 40px ${FONT}`; ctx.fillText(fitText(ctx, day.label, PAGE_W - 2 * M - taken - 24), M, y + 66)
+      ctx.font = `600 26px ${FONT}`
       ctx.fillStyle = m.color; roundRect(ctx, PAGE_W - M - bw, y + 28, bw, 52, 26); ctx.fill()
       ctx.fillStyle = onColor(m.color); ctx.fillText(day.badge, PAGE_W - M - bw + 20, y + 64)
       y += DAY_H

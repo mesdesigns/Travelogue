@@ -4,7 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { PhPlus, PhCaretDown, PhLightbulb, PhBed, PhMoon, PhSun, PhSunHorizon } from '@phosphor-icons/vue'
+import { PhPlus, PhCaretDown, PhLightbulb, PhBed, PhReceipt, PhMoon, PhSun, PhSunHorizon } from '@phosphor-icons/vue'
 import type { Activity, Category, Idea } from '@/types'
 import TripCover from '@/components/trip/TripCover.vue'
 import QuestItem from '@/components/trip/QuestItem.vue'
@@ -18,7 +18,6 @@ import IdeasPanel from '@/components/trip/IdeasPanel.vue'
 import AddActivitySheet from '@/components/trip/AddActivitySheet.vue'
 import TripSheet from '@/components/trip/TripSheet.vue'
 import DayDial from '@/components/trip/DayDial.vue'
-import EmptyStateCallout from '@/components/ui/EmptyStateCallout.vue'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'
@@ -35,6 +34,7 @@ import { haptic } from '@/utils/haptics'
 import { CATEGORY_COLORS } from '@/utils/categories'
 import { formatRangeWithYear, formatWeekdayDate, todayISO } from '@/utils/dates'
 import { safeLink } from '@/utils/links'
+import { formatTotal } from '@/utils/money'
 import { activitiesOn, DEFAULT_PERIOD_TIME, dayNumberOf, focusDay, groupByPeriod, periodOf, nextActivity, pad2, PERIODS, resolveDrop, tripDays, type Period } from '@/utils/planner'
 
 const props = defineProps<{ id: string }>()
@@ -73,6 +73,9 @@ watch(days, (d) => { if (!d.includes(selected.value)) selected.value = d[0] ?? '
 const onFocusDay = computed(() => selected.value === focus.value?.date)
 const dayActivities = computed(() => (trip.value ? activitiesOn(trip.value, selected.value) : []))
 const periods = computed(() => groupByPeriod(dayActivities.value))
+// what is planned costs, per day and for the whole trip (ideas are not planned, so they do not count)
+const dayTotal = computed(() => formatTotal(dayActivities.value, locale.value))
+const tripTotal = computed(() => formatTotal(trip.value?.activities ?? [], locale.value))
 
 // ---- ideas: the drawer (phones, tablets) or the docked panel (desktop), opened by the Ideas chip, the dock shortcut, N or ?ideas=1
 const ideasOpen = ref(route.query.ideas === '1')
@@ -379,7 +382,7 @@ function toggleTodo(id: string) {
       <div class="flex flex-col" :class="drag ? 'quest-dragging' : ''" role="group" :aria-label="t('today.activities')">
         <section
           v-for="p in PERIODS" :key="p" :data-drop-date="selected" :data-drop-period="p" :aria-label="t(`planner.period.${p}`)"
-          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? 'pb-2' : 'min-h-18']"
+          class="quest-zone flex flex-col rounded-2xl px-1" :class="[isOver(selected, p) ? 'is-over' : '', periods[p].length ? 'pb-2' : 'min-h-18 pb-1']"
         >
           <!-- headings start where the names do. On very narrow screens the move button drops under the heading rather than off the page. -->
           <div class="relative flex min-h-11 flex-wrap items-center justify-between gap-x-3 pl-24">
@@ -401,6 +404,17 @@ function toggleTodo(id: string) {
               class="press flex size-11 items-center justify-center rounded-full text-muted outline-offset-[-2px] hover:text-ink focus-visible:outline-2 focus-visible:outline-ink" @click="openSlot(p)"
             ><PhPlus :size="18" aria-hidden="true" /></button>
           </div>
+          <!-- an empty part of the day asks for something, written where an activity would be, with an unfilled marker.
+               A second way in for pointers only: keyboards and screen readers use the "+" above. While something is being
+               dragged or placed it is only hidden, so nothing moves under the finger. -->
+          <button
+            v-if="!periods[p].length" type="button" tabindex="-1" aria-hidden="true" :data-testid="`slot-hint-${p}`"
+            class="press flex min-h-11 items-center gap-3 rounded-2xl px-2 text-left text-sm text-muted" :class="drag || placing ? 'invisible' : ''" @click="openSlot(p)"
+          >
+            <span class="w-11 shrink-0" />
+            <span class="flex w-5 shrink-0 justify-center"><span class="size-2.5 rounded-full border border-dashed border-stamp" /></span>
+            <span class="min-w-0">{{ t(`days.slotHint.${p}`) }}</span>
+          </button>
           <ul v-if="periods[p].length" class="flex flex-col" :aria-label="t(`planner.period.${p}`)">
             <li v-for="(a, j) in periods[p]" :key="a.id" class="rounded-2xl" :class="movingId === a.id ? 'ring-2 ring-ink' : ''">
               <QuestItem
@@ -411,7 +425,14 @@ function toggleTodo(id: string) {
           </ul>
         </section>
       </div>
-      <EmptyStateCallout v-if="!dayActivities.length && !placing" :title="t('planner.emptyDay')" :body="t('days.emptyHint')" />
+      <!-- what it adds up to, below a tear line: icon in the time column, labels under the names, amounts under the prices -->
+      <div v-if="tripTotal" class="flex items-center border-t border-dashed border-line pb-2 pl-3 pr-[17px] pt-3 text-sm tabular-nums text-muted mobile:mb-2" data-testid="price-totals">
+        <span class="flex w-11 shrink-0 justify-center" aria-hidden="true"><PhReceipt :size="18" /></span>
+        <dl class="ml-11 flex min-w-0 flex-1 flex-col gap-1">
+          <div v-if="dayTotal" class="flex justify-between gap-3 text-ink"><dt>{{ t('days.total.day') }}</dt><dd class="text-right" data-testid="day-total">{{ dayTotal }}</dd></div>
+          <div class="flex justify-between gap-3"><dt>{{ t('days.total.trip') }}</dt><dd class="text-right" data-testid="trip-total">{{ tripTotal }}</dd></div>
+        </dl>
+      </div>
     </section>
 
     <!-- to-dos -->
