@@ -3,6 +3,7 @@ import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import { mergeSnapshots, sameSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
 import type { Trip } from '@/types'
+import { connection, onMobileData } from '@/utils/network'
 import { imageFingerprint, isAvatarImage } from '@/utils/avatar'
 import { CloudError, fetchRemote, setDisplayNameRemote, setPictureRemote, fetchSharedTrips, getPartnerRemote, insertSharedTrip, pushRemote, updateSharedTrip, type SharedRow } from './supabase'
 
@@ -163,7 +164,7 @@ export function noteSyncError(e: unknown) {
 export function startAutoSync() {
   const settings = useSettingsStore()
   const trips = useTripsStore()
-  const active = () => !!settings.state.account && settings.state.sync.auto && navigator.onLine !== false
+  const active = () => !!settings.state.account && settings.state.sync.auto && navigator.onLine !== false && !(settings.state.sync.wifiOnly && onMobileData())
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let again = false
@@ -179,6 +180,8 @@ export function startAutoSync() {
   watch(() => [settings.state.account, settings.state.sync.auto], () => schedule(100))
   watch(() => !!settings.state.partner, () => schedule(100)) // just linked: share right away
   window.addEventListener('online', () => schedule(100))
+  connection()?.addEventListener('change', () => schedule(100)) // back on Wi-Fi
+  watch(() => settings.state.sync.wifiOnly, () => schedule(100))
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(100) })
   setInterval(() => { if (document.visibilityState === 'visible') schedule(100) }, 60_000)
   schedule(100)

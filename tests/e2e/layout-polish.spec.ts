@@ -46,7 +46,10 @@ test('choosing a saved color in Your colors edits it and recolors the trip', asy
   await page.locator('[data-color="#2a4d8f"]').click()
   await expect(page.getByTestId('color-editor')).toBeVisible()
   const hex = page.getByLabel('Hex code')
+  // the mixer is still opening: typing in the same instant can find a field that cannot take text yet
+  await page.locator('.expand', { has: page.getByTestId('color-editor') }).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   await hex.fill('#2a9d8f')
+  await expect(hex).toHaveValue('#2a9d8f')
   await hex.blur()
   await page.getByRole('button', { name: 'Done' }).click()
   // the mixer may nudge a color so text on it stays readable: compare with what was really saved

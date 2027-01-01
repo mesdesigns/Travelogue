@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive, watch } from 'vue'
+import { reactive, watch, ref } from 'vue'
 import type { DistanceUnit, Language, TemperatureUnit, TextSize } from '@/types'
 import type { WheelSort } from '@/utils/tripOrder'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
@@ -90,6 +90,8 @@ export const useSettingsStore = defineStore('settings', () => {
     syncStamps: saved.syncStamps && typeof saved.syncStamps === 'object' ? { ...saved.syncStamps } : {},
   })
 
+  const saveFailed = ref(false)
+
   // Every change to a synced setting gets a time, unless it came from sync itself (see applySynced).
   const sig = (k: SyncedKey) => JSON.stringify(readKey(state, k))
   const sigs = new Map<SyncedKey, string>(SYNCED_KEYS.map((k) => [k, sig(k)]))
@@ -100,7 +102,7 @@ export const useSettingsStore = defineStore('settings', () => {
       if (sigs.get(k) !== s) { sigs.set(k, s); state.syncStamps[k] = Math.max(now, (state.syncStamps[k] ?? 0) + 1) }
     }
   }
-  watch(state, () => { stampChanges(); saveJSON(STORAGE_KEYS.settings, state) }, { deep: true })
+  watch(state, () => { stampChanges(); saveFailed.value = !saveJSON(STORAGE_KEYS.settings, state) }, { deep: true })
 
   /** What this device shares with the others. Settings that were never changed here carry no time, so they never beat another device's choice. */
   function synced(): SyncedSettings {
@@ -152,5 +154,5 @@ export const useSettingsStore = defineStore('settings', () => {
     state.sync.lastSyncedAt = null
     state.sync.lastError = undefined
   }
-  return { state, reset, synced, applySynced, rememberColor, replaceColor, forgetColor, detachFromAccount }
+  return { state, saveFailed, reset, synced, applySynced, rememberColor, replaceColor, forgetColor, detachFromAccount }
 })

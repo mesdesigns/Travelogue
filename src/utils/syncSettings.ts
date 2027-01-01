@@ -1,3 +1,4 @@
+import { stableJson } from './stableJson'
 import { parseAvatar, cleanDisplayName } from '@/utils/avatar'
 import { normalizeHex } from '@/utils/tripColor'
 
@@ -81,5 +82,5 @@ export function mergeSynced(local: SyncedSettings, remote: SyncedSettings): Sync
 }
 
 export function sameSynced(a: SyncedSettings, b: SyncedSettings): boolean {
-  return JSON.stringify(SYNCED_KEYS.map((k) => [a.values[k] ?? null, a.stamps[k] ?? null])) === JSON.stringify(SYNCED_KEYS.map((k) => [b.values[k] ?? null, b.stamps[k] ?? null]))
+  return stableJson(SYNCED_KEYS.map((k) => [a.values[k] ?? null, a.stamps[k] ?? null])) === stableJson(SYNCED_KEYS.map((k) => [b.values[k] ?? null, b.stamps[k] ?? null]))
 }

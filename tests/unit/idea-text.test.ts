@@ -80,3 +80,31 @@ describe('natural language ideas', () => {
     expect(parseIdeaText('Film festival').category).toBe('events')
   })
 })
+
+describe('times the way they are typed in Europe', () => {
+  it.each([
+    ['Dinner at Time Out Market 19.30', 'Time Out Market', '19:30'],
+    ['Dinner at 19.30', 'Dinner', '19:30'],
+    ['Train 9.15am', 'Train', '09:15'],
+    ['Castle 10 Uhr', 'Castle', '10:00'],
+    ['Castle um 10 Uhr', 'Castle', '10:00'],
+    ['Museum 19.30 Uhr', 'Museum', '19:30'],
+    ['Museum 19:30 Uhr', 'Museum', '19:30'],
+    ['Museum 14h', 'Museum', '14:00'],
+    ['Museum at 14h30', 'Museum', '14:30'],
+    ['Check in from 15.00 at the hotel', 'Check in at the hotel', '15:00'],
+  ])('%s', (input, title, time) => {
+    expect(parseIdeaText(input)).toMatchObject({ title, time })
+  })
+
+  it.each([
+    'Buy the 24h ticket', 'Metro pass 48h', 'Tickets €12.50', 'Entry 12.50 €', 'Coffee for CHF 4.50', 'The 9.11 Memorial',
+    'Party on 12.05', 'Party on 12.05.', 'Wedding 3.10.2027', 'Gin 7.50 EUR', 'Walk 12.5', 'Visit 2 museums',
+  ])('%s is left alone', (input) => {
+    expect(parseIdeaText(input).time).toBeUndefined()
+  })
+
+  it('never leaves a bare number as the title', () => {
+    expect(parseIdeaText('Coffee at 3').title).toBe('Coffee at 3')
+  })
+})

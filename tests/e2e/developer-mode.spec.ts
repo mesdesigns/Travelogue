@@ -30,6 +30,8 @@ test('developer options are hidden until the version is tapped seven times, and 
   await page.setViewportSize({ width: 390, height: 844 })
   await seedReal(page)
   await page.goto('/#/settings')
+  // wait for the screen: an address change while it is still loading is overridden by that first navigation
+  await expect(page.getByRole('heading', { level: 1, name: 'You' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Developer options' })).toHaveCount(0)
   await unlock(page)
   await page.goto('/#/settings')

@@ -80,7 +80,8 @@ test.describe('Days: one screen', () => {
     await page.getByTestId('ideas-chip').click()
     await expect(page.getByRole('region', { name: 'Ideas', exact: true })).toBeVisible()
     await page.waitForTimeout(400)
-    expect(await pos()).toEqual(before)
+    const after = await pos()
+    for (const k of ['strip', 'dial', 'ideas'] as const) expect(Math.abs(after[k] - before[k]), k).toBeLessThanOrEqual(1) // Firefox rounds a half pixel either way
   })
 
   test('the dock shortcut opens the plan drawer', async ({ page }) => {

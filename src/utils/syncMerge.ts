@@ -1,3 +1,4 @@
+import { stableJson } from './stableJson'
 import type { PoolIdea, Todo, Trip } from '@/types'
 import { emptySynced, mergeSynced, parseSynced, sameSynced, type SyncedSettings } from '@/utils/syncSettings'
 
@@ -91,7 +92,7 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
 
 /** Order-insensitive comparison used to skip pointless uploads. */
 export function sameSnapshot(a: SyncSnapshot, b: SyncSnapshot): boolean {
-  const norm = (s: SyncSnapshot) => JSON.stringify({
+  const norm = (s: SyncSnapshot) => stableJson({
     t: [...s.trips].sort((x, y) => x.id.localeCompare(y.id)), p: s.pool, u: s.poolUpdatedAt,
     d: Object.entries(s.deleted).sort(([x], [y]) => x.localeCompare(y)),
     v: Object.entries(s.privateTodos).sort(([x], [y]) => x.localeCompare(y)),

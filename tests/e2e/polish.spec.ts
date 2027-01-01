@@ -70,7 +70,7 @@ test.describe('natural language ideas and tags', () => {
     await openIdeas(page)
     await page.getByLabel('What do you want to do?').focus() // the tags come with writing
     const labels = await page.getByRole('region', { name: 'Ideas', exact: true }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-    expect(labels).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Other'])
+    expect(labels).toEqual(['Food & drink', 'Sights & culture', 'Nature & outdoors', 'Shopping', 'Events', 'Cozy time', 'Other'])
   })
 })
 
