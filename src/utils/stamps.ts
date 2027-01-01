@@ -50,6 +50,9 @@ export function groupByDay(trip: Pick<Trip, 'start' | 'end'>, activities: readon
 /** A day can be stamped from the day itself onwards (dates are YYYY-MM-DD, so string order is date order). */
 export const canStampOn = (date: string, today: string): boolean => date <= today
 
+/** What survives concluding a trip: stamped activities, and any with a photo (a photo is never thrown away). */
+export const keptInBooklet = (a: Activity): boolean => a.done || !!a.photo
+
 export function stampProgress(activities: readonly Activity[]) {
   const total = activities.length
   const done = activities.filter((a) => a.done).length
