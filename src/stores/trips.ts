@@ -4,7 +4,7 @@ import type { Activity, Booklet, Category, Idea, PoolIdea, Price, Todo, Trip } f
 import { loadJSON, saveJSON, STORAGE_KEYS } from '@/utils/storage'
 import { codeFromDestination, uid } from '@/utils/id'
 import { addDays, canConclude, daysBetween, todayISO, UNDATED_END, UNDATED_START } from '@/utils/dates'
-import { canStampOn } from '@/utils/stamps'
+import { canStampOn, keptInBooklet } from '@/utils/stamps'
 import { migrateTripCategories, migratePoolCategories } from '@/utils/categories'
 import { isValidTime } from '@/utils/planner'
 import { isValidPlace } from '@/utils/places'
@@ -331,13 +331,13 @@ export const useTripsStore = defineStore('trips', () => {
   /** Turns a finished trip into a booklet. A trip whose dates are not over yet is left alone (returns false). */
   function concludeTrip(id: string, cover?: string): boolean {
     const t = byId(id); if (!t || !canConclude(t)) return false
-    const skipped = t.activities.filter((a) => !a.done)
+    const skipped = t.activities.filter((a) => !keptInBooklet(a))
     const leftovers: Idea[] = [
       ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}), ...priceFields(a) })),
       ...t.ideas,
     ]
-    // The booklet keeps only what was stamped; everything else waits for the next trip of this color.
-    t.activities = t.activities.filter((a) => a.done)
+    // The booklet keeps what was stamped or has a photo; everything else waits for the next trip of this color.
+    t.activities = t.activities.filter(keptInBooklet)
     t.ideas = []
     t.booklet = { createdAt: Date.now(), cover, skipped: skipped.length }
     carryOver(t, leftovers)

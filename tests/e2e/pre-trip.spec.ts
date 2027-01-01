@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
-const trip = () => ({ id: 't1', destination: 'Paris', code: 'PAR', start: plus(-1), end: plus(3), colorIndex: 0, createdAt: 1, activities: [], ideas: [], todos: [{ id: 'd1', title: 'Pack clothes', done: false }] })
+const trip = () => ({ id: 't1', destination: 'Paris', code: 'PAR', start: plus(-1), end: plus(3), colorIndex: 0, createdAt: 1, activities: [], ideas: [], todos: [{ id: 'd1', title: 'Pack clothes', done: false }, { id: 'd2', title: 'Book seats', done: false }] })
 
 async function seed(page: Page, settings: Record<string, unknown> = {}) {
   await page.addInitScript(({ t, s }) => {
@@ -36,7 +36,7 @@ test('a change that could not be saved is said out loud, with a way to export, u
   await page.getByRole('button', { name: 'Back' }).click({ trial: true }) // the way out to free space is not covered
   await expect(warning.getByRole('button', { name: 'Not saved' })).toBeVisible()
   await page.evaluate(() => { (window as any).__full = false })
-  await box.click()
+  await page.getByRole('checkbox', { name: /Book seats/ }).click() // another to-do: the ticked one has left the list by now
   await expect(warning).toHaveCount(0)
 })
 
