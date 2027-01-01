@@ -14,6 +14,7 @@ import { BACKUP_KEY } from '@/utils/backup'
 import { useSettingsStore } from '@/stores/settings'
 import { useTripsStore } from '@/stores/trips'
 import { useToastStore } from '@/stores/toast'
+import { usePhotosStore } from '@/stores/photos'
 
 // Figma: delete-confirm. Deletes the account on the server first; only when that succeeds are local data removed.
 const { t } = useI18n()
@@ -21,6 +22,7 @@ const router = useRouter()
 const settings = useSettingsStore()
 const trips = useTripsStore()
 const toast = useToastStore()
+const photos = usePhotosStore()
 const { exportData } = useBackup()
 const typed = ref(false)
 const busy = ref(false)
@@ -36,6 +38,7 @@ async function deleteAccount() {
     return
   }
   trips.wipeAll()
+  await photos.clear()
   settings.reset()
   try { localStorage.removeItem(BACKUP_KEY) } catch { /* ignore */ }
   router.replace('/splash')

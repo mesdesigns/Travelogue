@@ -18,7 +18,7 @@ export interface TravelStats {
   categories: { category: Category; count: number }[]
 }
 
-export function travelStats(trips: readonly Trip[], today: string): TravelStats {
+export function travelStats(trips: readonly Trip[], today: string, hasPhotos: (activityId: string) => boolean = () => false): TravelStats {
   let days = 0, stamped = 0, photos = 0
   const places = new Set<string>()
   const perCategory = new Map<Category, number>()
@@ -27,7 +27,7 @@ export function travelStats(trips: readonly Trip[], today: string): TravelStats 
     const p = tripPlace(t)
     if (p) places.add(`${Math.round(p.lat)}|${Math.round(p.lon)}`)
     for (const a of t.activities) {
-      if (a.photo) photos++
+      if (a.photo || hasPhotos(a.id)) photos++
       if (!a.done) continue
       stamped++
       perCategory.set(a.category, (perCategory.get(a.category) ?? 0) + 1)

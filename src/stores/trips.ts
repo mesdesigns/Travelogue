@@ -256,9 +256,10 @@ export const useTripsStore = defineStore('trips', () => {
 
   function wipeAll() { markDeleted(trips.value.map((t) => t.id)); trips.value = []; selectedId.value = null; pool.value = [] }
 
-  function addActivity(tripId: string, a: Omit<Activity, 'id' | 'done'>): Activity | undefined {
+  /** `id` keeps an item's identity when it moves between plan and ideas: its photos hang on it. */
+  function addActivity(tripId: string, a: Omit<Activity, 'id' | 'done'>, id?: string): Activity | undefined {
     const t = byId(tripId); if (!t) return
-    const act: Activity = { ...a, title: a.title.trim(), id: uid(), done: false }
+    const act: Activity = { ...a, title: a.title.trim(), id: id ?? uid(), done: false }
     t.activities.push(act)
     return act
   }
@@ -285,9 +286,9 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(tripId); if (t) t.activities = t.activities.filter((a) => a.id !== activityId)
   }
 
-  function addIdea(tripId: string, title: string, category: Category, time?: string, cost: Price = {}): Idea | undefined {
+  function addIdea(tripId: string, title: string, category: Category, time?: string, cost: Price = {}, id?: string): Idea | undefined {
     const t = byId(tripId); if (!t || !title.trim()) return
-    const idea: Idea = { id: uid(), title: title.trim(), category, ...(time && isValidTime(time) ? { time } : {}), ...priceFields(cost) }
+    const idea: Idea = { id: id ?? uid(), title: title.trim(), category, ...(time && isValidTime(time) ? { time } : {}), ...priceFields(cost) }
     t.ideas.push(idea)
     return idea
   }
@@ -297,7 +298,7 @@ export const useTripsStore = defineStore('trips', () => {
   /** Drop an idea on a day: it becomes a planned activity. */
   function scheduleIdea(tripId: string, ideaId: string, date: string) {
     const t = byId(tripId); const idea = t?.ideas.find((i) => i.id === ideaId); if (!t || !idea) return
-    addActivity(tripId, { title: idea.title, category: idea.category, date, ...priceFields(idea) })
+    addActivity(tripId, { title: idea.title, category: idea.category, date, ...priceFields(idea) }, idea.id)
     removeIdea(tripId, ideaId)
   }
 
@@ -333,7 +334,7 @@ export const useTripsStore = defineStore('trips', () => {
     const t = byId(id); if (!t || !canConclude(t)) return false
     const skipped = t.activities.filter((a) => !a.done)
     const leftovers: Idea[] = [
-      ...skipped.map((a) => ({ id: uid(), title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}), ...priceFields(a) })),
+      ...skipped.map((a) => ({ id: a.id, title: a.title, category: a.category, ...(a.time ? { time: a.time } : {}), ...priceFields(a) })),
       ...t.ideas,
     ]
     // The booklet keeps only what was stamped; everything else waits for the next trip of this color.

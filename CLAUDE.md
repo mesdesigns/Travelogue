@@ -136,3 +136,10 @@ Supersedes every earlier note about separate Today / Planner tabs, `1 2 3`, per-
 ## Prices (Jan 2027)
 - `Activity` / `Idea` carry optional `price` + `currency` (ISO 4217), both or neither (`priceFields`). Currency defaults from the destination text (`utils/money.ts`; every name in `utils/places.ts` must resolve, a unit test checks it), can be changed per activity, and is stored with the price.
 - Anything that copies an activity into an idea or back (moves, undo, conclude, backup) must carry them.
+
+## Activity photos (Jan 2027)
+- Any number per activity, both partners. Each photo is its own record: IndexedDB `travelogue-v2-photos` (`utils/photoDb.ts`, `stores/photos.ts`) and table `activity_photos` (`services/photoSync.ts`). Not in localStorage and not inside `Trip`, so trip merge rules never drop a picture. Never move them into the trip.
+- Merge: union per photo id, a delete wins (row kept, picture emptied). Wipe only forgets locally (`forget`), so the partner keeps theirs.
+- Pictures hang on the activity id: moving to ideas / pool and back, and undoing a delete, must keep the id (`addActivity` / `addIdea` take one).
+- `Activity.photo` (older single photo) is still shown and never migrated. Backups carry `photos` (optional); import only adds.
+- The server needs `supabase/schema.sql` re-run; without the table the sheet says photos stay on the device.

@@ -164,6 +164,7 @@ export async function fetchCloudCopy(): Promise<SyncSnapshot | null> {
 /** Removes this account's synced copy. The account, this device's data and other devices' data stay. */
 export async function deleteCloudData(): Promise<void> {
   const s = await freshSession()
+  await deleteOwnPhotos(s.user_id)
   const res = await call(`${TABLE}?user_id=eq.${s.user_id}`, { method: 'DELETE', headers: { ...headers(s.access_token), Prefer: 'return=minimal' } })
   if (res.status === 401) throw new CloudError('credentials')
   if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
@@ -293,4 +294,48 @@ export async function updateSharedTrip(id: string, rev: number, patch: { data?: 
   const written = (await res.json()) as Head[]
   if (written.length === 0) throw new CloudError('conflict')
   if (patch.data) remember(`${s.user_id}/${id}`, written[0], patch.data)
+}
+
+// ---- Activity photos (table activity_photos, see supabase/schema.sql). One row per photo and owner; a delete empties the row. ----
+const PHOTOS = '/rest/v1/activity_photos'
+const PAGE = 1000 // the API's default row limit
+export interface PhotoHead { id: string; trip_id: string; activity_id: string; added_at: number; deleted: boolean }
+
+async function photoCall(query: string, init: RequestInit & { prefer?: string } = {}): Promise<Response> {
+  const s = await freshSession()
+  const { prefer, ...rest } = init
+  const res = await call(`${PHOTOS}${query}`, { ...rest, headers: { ...headers(s.access_token), ...(prefer ? { Prefer: prefer } : {}) } })
+  if (res.status === 401) throw new CloudError('credentials')
+  if (res.status === 404) throw new CloudError('unavailable', 'activity_photos')
+  if (res.status === 409) throw new CloudError('conflict')
+  if (!res.ok) throw new CloudError(res.status >= 500 ? 'unreachable' : 'unknown', String(res.status))
+  return res
+}
+
+/** Everything visible to this account, without the pictures themselves. */
+export async function fetchPhotoHeads(): Promise<PhotoHead[]> {
+  const all: PhotoHead[] = []
+  for (let offset = 0; ; offset += PAGE) {
+    const rows = await (await photoCall(`?select=id,trip_id,activity_id,added_at,deleted&order=id,owner&limit=${PAGE}&offset=${offset}`)).json()
+    if (!Array.isArray(rows)) return all
+    all.push(...(rows as PhotoHead[]).filter((r) => r && typeof r.id === 'string' && typeof r.activity_id === 'string'))
+    if (rows.length < PAGE) return all
+  }
+}
+const idList = (ids: string[]) => ids.map((id) => encodeURIComponent(`"${id}"`)).join(',')
+export async function fetchPhotoData(ids: string[]): Promise<Map<string, string>> {
+  const rows = (await (await photoCall(`?select=id,data&deleted=is.false&id=in.(${idList(ids)})`)).json()) as { id: string; data: unknown }[]
+  return new Map(rows.flatMap((r) => (typeof r.data === 'string' && r.data.startsWith('data:image/') ? [[r.id, r.data] as const] : [])))
+}
+export async function insertPhoto(p: { id: string; tripId: string; activityId: string; addedAt: number; data: string }): Promise<void> {
+  await photoCall('', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ id: p.id, trip_id: p.tripId, activity_id: p.activityId, added_at: p.addedAt, data: p.data }) })
+}
+/** Deletes a photo for everyone who can see it: the picture is emptied, the row stays as a marker. */
+export async function deletePhotoRemote(id: string): Promise<void> {
+  await photoCall(`?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ deleted: true, data: null }) })
+}
+/** "Delete cloud data": removes this account's own photo rows. A project without the table has none. */
+async function deleteOwnPhotos(userId: string): Promise<void> {
+  try { await photoCall(`?owner=eq.${userId}`, { method: 'DELETE', prefer: 'return=minimal' }) }
+  catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
 }

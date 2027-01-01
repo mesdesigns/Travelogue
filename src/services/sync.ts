@@ -1,6 +1,8 @@
 import { watch } from 'vue'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
+import { usePhotosStore } from '@/stores/photos'
+import { syncPhotos } from './photoSync'
 import { mergeSnapshots, sameSnapshot, type SyncSnapshot } from '@/utils/syncMerge'
 import type { Trip } from '@/types'
 import { connection, onMobileData } from '@/utils/network'
@@ -113,7 +115,10 @@ export function syncOnce(): Promise<number> {
     const local = (): SyncSnapshot => ({ ...trips.snapshot(), settings: settings.synced() })
     // Travel-partner sharing is optional: when its tables are missing on the server the personal sync still counts as done.
     const finish = async () => {
-      try { await syncShared() } catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
+      try {
+        try { await syncShared() } catch (e) { if (!(e instanceof CloudError && e.code === 'unavailable')) throw e }
+        await syncPhotos() // after the shared trips: the partner may only see photos of a trip that is shared
+      }
       finally { await pushName(); await pushPicture() } // best effort, so the partner gets name and picture even when sharing trips failed
       return Date.now()
     }
@@ -164,6 +169,7 @@ export function noteSyncError(e: unknown) {
 export function startAutoSync() {
   const settings = useSettingsStore()
   const trips = useTripsStore()
+  const photos = usePhotosStore()
   const active = () => !!settings.state.account && settings.state.sync.auto && navigator.onLine !== false && !(settings.state.sync.wifiOnly && onMobileData())
 
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -177,6 +183,7 @@ export function startAutoSync() {
   const schedule = (ms = 2500) => { clearTimeout(timer); timer = setTimeout(run, ms) }
 
   watch(() => [trips.trips, trips.pool, trips.deleted, trips.sharedDeletes, settings.state.syncStamps, settings.state.profile.displayName], () => schedule(), { deep: true })
+  watch(() => photos.edits, () => schedule())
   watch(() => [settings.state.account, settings.state.sync.auto], () => schedule(100))
   watch(() => !!settings.state.partner, () => schedule(100)) // just linked: share right away
   window.addEventListener('online', () => schedule(100))

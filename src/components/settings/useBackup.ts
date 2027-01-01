@@ -2,6 +2,7 @@ import { useI18n } from 'vue-i18n'
 import { useTripsStore } from '@/stores/trips'
 import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
+import { usePhotosStore } from '@/stores/photos'
 import { backupFileName, buildBackup, deliverBackup, importBackup, parseBackup, pickPrefs, serializeBackup } from '@/utils/backup'
 import type { BackupError, BackupFile } from '@/utils/backup'
 
@@ -11,11 +12,18 @@ export function useBackup() {
   const trips = useTripsStore()
   const settings = useSettingsStore()
   const toast = useToastStore()
+  const photos = usePhotosStore()
+  void photos.load()
 
   /** Call directly from a click handler: iOS Safari only allows share/download as the immediate result of a tap. */
   function exportData() {
+    if (!photos.loaded) { // a file without the photos would look complete and not be
+      void photos.load()
+      toast.show(t(photos.loadFailed ? 'settings.privacy.exportFailed' : 'settings.privacy.photosLoading'))
+      return
+    }
     try {
-      const json = serializeBackup(buildBackup(trips.trips, pickPrefs(settings.state), new Date(), trips.pool))
+      const json = serializeBackup(buildBackup(trips.trips, pickPrefs(settings.state), new Date(), trips.pool, photos.live()))
       const result = deliverBackup(json, backupFileName())
       Promise.resolve(result).then(
         (r) => { if (r === 'shared') toast.show(t('settings.privacy.exportShared')); else if (r === 'downloaded') toast.show(t('settings.privacy.exported')) },
@@ -44,6 +52,7 @@ export function useBackup() {
     const { reminders, ...rest } = res.data.prefs
     Object.assign(settings.state, rest)
     if (reminders) settings.state.reminders = { ...settings.state.reminders, ...reminders }
+    if (res.data.photos) void photos.restore(res.data.photos).then((ok) => { if (!ok) toast.show(t('settings.privacy.photosNotImported'), { duration: 8000 }) })
     return { ok: true, count: res.data.trips.length }
   }
 

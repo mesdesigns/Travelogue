@@ -2,8 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import type { Activity } from '@/types'
 import { tripColor } from '@/utils/tripColor'
 import { useTripsStore } from '@/stores/trips'
+import { usePhotosStore } from '@/stores/photos'
 import { formatRange } from '@/utils/dates'
 import { groupByDay, stampProgress, ordinalKey, formatDayLabel } from '@/utils/stamps'
 import { PhFileImage, PhFilePdf, PhStamp } from '@phosphor-icons/vue'
@@ -24,6 +26,9 @@ const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const store = useTripsStore()
+const photos = usePhotosStore()
+void photos.load()
+const picturesOf = (a: Activity) => [...(a.photo ? [{ key: 'legacy', src: a.photo }] : []), ...photos.forActivity(a.id).map((p) => ({ key: p.id, src: p.data }))]
 
 const trip = computed(() => store.byId(props.id))
 watchEffect(() => {
@@ -59,7 +64,11 @@ const model = computed<BookletImageModel | null>(() => {
     days: days.value.map((d) => ({
       total: totalLine(t('days.total.day'), formatTotal(d.activities, locale.value)),
       label: formatDayLabel(d.date, locale.value), badge: t(`stamps.dayBadge.${ordinalKey(d.dayNumber)}`, { n: d.dayNumber }),
-      activities: d.activities.map((a) => ({ title: a.title, sub: [a.time, t(categoryLabelKey(a.category)), formatPrice(a, locale.value)].filter(Boolean).join(' · '), photo: a.photo })),
+      activities: d.activities.map((a) => {
+        const pictures = picturesOf(a) // the saved image shows the first and says how many there are
+        const count = pictures.length > 1 ? t('planner.sheet.photoCount', pictures.length) : ''
+        return { title: a.title, sub: [a.time, t(categoryLabelKey(a.category)), formatPrice(a, locale.value), count].filter(Boolean).join(' · '), photo: pictures[0]?.src }
+      }),
     })),
     emptyText: t('booklets.view.empty'), brand: t('common.app.name'),
   }
@@ -147,7 +156,9 @@ const goHome = () => { if (window.history.state?.back) router.back(); else route
       <ul class="flex flex-col gap-2">
         <li v-for="a in day.activities" :key="a.id">
           <StampTicket :trip-id="trip.id" :activity="a" :color="color" readonly />
-          <img v-if="a.photo" :src="a.photo" :alt="t('planner.sheet.photoAlt', { title: a.title })" class="mt-2 aspect-[4/3] w-full rounded-2xl object-cover" data-testid="booklet-photo" loading="lazy">
+          <div v-if="picturesOf(a).length" class="mt-2 grid gap-2" :class="picturesOf(a).length > 1 ? 'grid-cols-2' : ''">
+            <img v-for="p in picturesOf(a)" :key="p.key" :src="p.src" :alt="t('planner.sheet.photoAlt', { title: a.title })" class="aspect-[4/3] w-full rounded-2xl object-cover" data-testid="booklet-photo" loading="lazy">
+          </div>
         </li>
       </ul>
     </section>

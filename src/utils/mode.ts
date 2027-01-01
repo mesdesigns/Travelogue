@@ -46,6 +46,7 @@ export function resetSandbox(): boolean {
       if (k && k.startsWith('travelogue') && k.endsWith('-demo')) localStorage.removeItem(k)
     }
   } catch { return false }
+  try { indexedDB.deleteDatabase('travelogue-v2-photos-demo') } catch { /* no photos to remove */ }
   window.location.hash = '#/'
   window.location.reload()
   return true

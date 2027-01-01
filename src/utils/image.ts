@@ -5,10 +5,10 @@ export const COVER_QUALITY = 0.82
 /** If the encoded cover is still bigger than this (data URL chars) we re-encode at lower quality. */
 export const COVER_TARGET_CHARS = 450_000
 
-/** Activity photos are small: a trip can have many of them and they all live in localStorage. */
-export const PHOTO_MAX_EDGE = 900
+/** Activity photos are kept modest: there can be many, and each one is synced. */
+export const PHOTO_MAX_EDGE = 1280
 export const PHOTO_QUALITY = 0.78
-export const PHOTO_TARGET_CHARS = 140_000
+export const PHOTO_TARGET_CHARS = 250_000
 
 export type ImageErrorCode = 'not-image' | 'decode-failed' | 'encode-failed'
 export class ImageError extends Error {
